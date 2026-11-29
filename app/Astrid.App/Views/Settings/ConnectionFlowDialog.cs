@@ -204,14 +204,6 @@ internal sealed class ConnectionFlowDialog
         {
             Add(Copyable(Strings.Get("flows.snippet"), snippet));
         }
-        if (_flow.SnippetIsOnTheWeb)
-        {
-            Add(new HyperlinkButton
-            {
-                Content = Strings.Get("flows.workflow_on_web", BrandCopy.AppName),
-                NavigateUri = new Uri(_flow.WebPage),
-            });
-        }
         if (_flow.TakesKey)
         {
             var box = new PasswordBox { PlaceholderText = Strings.Get("flows.paste_key") };

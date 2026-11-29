@@ -114,9 +114,14 @@ public class ConnectionFlowViewModelTests
         actions.ChooseWorksAs("codex");
         Assert.Equal("githubActions", actions.MintPreset);
         Assert.Equal("codex", actions.MintMailbox);
-        // The workflow file is web's to write; the flow sends the reader there instead.
-        Assert.Null(actions.Snippet);
-        Assert.True(actions.SnippetIsOnTheWeb);
+        // The queue-gate workflow is the core's template since ADEV-465 (task f37ae741's pin
+        // bump), so the flow gives it here, filled for the chosen agent and this server.
+        Assert.NotNull(actions.Snippet);
+        Assert.StartsWith("name: ", actions.Snippet);
+        Assert.Contains("astrid-agent queue --agent codex ", actions.Snippet);
+        Assert.Contains("ASTRID_API_URL: https://astrid.cc\n", actions.Snippet);
+        Assert.DoesNotContain("{mailbox}", actions.Snippet);
+        Assert.DoesNotContain("{origin}", actions.Snippet);
 
         var rest = Add("inbound");
         rest.Pick("rest-api");

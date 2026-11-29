@@ -2686,9 +2686,6 @@
   <data name="flows_something_else_description" xml:space="preserve">
     <value>A script, a server, a custom agent or your own app.</value>
   </data>
-  <data name="flows_workflow_on_web" xml:space="preserve">
-    <value>Get the workflow file from {0} on the web</value>
-  </data>
   <data name="flows_paste_key" xml:space="preserve">
     <value>Paste a key, then Enter</value>
   </data>
