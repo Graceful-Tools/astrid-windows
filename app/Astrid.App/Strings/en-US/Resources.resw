@@ -743,10 +743,10 @@
     <value>List agent</value>
   </data>
   <data name="ai_agents.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>AI agents</value>
+    <value>Agents &amp; Connections</value>
   </data>
   <data name="ai_agents_2.Text" xml:space="preserve">
-    <value>AI agents</value>
+    <value>Agents &amp; Connections</value>
   </data>
   <data name="appearance.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Appearance</value>
@@ -1999,14 +1999,35 @@
   <data name="settings_connections_line" xml:space="preserve">
     <value>Everything that can act as your account</value>
   </data>
-  <data name="connections.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Connections</value>
+  <data name="settings_agents_connections" xml:space="preserve">
+    <value>Agents &amp; Connections</value>
   </data>
-  <data name="connections_2.Text" xml:space="preserve">
-    <value>Connections</value>
+  <data name="settings_agents_connections_line" xml:space="preserve">
+    <value>Agents, and what can access {0} or be accessed by it</value>
   </data>
-  <data name="connections_intro.Text" xml:space="preserve">
-    <value>Everything that can act as your account, and a way to stop each one. Revoking stops it at once.</value>
+  <data name="agents_connections_agents_title" xml:space="preserve">
+    <value>Agents</value>
+  </data>
+  <data name="agents_connections_agents_line" xml:space="preserve">
+    <value>Each agent has its own address and one connection. Without the connection it cannot be given tasks.</value>
+  </data>
+  <data name="agents_connections_can_access_app_title" xml:space="preserve">
+    <value>Can access {0}</value>
+  </data>
+  <data name="agents_connections_can_access_app_line" xml:space="preserve">
+    <value>Tools that act as you. Revoke any of them here.</value>
+  </data>
+  <data name="agents_connections_app_can_access_title" xml:space="preserve">
+    <value>{0} can access</value>
+  </data>
+  <data name="agents_connections_app_can_access_line" xml:space="preserve">
+    <value>Services {0} uses for you: GitHub, model provider keys, and servers it calls.</value>
+  </data>
+  <data name="agents_status_connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="agents_status_not_connected" xml:space="preserve">
+    <value>Not connected</value>
   </data>
   <data name="connections_empty.Text" xml:space="preserve">
     <value>Nothing is connected to your account yet.</value>
@@ -2025,9 +2046,6 @@
   </data>
   <data name="expires.Text" xml:space="preserve">
     <value>Expires </value>
-  </data>
-  <data name="manage_in_agents.Text" xml:space="preserve">
-    <value>Managed on the AI agents page</value>
   </data>
   <data name="developer_heading.Text" xml:space="preserve">
     <value>Developer</value>

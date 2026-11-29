@@ -9,25 +9,120 @@
     xmlns:settings="using:Astrid.App.Views.Settings"
     xmlns:viewmodels="using:Astrid.App.ViewModels">
 
+    <UserControl.Resources>
+        <!-- One connection row, the same shape in all three sections. -->
+        <DataTemplate x:Key="ConnectionRow" x:DataType="bindings:Connection">
+            <Border CornerRadius="{StaticResource AstridRadiusMedium}"
+                    Padding="10,8"
+                    Margin="0,0,0,6"
+                    Background="{ThemeResource AstridSurfaceHover}"
+                    Opacity="{x:Bind IsActive, Converter={StaticResource RowOpacity}}">
+                <Grid ColumnSpacing="{StaticResource AstridSpace8}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Spacing="{StaticResource AstridSpace2}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{x:Bind Name}"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{ThemeResource AstridTextPrimary}" />
+                            <!--
+                                The heading already names the category;
+                                only an app has an owner left to say.
+                            -->
+                            <Border CornerRadius="4" Padding="6,1"
+                                    BorderThickness="1"
+                                    BorderBrush="{ThemeResource AstridBorder}"
+                                    VerticalAlignment="Center"
+                                    Visibility="{x:Bind HasOwner, Converter={StaticResource Visible}}">
+                                <TextBlock Text="{x:Bind Owner, Converter={StaticResource ConnectionOwner}}"
+                                           FontSize="10"
+                                           Foreground="{ThemeResource AstridTextMuted}" />
+                            </Border>
+                            <Border CornerRadius="4" Padding="6,1"
+                                    Background="{ThemeResource AstridBorder}"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{x:Bind Status, Converter={StaticResource ConnectionStatus}}"
+                                           FontSize="10"
+                                           Foreground="{ThemeResource AstridTextMuted}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock FontSize="{StaticResource AstridTypeCompactLabelSize}" Foreground="{ThemeResource AstridTextMuted}">
+                            <Run x:Uid="acts_as" Text="Acts as " /><Run Text="{x:Bind ActsAs, Converter={StaticResource ActsAs}}" FontFamily="Consolas" />
+                        </TextBlock>
+                        <TextBlock Text="{x:Bind ScopeLabel}"
+                                   FontSize="{StaticResource AstridTypeCompactLabelSize}"
+                                   FontFamily="Consolas"
+                                   TextWrapping="Wrap"
+                                   Foreground="{ThemeResource AstridTextMuted}"
+                                   Visibility="{x:Bind HasScopes, Converter={StaticResource Visible}}" />
+                        <TextBlock FontSize="{StaticResource AstridTypeCompactLabelSize}" Foreground="{ThemeResource AstridTextMuted}">
+                            <Run x:Uid="created" Text="Created " /><Run Text="{x:Bind CreatedAt, Converter={StaticResource IsoDay}}" /><Run Text=" · " /><Run x:Uid="last_used" Text="Last used " /><Run Text="{x:Bind LastUsedAt, Converter={StaticResource IsoDay}}" />
+                        </TextBlock>
+                        <TextBlock FontSize="{StaticResource AstridTypeCompactLabelSize}" Foreground="{ThemeResource AstridTextMuted}"
+                                   Visibility="{x:Bind HasExpiry, Converter={StaticResource Visible}}">
+                            <Run x:Uid="expires" Text="Expires " /><Run Text="{x:Bind ExpiresAt, Converter={StaticResource IsoDay}}" />
+                        </TextBlock>
+                        <TextBlock Text="{x:Bind Review, Converter={StaticResource ReviewLine}}"
+                                   FontSize="{StaticResource AstridTypeCompactLabelSize}"
+                                   Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                   Visibility="{x:Bind HasReview, Converter={StaticResource Visible}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="{StaticResource AstridSpace4}" VerticalAlignment="Top">
+                        <Button x:Uid="edit_client" Content="Edit"
+                                Tag="{x:Bind EditableClientId}"
+                                Visibility="{x:Bind IsEditable, Converter={StaticResource Visible}}"
+                                Click="OnEditClient" />
+                        <Button x:Uid="revoke" Content="Revoke"
+                                Tag="{x:Bind}"
+                                Visibility="{x:Bind Revocable, Converter={StaticResource Visible}}"
+                                Click="OnRevoke" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <!--
-        Connections, as astrid-web's settings page has it
-        (astrid-web #285): everything that can act as this
-        account, with a way to stop each one. Replaces the
-        API access page, a developer console most readers
-        never needed and which could not answer the question
-        they brought to it - "what has access to my account,
-        and how do I stop it?". The console lives on below,
-        for making an OAuth client by hand.
+        The connections half of Agents & Connections (task
+        f37ae741; astrid-web #285 before it): everything that
+        can act as this account or that it calls out to, with
+        a way to stop each one, filed exactly once by the
+        core's agentSection rule — on an agent's row, under
+        "Can access Astrid", or under "Astrid can access".
+        The developer's console for an OAuth client made by
+        hand stays in section 2, being one of those tools.
 
         Which rows group under which heading, which look
         unused, which can be edited and what a draft may say
         are the core's answers. This draws them.
     -->
     <StackPanel Spacing="10">
-        <TextBlock x:Uid="connections_intro" TextWrapping="Wrap"
-                   FontSize="12"
-                   Foreground="{ThemeResource AstridTextMuted}"
-                   Text="Everything that can act as your account, and a way to stop each one. Revoking stops it at once." />
+        <!--
+            Section 1, continued: the connections filed on an agent's row by the core's
+            agentSection rule (task f37ae741). A token working as Claude is shown here, under
+            Claude, and nowhere else; a custom agent is a row of its own.
+        -->
+        <ItemsControl ItemsSource="{x:Bind Shell.Settings.Connections.OnAgentRows, Mode=OneWay}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="bindings:AgentConnectionGroup">
+                    <StackPanel Spacing="{StaticResource AstridSpace8}">
+                        <TextBlock Text="{x:Bind Label}"
+                                   FontSize="{StaticResource AstridTypeComfortableCaption1Size}" FontWeight="SemiBold"
+                                   Foreground="{ThemeResource AstridAgent}" />
+                        <ItemsControl ItemsSource="{x:Bind Rows}" ItemTemplate="{StaticResource ConnectionRow}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Section 2: tools that work as the user. -->
+        <TextBlock x:Name="CanAccessAppHeading" Style="{StaticResource DetailSection}" />
+        <TextBlock x:Name="CanAccessAppLine"
+                   FontSize="{StaticResource AstridTypeComfortableCaption1Size}" TextWrapping="Wrap"
+                   Foreground="{ThemeResource AstridTextMuted}" />
         <ProgressRing IsActive="{x:Bind Shell.Settings.Connections.IsLoading, Mode=OneWay}"
                       Width="20" Height="20" HorizontalAlignment="Left"
                       Visibility="{x:Bind Shell.Settings.Connections.IsLoading, Mode=OneWay, Converter={StaticResource Visible}}" />
@@ -56,93 +151,15 @@
                        Text="{x:Bind local:BrandCopy.ConnectionsWebSession}" />
         </InfoBar>
 
-        <ItemsControl ItemsSource="{x:Bind Shell.Settings.Connections.Sections, Mode=OneWay}">
+        <ItemsControl ItemsSource="{x:Bind Shell.Settings.Connections.CanAccessAstrid, Mode=OneWay}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="bindings:ConnectionSection">
-                    <StackPanel Spacing="6" Margin="0,4,0,0">
+                    <StackPanel Spacing="{StaticResource AstridSpace8}">
                         <!-- The heading is the core's key, worded here. -->
                         <TextBlock Text="{x:Bind TitleKey, Converter={StaticResource Words}}"
-                                   Style="{StaticResource DetailSection}" />
-                        <ItemsControl ItemsSource="{x:Bind Rows}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="bindings:Connection">
-                                    <Border CornerRadius="{StaticResource AstridRadiusMedium}"
-                                            Padding="10,8"
-                                            Margin="0,0,0,6"
-                                            Background="{ThemeResource AstridSurfaceHover}"
-                                            Opacity="{x:Bind IsActive, Converter={StaticResource RowOpacity}}">
-                                        <Grid ColumnSpacing="{StaticResource AstridSpace8}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0" Spacing="{StaticResource AstridSpace2}">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <TextBlock Text="{x:Bind Name}"
-                                                               FontWeight="SemiBold"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               Foreground="{ThemeResource AstridTextPrimary}" />
-                                                    <!--
-                                                        The heading already names the category;
-                                                        only an app has an owner left to say.
-                                                    -->
-                                                    <Border CornerRadius="4" Padding="6,1"
-                                                            BorderThickness="1"
-                                                            BorderBrush="{ThemeResource AstridBorder}"
-                                                            VerticalAlignment="Center"
-                                                            Visibility="{x:Bind HasOwner, Converter={StaticResource Visible}}">
-                                                        <TextBlock Text="{x:Bind Owner, Converter={StaticResource ConnectionOwner}}"
-                                                                   FontSize="10"
-                                                                   Foreground="{ThemeResource AstridTextMuted}" />
-                                                    </Border>
-                                                    <Border CornerRadius="4" Padding="6,1"
-                                                            Background="{ThemeResource AstridBorder}"
-                                                            VerticalAlignment="Center">
-                                                        <TextBlock Text="{x:Bind Status, Converter={StaticResource ConnectionStatus}}"
-                                                                   FontSize="10"
-                                                                   Foreground="{ThemeResource AstridTextMuted}" />
-                                                    </Border>
-                                                </StackPanel>
-                                                <TextBlock FontSize="{StaticResource AstridTypeCompactLabelSize}" Foreground="{ThemeResource AstridTextMuted}">
-                                                    <Run x:Uid="acts_as" Text="Acts as " /><Run Text="{x:Bind ActsAs, Converter={StaticResource ActsAs}}" FontFamily="Consolas" />
-                                                </TextBlock>
-                                                <TextBlock Text="{x:Bind ScopeLabel}"
-                                                           FontSize="{StaticResource AstridTypeCompactLabelSize}"
-                                                           FontFamily="Consolas"
-                                                           TextWrapping="Wrap"
-                                                           Foreground="{ThemeResource AstridTextMuted}"
-                                                           Visibility="{x:Bind HasScopes, Converter={StaticResource Visible}}" />
-                                                <TextBlock FontSize="{StaticResource AstridTypeCompactLabelSize}" Foreground="{ThemeResource AstridTextMuted}">
-                                                    <Run x:Uid="created" Text="Created " /><Run Text="{x:Bind CreatedAt, Converter={StaticResource IsoDay}}" /><Run Text=" · " /><Run x:Uid="last_used" Text="Last used " /><Run Text="{x:Bind LastUsedAt, Converter={StaticResource IsoDay}}" />
-                                                </TextBlock>
-                                                <TextBlock FontSize="{StaticResource AstridTypeCompactLabelSize}" Foreground="{ThemeResource AstridTextMuted}"
-                                                           Visibility="{x:Bind HasExpiry, Converter={StaticResource Visible}}">
-                                                    <Run x:Uid="expires" Text="Expires " /><Run Text="{x:Bind ExpiresAt, Converter={StaticResource IsoDay}}" />
-                                                </TextBlock>
-                                                <TextBlock Text="{x:Bind Review, Converter={StaticResource ReviewLine}}"
-                                                           FontSize="{StaticResource AstridTypeCompactLabelSize}"
-                                                           Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                                                           Visibility="{x:Bind HasReview, Converter={StaticResource Visible}}" />
-                                                <TextBlock x:Uid="manage_in_agents" Text="Managed on the AI agents page"
-                                                           FontSize="{StaticResource AstridTypeCompactLabelSize}"
-                                                           Foreground="{ThemeResource AstridTextMuted}"
-                                                           Visibility="{x:Bind ManagedOnAgentsPage, Converter={StaticResource Visible}}" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" Spacing="{StaticResource AstridSpace4}" VerticalAlignment="Top">
-                                                <Button x:Uid="edit_client" Content="Edit"
-                                                        Tag="{x:Bind EditableClientId}"
-                                                        Visibility="{x:Bind IsEditable, Converter={StaticResource Visible}}"
-                                                        Click="OnEditClient" />
-                                                <Button x:Uid="revoke" Content="Revoke"
-                                                        Tag="{x:Bind}"
-                                                        Visibility="{x:Bind Revocable, Converter={StaticResource Visible}}"
-                                                        Click="OnRevoke" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                   FontSize="{StaticResource AstridTypeComfortableCaption1Size}" FontWeight="SemiBold"
+                                   Foreground="{ThemeResource AstridTextSecondary}" />
+                        <ItemsControl ItemsSource="{x:Bind Rows}" ItemTemplate="{StaticResource ConnectionRow}" />
                     </StackPanel>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -154,7 +171,7 @@
             What a draft may say is the core's rule, asked
             after every edit; this only draws the answer.
         -->
-        <TextBlock x:Uid="developer_heading" Text="Developer" Style="{StaticResource DetailSection}" Margin="0,10,0,0" />
+        <TextBlock x:Uid="developer_heading" Text="Developer" Style="{StaticResource DetailSection}" />
         <TextBlock x:Uid="developer_line" TextWrapping="Wrap"
                    FontSize="12"
                    Foreground="{ThemeResource AstridTextMuted}"
@@ -182,7 +199,7 @@
                 core's answer after every click so they show
                 the set that resulted, not the one clicked.
             -->
-            <TextBlock x:Uid="grant_types_heading" Text="Grant types" FontSize="12" FontWeight="SemiBold" />
+            <TextBlock x:Uid="grant_types_heading" Text="Grant types" FontSize="{StaticResource AstridTypeComfortableCaption1Size}" FontWeight="SemiBold" />
             <ItemsControl ItemsSource="{x:Bind Shell.Settings.Connections.GrantChoices, Mode=OneWay}"
                           IsEnabled="{x:Bind Shell.Settings.Connections.IsCreating, Mode=OneWay}">
                 <ItemsControl.ItemTemplate>
@@ -201,7 +218,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock x:Uid="scopes_heading" Text="Scopes" FontSize="12" FontWeight="SemiBold" />
+            <TextBlock x:Uid="scopes_heading" Text="Scopes" FontSize="{StaticResource AstridTypeComfortableCaption1Size}" FontWeight="SemiBold" />
             <!-- A GridView wraps; nothing else in the box does. Selection is off: the boxes are the control. -->
             <GridView ItemsSource="{x:Bind Shell.Settings.Connections.ScopeChoices, Mode=OneWay}"
                       SelectionMode="None"
@@ -277,5 +294,24 @@
                 <Button x:Uid="copy_the_pair" Content="Copy the pair" Click="OnCopyMintedClient" />
             </StackPanel>
         </Border>
+
+        <!-- Section 3: what Astrid calls out to — the webhook server, today (task f37ae741). -->
+        <TextBlock x:Name="AppCanAccessHeading" Style="{StaticResource DetailSection}" />
+        <TextBlock x:Name="AppCanAccessLine"
+                   FontSize="{StaticResource AstridTypeComfortableCaption1Size}" TextWrapping="Wrap"
+                   Foreground="{ThemeResource AstridTextMuted}" />
+        <ItemsControl ItemsSource="{x:Bind Shell.Settings.Connections.AstridCanAccess, Mode=OneWay}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="bindings:ConnectionSection">
+                    <StackPanel Spacing="{StaticResource AstridSpace8}">
+                        <!-- The heading is the core's key, worded here. -->
+                        <TextBlock Text="{x:Bind TitleKey, Converter={StaticResource Words}}"
+                                   FontSize="{StaticResource AstridTypeComfortableCaption1Size}" FontWeight="SemiBold"
+                                   Foreground="{ThemeResource AstridTextSecondary}" />
+                        <ItemsControl ItemsSource="{x:Bind Rows}" ItemTemplate="{StaticResource ConnectionRow}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </StackPanel>
 </UserControl>

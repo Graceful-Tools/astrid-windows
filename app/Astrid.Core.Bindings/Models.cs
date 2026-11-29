@@ -801,12 +801,51 @@ public sealed record Connection
 
     public bool IsActive => Status == "active";
 
-    public bool ManagedOnAgentsPage => ManageIn == "agents";
-
     /// <summary>The scopes as one line, for the row under the name.</summary>
     public string ScopeLabel => string.Join(", ", Scopes);
 
     public override string ToString() => Name.Length > 0 ? Name : Id;
+}
+
+/// <summary>
+/// Where the Agents &amp; Connections page shows a connection — the core's <c>agentSection</c>
+/// answer (ADEV-441).
+/// </summary>
+public sealed record AgentSectionAnswer
+{
+    public const string Agent = "agent";
+    public const string AccessAstrid = "access-astrid";
+    public const string AstridAccesses = "astrid-accesses";
+
+    /// <summary><c>agent</c>, <c>access-astrid</c> or <c>astrid-accesses</c>.</summary>
+    [JsonPropertyName("section")] public string Section { get; init; } = AccessAstrid;
+
+    /// <summary>The agent row it is filed on, when <see cref="Section"/> is <c>agent</c>.</summary>
+    [JsonPropertyName("rowKey")] public string? RowKey { get; init; }
+}
+
+/// <summary>One agent row of the Agents &amp; Connections page — the core's <c>agentRows</c> (ADEV-441).</summary>
+public sealed record AgentRowSpec
+{
+    [JsonPropertyName("key")] public string Key { get; init; } = string.Empty;
+
+    [JsonPropertyName("label")] public string Label { get; init; } = string.Empty;
+
+    /// <summary>Every mailbox the row can author as (Codex has two).</summary>
+    [JsonPropertyName("mailboxes")] public IReadOnlyList<string> Mailboxes { get; init; } = [];
+}
+
+/// <summary>
+/// The connections filed on one agent row of the Agents &amp; Connections page (task f37ae741).
+/// A custom agent is a row of its own, labelled with its own name.
+/// </summary>
+public sealed record AgentConnectionGroup
+{
+    public string RowKey { get; init; } = string.Empty;
+
+    public string Label { get; init; } = string.Empty;
+
+    public IReadOnlyList<Connection> Rows { get; init; } = [];
 }
 
 /// <summary>What the server knows about a row beyond the common fields. Every field optional.</summary>

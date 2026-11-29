@@ -31,8 +31,7 @@ public sealed partial class SettingsView : UserControl
             ["Account"] = ("settings.account", "settings.account_line", "", "AstridCategoryBlue"),
             ["Reminders"] = ("settings.reminders", "settings.reminders_line", "", "AstridCategoryOrange"),
             ["Tasks"] = ("smart.title", "settings.tasks_line", "", "AstridCategoryBlue"),
-            ["Agents"] = ("settings.agents", "settings.agents_line", "", "AstridAgent"),
-            ["Connections"] = ("settings.connections", "settings.connections_line", "", "AstridAccent"),
+            ["Agents"] = ("settings.agents_connections", "settings.agents_connections_line", "", "AstridAgent"),
             ["Contacts"] = ("contacts.title", "settings.contacts_line", "", "AstridCategoryTeal"),
             ["Appearance"] = ("settings.appearance", "settings.appearance_line", "", "AstridCategoryPink"),
             ["Integrations"] = ("settings.integrations", "settings.integrations_line", "", "AstridCategoryGreen"),
@@ -64,8 +63,9 @@ public sealed partial class SettingsView : UserControl
         AccountCardLine.Text = Strings.Get(Pages["Account"].LineKey);
         RemindersCardLine.Text = Strings.Get(Pages["Reminders"].LineKey);
         TasksCardLine.Text = Strings.Get(Pages["Tasks"].LineKey);
-        AgentsCardLine.Text = Strings.Get(Pages["Agents"].LineKey);
-        ConnectionsCardLine.Text = Strings.Get(Pages["Connections"].LineKey);
+        AgentsCardLine.Text = Strings.Get(Pages["Agents"].LineKey, BrandCopy.AppName);
+        AgentsHeading.Text = Strings.Get("agents_connections.agents_title");
+        AgentsHeadingLine.Text = Strings.Get("agents_connections.agents_line");
         ContactsCardLine.Text = Strings.Get(Pages["Contacts"].LineKey);
         AppearanceCardLine.Text = Strings.Get(Pages["Appearance"].LineKey);
         IntegrationsCardLine.Text = Strings.Get(Pages["Integrations"].LineKey);
@@ -212,7 +212,7 @@ public sealed partial class SettingsView : UserControl
 
         // Loaded when its page is opened rather than when the settings are: it is a network round
         // trip for a page most opens never reach, and opening already makes four.
-        if (section == "Connections")
+        if (section == "Agents")
         {
             await Shell.Settings.Connections.LoadAsync();
         }
@@ -234,7 +234,7 @@ public sealed partial class SettingsView : UserControl
     {
         var page = Pages.TryGetValue(section, out var known) ? known : Pages["Account"];
         SettingsSectionTitle.Text = Strings.Get(page.TitleKey);
-        SettingsSectionLine.Text = Strings.Get(page.LineKey);
+        SettingsSectionLine.Text = Strings.Get(page.LineKey, BrandCopy.AppName);
         SettingsSectionIcon.Glyph = page.Glyph;
         _sectionBrush = page.Brush;
         SettingsSectionIcon.Foreground = ThemeBrushes.For(SettingsSectionIcon, _sectionBrush);
@@ -244,8 +244,7 @@ public sealed partial class SettingsView : UserControl
         ContactsSection.Visibility = Visible("Contacts");
         RemindersSection.Visibility = Visible("Reminders");
         AppearanceSection.Visibility = Visible("Appearance");
-        AgentsSection.Visibility = Visible("Agents");
-        ConnectionsSection.Visibility = Visible("Connections");
+        AgentsConnectionsPage.Visibility = Visible("Agents");
         IntegrationsSection.Visibility = Visible("Integrations");
         DataSection.Visibility = Visible("Data");
 

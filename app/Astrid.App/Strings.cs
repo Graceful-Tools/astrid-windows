@@ -359,6 +359,9 @@ internal static class Strings
         ["agents.secret_title"] = "Copy this now — it is not shown again",
         ["dialog.close"] = "Close",
         ["agents.no_key"] = "No key",
+        // The core's row status words (ADEV-441), for the Agents & Connections page (task f37ae741).
+        ["agents.status.connected"] = "Connected",
+        ["agents.status.not_connected"] = "Not connected",
         ["settings.account"] = "Account",
         ["settings.reminders"] = "Reminders",
         ["settings.appearance"] = "Appearance",

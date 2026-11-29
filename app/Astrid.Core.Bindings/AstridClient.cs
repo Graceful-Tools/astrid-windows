@@ -164,6 +164,52 @@ public sealed class AstridClient : IAstridCore, IDisposable
         return answer.Ok ? answer.ValueAs<List<RatingKeyEntry>>() ?? [] : [];
     }
 
+    /// <summary>
+    /// Where a connection is shown on the Agents &amp; Connections page — the core's
+    /// <c>agentSection</c> rule (ADEV-441; task f37ae741). Every connection lands in exactly one
+    /// place: on an agent's row, under "Can access Astrid", or under "Astrid can access".
+    /// </summary>
+    /// <remarks>
+    /// A refusal would mean this build's core does not know the rule, which the pin makes
+    /// impossible; it reads as section 2, where the connection is at least listed once.
+    /// </remarks>
+    public static AgentSectionAnswer AgentSection(string connectionKind, string? actsAs, string agentDomain)
+    {
+        var request = JsonSerializer.Serialize(new AgentSectionRequest
+        {
+            ConnectionKind = connectionKind,
+            ActsAs = actsAs,
+            AgentDomain = agentDomain,
+        });
+        return AstridResponse.Parse(Rule(request)).ValueAs<AgentSectionAnswer>()
+            ?? new AgentSectionAnswer();
+    }
+
+    /// <summary>
+    /// The agent rows, in the order the page shows them, and the mailboxes each can author as —
+    /// the core's <c>agentRows</c> rule (ADEV-441).
+    /// </summary>
+    public static IReadOnlyList<AgentRowSpec> AgentRows()
+    {
+        var answer = AstridResponse.Parse(Rule("{\"kind\":\"agentRows\"}"));
+        return answer.Ok ? answer.ValueAs<List<AgentRowSpec>>() ?? [] : [];
+    }
+
+    private sealed record AgentSectionRequest
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public string Kind { get; init; } = "agentSection";
+
+        [System.Text.Json.Serialization.JsonPropertyName("connectionKind")]
+        public string ConnectionKind { get; init; } = string.Empty;
+
+        [System.Text.Json.Serialization.JsonPropertyName("actsAs")]
+        public string? ActsAs { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("agentDomain")]
+        public string AgentDomain { get; init; } = string.Empty;
+    }
+
     private sealed record RenderMarkdownRequest
     {
         [System.Text.Json.Serialization.JsonPropertyName("kind")]

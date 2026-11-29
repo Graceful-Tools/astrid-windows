@@ -733,10 +733,10 @@
     <value>Listen-Agent</value>
   </data>
   <data name="ai_agents.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>KI-Agenten</value>
+    <value>Agenten &amp; Verbindungen</value>
   </data>
   <data name="ai_agents_2.Text" xml:space="preserve">
-    <value>KI-Agenten</value>
+    <value>Agenten &amp; Verbindungen</value>
   </data>
   <data name="appearance.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Erscheinungsbild</value>
@@ -1989,14 +1989,35 @@
   <data name="settings_connections_line" xml:space="preserve">
     <value>Alles, was in Ihrem Namen handeln kann</value>
   </data>
-  <data name="connections.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Verbindungen</value>
+  <data name="settings_agents_connections" xml:space="preserve">
+    <value>Agenten &amp; Verbindungen</value>
   </data>
-  <data name="connections_2.Text" xml:space="preserve">
-    <value>Verbindungen</value>
+  <data name="settings_agents_connections_line" xml:space="preserve">
+    <value>Agenten und was auf {0} zugreifen kann oder worauf {0} zugreift</value>
   </data>
-  <data name="connections_intro.Text" xml:space="preserve">
-    <value>Alles, was in Ihrem Namen handeln kann, und ein Weg, jedes davon zu stoppen. Widerrufen wirkt sofort.</value>
+  <data name="agents_connections_agents_title" xml:space="preserve">
+    <value>Agenten</value>
+  </data>
+  <data name="agents_connections_agents_line" xml:space="preserve">
+    <value>Jeder Agent hat eine eigene Adresse und eine Verbindung. Ohne die Verbindung können ihm keine Aufgaben zugewiesen werden.</value>
+  </data>
+  <data name="agents_connections_can_access_app_title" xml:space="preserve">
+    <value>Kann auf {0} zugreifen</value>
+  </data>
+  <data name="agents_connections_can_access_app_line" xml:space="preserve">
+    <value>Werkzeuge, die in Ihrem Namen handeln. Sie können jedes hier widerrufen.</value>
+  </data>
+  <data name="agents_connections_app_can_access_title" xml:space="preserve">
+    <value>{0} kann zugreifen auf</value>
+  </data>
+  <data name="agents_connections_app_can_access_line" xml:space="preserve">
+    <value>Dienste, die {0} für Sie nutzt: GitHub, Schlüssel für Modellanbieter und Server, die es aufruft.</value>
+  </data>
+  <data name="agents_status_connected" xml:space="preserve">
+    <value>Verbunden</value>
+  </data>
+  <data name="agents_status_not_connected" xml:space="preserve">
+    <value>Nicht verbunden</value>
   </data>
   <data name="connections_empty.Text" xml:space="preserve">
     <value>Mit Ihrem Konto ist noch nichts verbunden.</value>
@@ -2015,9 +2036,6 @@
   </data>
   <data name="expires.Text" xml:space="preserve">
     <value>Läuft ab </value>
-  </data>
-  <data name="manage_in_agents.Text" xml:space="preserve">
-    <value>Wird auf der Seite KI-Agenten verwaltet</value>
   </data>
   <data name="developer_heading.Text" xml:space="preserve">
     <value>Entwickler</value>

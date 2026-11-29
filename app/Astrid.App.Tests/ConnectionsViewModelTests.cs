@@ -13,14 +13,15 @@ namespace Astrid.App.Tests;
 public sealed class ConnectionsViewModelTests
 {
     private static object Row(string id, string kind, string category, string? owner, bool revocable = true,
-        string manageIn = "connections", object? review = null, object? detail = null, string? editableClientId = null) => new
+        string manageIn = "connections", object? review = null, object? detail = null, string? editableClientId = null,
+        string? actsAs = null) => new
         {
             id,
             kind,
             category,
             owner,
             name = id,
-            actsAs = (string?)null,
+            actsAs,
             scopes = new[] { "tasks:read" },
             createdAt = "2026-05-01T10:00:00Z",
             lastUsedAt = (string?)null,
@@ -74,6 +75,45 @@ public sealed class ConnectionsViewModelTests
         Assert.True(view.HasReviews);
         Assert.False(view.IsEmpty);
         Assert.False(view.IsLoading);
+    }
+
+    /// <summary>
+    /// Task f37ae741: the one Agents &amp; Connections page files every connection exactly once, by
+    /// the core's <c>agentSection</c> rule (ADEV-441) — on an agent's row, under "Can access
+    /// Astrid", or under "Astrid can access" — rather than in the categories the old Connections
+    /// page listed. A token working as Claude is on Claude's row and not also in section 2; a
+    /// webhook server is Astrid calling out; a custom agent is an agent row of its own.
+    /// </summary>
+    [Fact]
+    public async Task Every_connection_is_filed_exactly_once_by_the_core_task_f37ae741()
+    {
+        var core = new FakeCore().AnswerOk("connections", Panel(
+            Apps(
+                Row("c1", "oauthClient", "app", "you"),
+                Row("bot", "customAgent", "app", "agent", manageIn: "agents", actsAs: "bot.oc@" + BrandDefaults.Domain)),
+            Section("connections.category.token",
+                Row("tok-claude", "accessToken", "token", null, actsAs: "claude@" + BrandDefaults.Domain),
+                Row("tok-me", "accessToken", "token", null)),
+            Section("connections.category.webhook", Row("hook", "webhook", "webhook", null))))
+            .AnswerOk("revokeConnection");
+        var view = new SettingsViewModel(core).Connections;
+
+        await view.LoadAsync();
+
+        Assert.Equal(
+            new[] { ("claude", "Claude", "tok-claude"), ("custom-agents", "bot", "bot") },
+            view.OnAgentRows.SelectMany(group => group.Rows.Select(row => (group.RowKey, group.Label, row.Id))));
+        Assert.Equal(
+            new[] { "c1", "tok-me" },
+            view.CanAccessAstrid.SelectMany(section => section.Rows).Select(row => row.Id));
+        Assert.Equal(
+            new[] { "connections.category.app", "connections.category.token" },
+            view.CanAccessAstrid.Select(section => section.TitleKey));
+        Assert.Equal(new[] { "hook" }, view.AstridCanAccess.SelectMany(section => section.Rows).Select(row => row.Id));
+
+        // Revoking from any of the three takes the row out of that one, with no round trip.
+        await view.RevokeAsync(view.OnAgentRows[0].Rows[0]);
+        Assert.Equal(new[] { "custom-agents" }, view.OnAgentRows.Select(group => group.RowKey));
     }
 
     /// <summary>Nothing connected is a state the page exists to show, not a failure.</summary>

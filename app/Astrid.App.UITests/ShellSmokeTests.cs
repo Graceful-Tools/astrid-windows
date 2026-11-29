@@ -379,7 +379,7 @@ public sealed class ShellSmokeTests
         Assert.True(app.Sees("Settings"), "the settings page did not open");
         foreach (var section in new[]
                  {
-                     "Account", "Reminders", "Tasks", "AI agents", "Connections", "Contacts",
+                     "Account", "Reminders", "Tasks", "Agents & Connections", "Contacts",
                      "Appearance", "Integrations", "Your data",
                  })
         {
