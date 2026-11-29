@@ -195,6 +195,90 @@ public sealed class AstridClient : IAstridCore, IDisposable
         return answer.Ok ? answer.ValueAs<List<AgentRowSpec>>() ?? [] : [];
     }
 
+    /// <summary>
+    /// Connected or not for one agent row, and when it was last seen — the core's
+    /// <c>agentRowStatus</c> rule (ADEV-441, ADEV-437; task b0693462). The one rule web's row,
+    /// the pickers and the assign check share.
+    /// </summary>
+    /// <remarks>A refusal reads as Not connected and never seen: claiming a connection is worse.</remarks>
+    public static AgentRowStatusAnswer AgentRowStatus(
+        string mode,
+        bool credentialConfigured,
+        IEnumerable<(string Status, string? LastUsedAt)> attached,
+        bool webhookActive,
+        string? lastWorkedAt,
+        DateTimeOffset now)
+    {
+        var request = JsonSerializer.Serialize(new AgentRowStatusRequest
+        {
+            Mode = mode,
+            CredentialConfigured = credentialConfigured,
+            Attached = attached.Select(row => new AttachedConnection { Status = row.Status, LastUsedAt = row.LastUsedAt }).ToList(),
+            WebhookActive = webhookActive,
+            LastWorkedAt = lastWorkedAt,
+            Now = now.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture),
+        });
+        var answer = AstridResponse.Parse(Rule(request));
+        return answer.Ok ? answer.ValueAs<AgentRowStatusAnswer>() ?? new AgentRowStatusAnswer() : new AgentRowStatusAnswer();
+    }
+
+    /// <summary>
+    /// The mailbox a row shows and answers as in <paramref name="mode"/> — the core's
+    /// <c>agentIdentity</c> rule (ADEV-441). The Codex row is <c>codex</c> when polled and
+    /// <c>openai</c> otherwise. Null for a row the core does not know.
+    /// </summary>
+    public static string? AgentIdentity(string rowKey, string mode)
+    {
+        var request = JsonSerializer.Serialize(new AgentIdentityRequest { RowKey = rowKey, Mode = mode });
+        var answer = AstridResponse.Parse(Rule(request));
+        return answer.Ok ? answer.ValueAs<string>() : null;
+    }
+
+    private sealed record AgentRowStatusRequest
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public string Kind { get; init; } = "agentRowStatus";
+
+        [System.Text.Json.Serialization.JsonPropertyName("mode")]
+        public string Mode { get; init; } = "off";
+
+        [System.Text.Json.Serialization.JsonPropertyName("credentialConfigured")]
+        public bool CredentialConfigured { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("attached")]
+        public List<AttachedConnection> Attached { get; init; } = [];
+
+        [System.Text.Json.Serialization.JsonPropertyName("webhookActive")]
+        public bool WebhookActive { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("lastWorkedAt")]
+        public string? LastWorkedAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("now")]
+        public string Now { get; init; } = string.Empty;
+    }
+
+    private sealed record AttachedConnection
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        public string Status { get; init; } = string.Empty;
+
+        [System.Text.Json.Serialization.JsonPropertyName("lastUsedAt")]
+        public string? LastUsedAt { get; init; }
+    }
+
+    private sealed record AgentIdentityRequest
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public string Kind { get; init; } = "agentIdentity";
+
+        [System.Text.Json.Serialization.JsonPropertyName("rowKey")]
+        public string RowKey { get; init; } = string.Empty;
+
+        [System.Text.Json.Serialization.JsonPropertyName("mode")]
+        public string Mode { get; init; } = "off";
+    }
+
     private sealed record AgentSectionRequest
     {
         [System.Text.Json.Serialization.JsonPropertyName("kind")]

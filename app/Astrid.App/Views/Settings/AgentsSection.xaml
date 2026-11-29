@@ -66,64 +66,98 @@
 
         <TextBlock x:Uid="agent_modes" Text="Agents" Style="{StaticResource DetailSection}" />
         <!--
-            "api" is Astrid running them and needs nothing
-            set up; "polling" and "webhook" are the
-            account's own agent and need a key, which is why
-            the two are drawn together. The chooser offers
-            what the row says it may: a harness the account
-            runs itself (Muse, Codex) has no server executor,
-            so it offers polling and off and nothing the
-            server would refuse (task 42349da6).
+            The agent rows (task b0693462; astrid-web DESIGN_SYSTEM.md →
+            Agents & Connections → Agent row). One row per agent, in the
+            core's agentRows order, custom agents last: the name, the
+            mailbox the core's agentIdentity gives for its mode, Connected
+            or Not connected by the core's agentRowStatus — told apart by
+            shape as well as colour, a filled check against an empty
+            ring — who runs it, when it was last seen, and one action.
+
+            The mode chooser and the key box live in the row's Manage
+            view. The chooser offers what the hub says it may: a harness
+            the account runs itself (Muse, Codex) has no server executor,
+            so it offers polling and off and nothing the server would
+            refuse (task 42349da6).
         -->
-        <ItemsControl ItemsSource="{x:Bind Shell.Settings.Agents.Agents, Mode=OneWay}">
+        <ItemsControl ItemsSource="{x:Bind Shell.Settings.Agents.Rows, Mode=OneWay}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="{StaticResource AstridSpace8}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="bindings:AgentSummary">
-                    <Grid ColumnSpacing="{StaticResource AstridSpace8}" Padding="0,2">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{x:Bind Name}"
-                                   VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1"
-                                  AutomationProperties.Name="{x:Bind Name}"
-                                  Tag="{x:Bind Id}"
-                                  ItemsSource="{x:Bind Modes}"
-                                  SelectedItem="{x:Bind Mode}"
-                                  SelectionChanged="OnAgentModeChosen" />
-                    </Grid>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <ItemsControl ItemsSource="{x:Bind Shell.Settings.Agents.Credentials, Mode=OneWay}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="bindings:AgentCredential">
-                    <Grid ColumnSpacing="{StaticResource AstridSpace8}" Padding="0,2">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{x:Bind Name}"
-                                   VerticalAlignment="Center" />
-                        <!--
-                            Empty even when a key is stored:
-                            the server answers with which
-                            services are set up and never
-                            with the key, so there is
-                            nothing to put in it.
-                        -->
-                        <PasswordBox x:Uid="paste_a_key_then_enter" Grid.Column="1"
-                                     PlaceholderText="Paste a key, then Enter"
-                                     AutomationProperties.Name="{x:Bind Name}"
-                                     Tag="{x:Bind ServiceId}"
-                                     KeyDown="OnCredentialKeyDown" />
-                        <TextBlock Grid.Column="2"
-                                   Text="{x:Bind Configured, Converter={StaticResource CredentialState}}"
-                                   VerticalAlignment="Center"
-                                   FontSize="{StaticResource AstridTypeCompactLabelSize}"
-                                   Foreground="{ThemeResource AstridTextMuted}" />
-                    </Grid>
+                <DataTemplate x:DataType="viewmodels:AgentRowView">
+                    <Border BorderBrush="{ThemeResource AstridBorder}" BorderThickness="1"
+                            CornerRadius="{StaticResource AstridRadiusMedium}"
+                            Padding="{StaticResource AstridInset12}">
+                        <StackPanel Spacing="{StaticResource AstridSpace8}">
+                            <Grid ColumnSpacing="{StaticResource AstridSpace8}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Grid.Column="0" Glyph="&#xEC61;" FontSize="{StaticResource AstridTypeComfortableCalloutSize}" VerticalAlignment="Center"
+                                          Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                                          Visibility="{x:Bind IsConnected, Converter={StaticResource Visible}}" />
+                                <FontIcon Grid.Column="0" Glyph="&#xEA3A;" FontSize="{StaticResource AstridTypeComfortableCalloutSize}" VerticalAlignment="Center"
+                                          Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                          Visibility="{x:Bind IsConnected, Converter={StaticResource NotVisible}}" />
+                                <StackPanel Grid.Column="1" Spacing="{StaticResource AstridSpace2}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
+                                        <TextBlock Text="{x:Bind Label}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{x:Bind StatusKey, Converter={StaticResource Words}}"
+                                                   FontSize="{StaticResource AstridTypeCompactLabelSize}"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{ThemeResource AstridTextMuted}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{x:Bind Mailbox}" IsTextSelectionEnabled="True"
+                                               FontSize="{StaticResource AstridTypeCompactLabelSize}"
+                                               Foreground="{ThemeResource AstridTextMuted}" />
+                                    <TextBlock FontSize="{StaticResource AstridTypeCompactLabelSize}"
+                                               Foreground="{ThemeResource AstridTextMuted}">
+                                        <Run Text="{x:Bind HowKey, Converter={StaticResource AgentHow}}" /><Run Text=" · " /><Run Text="{x:Bind LastSeen, Converter={StaticResource AgentLastSeen}}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <Button Grid.Column="2" VerticalAlignment="Center"
+                                        Content="{x:Bind ActionKey, Converter={StaticResource Words}}"
+                                        Tag="{x:Bind Key}"
+                                        Click="OnAgentRowAction" />
+                            </Grid>
+                            <!-- Manage: how it runs, and Astrid's key for it. -->
+                            <StackPanel Spacing="{StaticResource AstridSpace8}"
+                                        Visibility="{x:Bind IsExpanded, Converter={StaticResource Visible}}">
+                                <ComboBox AutomationProperties.Name="{x:Bind Label}"
+                                          Tag="{x:Bind ModeMailbox}"
+                                          ItemsSource="{x:Bind Modes}"
+                                          SelectedItem="{x:Bind Mode}"
+                                          Visibility="{x:Bind HasModes, Converter={StaticResource Visible}}"
+                                          SelectionChanged="OnAgentModeChosen" />
+                                <!--
+                                    Empty even when a key is stored: the server answers with
+                                    which services are set up and never with the key.
+                                -->
+                                <Grid ColumnSpacing="{StaticResource AstridSpace8}"
+                                      Visibility="{x:Bind TakesKey, Converter={StaticResource Visible}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <PasswordBox x:Uid="paste_a_key_then_enter"
+                                                 PlaceholderText="Paste a key, then Enter"
+                                                 AutomationProperties.Name="{x:Bind Label}"
+                                                 Tag="{x:Bind ServiceId}"
+                                                 KeyDown="OnCredentialKeyDown" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{x:Bind KeyConfigured, Converter={StaticResource CredentialState}}"
+                                               VerticalAlignment="Center"
+                                               FontSize="{StaticResource AstridTypeCompactLabelSize}"
+                                               Foreground="{ThemeResource AstridTextMuted}" />
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>

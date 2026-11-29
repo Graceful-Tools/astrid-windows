@@ -2029,6 +2029,30 @@
   <data name="agents_status_not_connected" xml:space="preserve">
     <value>Not connected</value>
   </data>
+  <data name="agents_connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="agents_manage" xml:space="preserve">
+    <value>Manage</value>
+  </data>
+  <data name="agents_last_seen" xml:space="preserve">
+    <value>Last seen {0}</value>
+  </data>
+  <data name="agents_never_seen" xml:space="preserve">
+    <value>Never seen</value>
+  </data>
+  <data name="agents_how_api" xml:space="preserve">
+    <value>{0} runs it</value>
+  </data>
+  <data name="agents_how_polling" xml:space="preserve">
+    <value>You run it</value>
+  </data>
+  <data name="agents_how_webhook" xml:space="preserve">
+    <value>Your server runs it</value>
+  </data>
+  <data name="agents_how_off" xml:space="preserve">
+    <value>Not in use</value>
+  </data>
   <data name="connections_empty.Text" xml:space="preserve">
     <value>Nothing is connected to your account yet.</value>
   </data>

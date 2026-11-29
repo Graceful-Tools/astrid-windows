@@ -128,6 +128,15 @@ public sealed partial class AgentsSection : UserControl
         }
     }
 
+    /// <summary>Connect or Manage (task b0693462): both open the row's Manage view, where it is set up.</summary>
+    private void OnAgentRowAction(object sender, RoutedEventArgs args)
+    {
+        if (sender is Button { Tag: string key })
+        {
+            Shell.Settings.Agents.ToggleRow(key);
+        }
+    }
+
     private async void OnAgentModeChosen(object sender, SelectionChangedEventArgs args)
     {
         if (SettingsLoading

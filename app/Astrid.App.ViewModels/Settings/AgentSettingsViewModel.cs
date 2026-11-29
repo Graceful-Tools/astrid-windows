@@ -22,13 +22,127 @@ public sealed class AgentSettingsViewModel : ObservableObject
     private MintedClient? _webhookCredentials;
     private MintedAccessToken? _copilotToken;
 
-    public AgentSettingsViewModel(SettingsSession session)
+    private readonly ConnectionsViewModel? _connections;
+    private readonly Func<DateTimeOffset> _now;
+    private IReadOnlyDictionary<string, string> _lastWorkedAt = new Dictionary<string, string>();
+    private string? _expandedRowKey;
+
+    public AgentSettingsViewModel(SettingsSession session, ConnectionsViewModel? connections = null,
+        Func<DateTimeOffset>? now = null)
     {
         _session = session;
+        _connections = connections;
+        _now = now ?? (() => DateTimeOffset.UtcNow);
+        if (connections is not null)
+        {
+            // A connection filed on a row, or revoked from one, can change whether it is connected.
+            connections.PropertyChanged += (_, changed) =>
+            {
+                if (changed.PropertyName == nameof(ConnectionsViewModel.OnAgentRows))
+                {
+                    RebuildRows();
+                }
+            };
+        }
     }
 
     /// <summary>The AI agents, and the mode each is set to.</summary>
     public ObservableCollection<AgentSummary> Agents { get; } = [];
+
+    // ── The agent rows (task b0693462) ───────────────────────────────────────────────────────
+    //
+    // astrid-web DESIGN_SYSTEM.md → Agents & Connections → Agent row. Which rows, in which order,
+    // which mailbox each shows and whether it is connected are the core's answers (agentRows,
+    // agentIdentity, agentRowStatus); this gathers the inputs web gathers and draws the answers.
+
+    /// <summary>One row per agent, in the core's order, custom agents last.</summary>
+    public ObservableCollection<AgentRowView> Rows { get; } = [];
+
+    /// <summary>Open one row's Manage view, or close it if it is the open one.</summary>
+    public void ToggleRow(string key)
+    {
+        _expandedRowKey = _expandedRowKey == key ? null : key;
+        RebuildRows();
+    }
+
+    /// <summary>Ask the core again for every row, from the hub and the connections in hand.</summary>
+    public void RebuildRows()
+    {
+        var domain = BrandDefaults.Domain;
+        var now = _now();
+        var groups = _connections?.OnAgentRows ?? [];
+        var webhookActive = _connections?.Sections
+            .SelectMany(section => section.Rows)
+            .Any(row => row.Kind == "webhook" && row.IsActive) ?? false;
+        var rows = new List<AgentRowView>();
+        foreach (var spec in AstridClient.AgentRows())
+        {
+            var summary = Agents.FirstOrDefault(agent => agent.Id == spec.ModeMailbox);
+            // Web's default for a mailbox the server has no mode for.
+            var mode = summary?.Mode ?? "polling";
+            var attached = groups
+                .Where(group => group.RowKey == spec.Key)
+                .SelectMany(group => group.Rows)
+                .ToList();
+            var credential = Credentials.FirstOrDefault(c => c.ServiceId == spec.Service);
+            var status = AstridClient.AgentRowStatus(
+                mode,
+                spec.OAuth ? CopilotConnected : credential?.Configured == true,
+                attached.Select(row => (row.Status, row.LastUsedAt)),
+                webhookActive,
+                LatestWork(spec.Mailboxes, domain),
+                now);
+            var identity = AstridClient.AgentIdentity(spec.Key, mode) ?? spec.ModeMailbox;
+            rows.Add(new AgentRowView
+            {
+                Key = spec.Key,
+                Label = spec.Label,
+                Mailbox = $"{identity}@{domain}",
+                Mode = mode,
+                ModeMailbox = spec.ModeMailbox,
+                Modes = summary?.Modes ?? [],
+                IsConnected = status.Connected,
+                StatusKey = status.StatusKey,
+                LastSeen = status.LastSeen,
+                ServiceId = spec.OAuth ? null : spec.Service,
+                KeyConfigured = credential?.Configured == true,
+                Attached = attached,
+                IsExpanded = _expandedRowKey == spec.Key,
+            });
+        }
+        // Each custom agent is its own identity, polled, and connected by what is filed on it.
+        foreach (var group in groups.Where(group => group.RowKey == "custom-agents"))
+        {
+            var key = $"custom-agents/{group.Label}";
+            var status = AstridClient.AgentRowStatus(
+                "polling", false, group.Rows.Select(row => (row.Status, row.LastUsedAt)), false, null, now);
+            rows.Add(new AgentRowView
+            {
+                Key = key,
+                Label = group.Label,
+                Mailbox = group.Rows.Select(row => row.ActsAs).FirstOrDefault(actsAs => actsAs is not null) ?? string.Empty,
+                Mode = "polling",
+                IsConnected = status.Connected,
+                StatusKey = status.StatusKey,
+                LastSeen = status.LastSeen,
+                Attached = group.Rows,
+                IsExpanded = _expandedRowKey == key,
+            });
+        }
+        Rows.Clear();
+        foreach (var row in rows)
+        {
+            Rows.Add(row);
+        }
+    }
+
+    /// <summary>The latest work as any of the row's mailboxes, as web reduces it.</summary>
+    private string? LatestWork(IEnumerable<string> mailboxes, string domain) =>
+        mailboxes
+            .Select(mailbox => _lastWorkedAt.TryGetValue($"{mailbox}@{domain}", out var at) ? at : null)
+            .Where(at => !string.IsNullOrEmpty(at))
+            .Select(at => at!)
+            .Max(StringComparer.Ordinal);
 
     /// <summary>Which services have a key stored. Never the keys.</summary>
     public ObservableCollection<AgentCredential> Credentials { get; } = [];
@@ -134,6 +248,8 @@ public sealed class AgentSettingsViewModel : ObservableObject
         {
             Credentials.Add(credential);
         }
+        _lastWorkedAt = hub.LastWorkedAt;
+        RebuildRows();
     }
 
     /// <summary>Whether Copilot is connected.</summary>
@@ -454,4 +570,56 @@ public sealed class AgentSettingsViewModel : ObservableObject
         await LoadWebhookAsync(cancellationToken);
         return true;
     }
+}
+
+/// <summary>
+/// One agent row of Agents &amp; Connections (task b0693462), as the core answered for it. Words
+/// are keys; the view says them in the reader's language.
+/// </summary>
+public sealed record AgentRowView
+{
+    public string Key { get; init; } = string.Empty;
+
+    public string Label { get; init; } = string.Empty;
+
+    /// <summary>The address the row shows and answers as in its mode — the core's <c>agentIdentity</c>.</summary>
+    public string Mailbox { get; init; } = string.Empty;
+
+    /// <summary>The row's mode: <c>api</c>, <c>polling</c>, <c>webhook</c> or <c>off</c>.</summary>
+    public string Mode { get; init; } = "off";
+
+    /// <summary>The mailbox a mode change is sent for (Codex's is <c>openai</c>); empty for a custom agent.</summary>
+    public string ModeMailbox { get; init; } = string.Empty;
+
+    /// <summary>The modes the Manage view's chooser offers; empty when there is nothing to choose.</summary>
+    public IReadOnlyList<string> Modes { get; init; } = [];
+
+    public bool IsConnected { get; init; }
+
+    /// <summary><c>agents.status.connected</c> or <c>agents.status.not_connected</c>, from the core.</summary>
+    public string StatusKey { get; init; } = "agents.status.not_connected";
+
+    /// <summary>ISO instant of the latest use, or null when never seen.</summary>
+    public string? LastSeen { get; init; }
+
+    /// <summary>The service a pasted key is saved for; null for Copilot (GitHub sign-in) and custom agents.</summary>
+    public string? ServiceId { get; init; }
+
+    public bool KeyConfigured { get; init; }
+
+    /// <summary>The connections filed on this row by the core's <c>agentSection</c>.</summary>
+    public IReadOnlyList<Connection> Attached { get; init; } = [];
+
+    /// <summary>Whether the row's Manage view is open.</summary>
+    public bool IsExpanded { get; init; }
+
+    public bool TakesKey => ServiceId is not null;
+
+    public bool HasModes => Modes.Count > 0;
+
+    /// <summary>One action per row: Connect when not connected, Manage when connected.</summary>
+    public string ActionKey => IsConnected ? "agents.manage" : "agents.connect";
+
+    /// <summary>How it is connected, in words: who runs it.</summary>
+    public string HowKey => $"agents.how.{Mode}";
 }

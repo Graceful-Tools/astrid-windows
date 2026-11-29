@@ -41,8 +41,8 @@ public sealed class SettingsViewModel : ObservableObject
         Contacts = new ContactsSettingsViewModel(_session);
         Reminders = new ReminderSettingsViewModel(_session);
         Appearance = new AppearanceSettingsViewModel(_session);
-        Agents = new AgentSettingsViewModel(_session);
         Connections = new ConnectionsViewModel(_session);
+        Agents = new AgentSettingsViewModel(_session, Connections);
         Integrations = new IntegrationsSettingsViewModel(_session);
         Data = new DataSettingsViewModel(_session);
         // The error line and the sign-in flag are the session's; the flyout binds to them here.

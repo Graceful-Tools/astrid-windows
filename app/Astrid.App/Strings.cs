@@ -362,6 +362,10 @@ internal static class Strings
         // The core's row status words (ADEV-441), for the Agents & Connections page (task f37ae741).
         ["agents.status.connected"] = "Connected",
         ["agents.status.not_connected"] = "Not connected",
+        // The agent row (task b0693462). Its sentences (agents.last_seen, agents.never_seen,
+        // agents.how.*) are in Resources.resw only: the design budget holds C# prose down.
+        ["agents.connect"] = "Connect",
+        ["agents.manage"] = "Manage",
         ["settings.account"] = "Account",
         ["settings.reminders"] = "Reminders",
         ["settings.appearance"] = "Appearance",
