@@ -65,6 +65,8 @@
     <local:CountedWordsConverter x:Key="RetryOutcome" Key="outbox.retry_sent"
                                  ZeroKey="outbox.retry_none" />
     <local:CredentialStateConverter x:Key="CredentialState" />
+    <local:AgentLastSeenConverter x:Key="AgentLastSeen" />
+    <local:AgentHowConverter x:Key="AgentHow" />
     <local:PrefixedWordsConverter x:Key="ConnectionOwner" Prefix="connections.owner" />
     <local:PrefixedWordsConverter x:Key="ConnectionStatus" Prefix="connections.status" />
     <local:ActsAsConverter x:Key="ActsAs" />

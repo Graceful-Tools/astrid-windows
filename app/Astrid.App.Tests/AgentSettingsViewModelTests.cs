@@ -6,6 +6,95 @@ namespace Astrid.App.Tests;
 /// <summary>The AI agents page: the hub, the credentials, the webhook.</summary>
 public sealed class AgentSettingsViewModelTests
 {
+    private static object Token(string id, string actsAs, string status, string? lastUsedAt) => new
+    {
+        id,
+        kind = "accessToken",
+        category = "token",
+        owner = (string?)null,
+        name = id,
+        actsAs,
+        scopes = new[] { "tasks:read" },
+        createdAt = "2026-05-01T10:00:00Z",
+        lastUsedAt,
+        status,
+        revocable = true,
+        manageIn = "agents",
+    };
+
+    /// <summary>
+    /// Task b0693462: one row per agent in the core's <c>agentRows</c> order, each showing the
+    /// mailbox the core's <c>agentIdentity</c> gives for its mode, and Connected or Not connected
+    /// by the core's <c>agentRowStatus</c> — the rule web's row asks, fed the same inputs: the
+    /// mode, whether Astrid's credential is in place, the connections filed on the row, whether a
+    /// webhook server is active, and the latest work as the agent. One action per row: Connect
+    /// when not connected, Manage when connected.
+    /// </summary>
+    [Fact]
+    public async Task Agent_rows_are_connected_by_the_core_s_rule_task_b0693462()
+    {
+        var domain = BrandDefaults.Domain;
+        var core = new FakeCore()
+            .AnswerOk("agents", new
+            {
+                agents = new[]
+                {
+                    new { id = "claude", name = "Claude", mode = "api", modes = new[] { "api", "polling", "webhook", "off" } },
+                    new { id = "openai", name = "Codex", mode = "polling", modes = new[] { "api", "polling", "webhook", "off" } },
+                    new { id = "muse", name = "Muse", mode = "off", modes = new[] { "polling", "off" } },
+                    new { id = "copilot", name = "GitHub Copilot", mode = "api", modes = new[] { "api", "polling", "off" } },
+                    new { id = "gemini", name = "Gemini", mode = "webhook", modes = new[] { "api", "polling", "webhook", "off" } },
+                },
+                modes = new Dictionary<string, string>(),
+                credentials = new[] { new { serviceId = "claude", name = "Anthropic", configured = true } },
+                copilot = new { connected = true },
+            })
+            .AnswerOk("connections", new
+            {
+                connections = Array.Empty<object>(),
+                reviewCount = 0,
+                sections = new[]
+                {
+                    new
+                    {
+                        titleKey = "connections.category.token",
+                        showsOwnerBadges = false,
+                        rows = new[]
+                        {
+                            Token("tok-codex", "codex@" + domain, "active", "2026-11-20T09:00:00Z"),
+                            Token("tok-gemini", "gemini@" + domain, "expired", "2026-10-01T09:00:00Z"),
+                        },
+                    },
+                },
+            });
+        var settings = new SettingsViewModel(core);
+
+        await settings.Agents.LoadAgentsAsync();
+        await settings.Connections.LoadAsync();
+
+        var rows = settings.Agents.Rows;
+        Assert.Equal(new[] { "claude", "codex", "muse", "copilot", "gemini" }, rows.Select(row => row.Key));
+        // Codex polls, so it answers as codex@, not the openai@ its mode is stored under.
+        Assert.Equal(
+            new[] { "claude", "codex", "muse", "copilot", "gemini" }.Select(m => $"{m}@{domain}"),
+            rows.Select(row => row.Mailbox));
+        // Claude: Astrid runs it on a key it holds. Codex: a live token works as it. Muse: off.
+        // Copilot: signed in. Gemini: webhook mode with no active webhook server, and its only
+        // token expired — filed on the row, so it is still when Gemini was last seen.
+        Assert.Equal(new[] { true, true, false, true, false }, rows.Select(row => row.IsConnected));
+        Assert.Equal(
+            new[] { "agents.manage", "agents.manage", "agents.connect", "agents.manage", "agents.connect" },
+            rows.Select(row => row.ActionKey));
+        Assert.Equal("2026-11-20T09:00:00Z", rows[1].LastSeen);
+        Assert.Equal("2026-10-01T09:00:00Z", rows[4].LastSeen);
+        Assert.Null(rows[0].LastSeen);
+        // The mode combo and the key box live in the row's Manage view now.
+        Assert.Equal("polling", rows[1].Mode);
+        Assert.Equal(4, rows[1].Modes.Count);
+        Assert.True(rows[0].TakesKey);
+        Assert.False(rows[3].TakesKey);
+    }
+
     /// <summary>
     /// Each row arrives from the core with its mode and the modes it may be offered resolved, so
     /// no control that shows an agent has to join the server's map or know which are locked.

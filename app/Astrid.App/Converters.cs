@@ -909,6 +909,35 @@ public sealed partial class WordsConverter : IValueConverter
         throw new NotSupportedException("words are not a value to read back");
 }
 
+/// <summary>
+/// An agent row's "Last seen {date}" or "Never seen" (task b0693462), from the core's
+/// <c>lastSeen</c> instant, in the reader's date format.
+/// </summary>
+public sealed partial class AgentLastSeenConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        value is string instant
+        && DateTimeOffset.TryParse(instant, null, System.Globalization.DateTimeStyles.RoundtripKind, out var parsed)
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Get("agents.last_seen"),
+                parsed.ToLocalTime().ToString("d", System.Globalization.CultureInfo.CurrentCulture))
+            : Strings.Get("agents.never_seen");
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>How an agent row is connected — who runs it — with the brand's name filled in (task b0693462).</summary>
+public sealed partial class AgentHowConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        value is string key && key.Length > 0
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Get(key), BrandCopy.AppName)
+            : string.Empty;
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>"Added" plus the day a passkey was registered, in the reader's format (task 19fd9289).</summary>
 public sealed partial class PasskeyAddedConverter : IValueConverter
 {

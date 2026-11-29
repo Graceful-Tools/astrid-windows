@@ -736,6 +736,15 @@ public sealed record AgentHub
 
     /// <summary>Copilot's status, which a deployment can be without entirely.</summary>
     [JsonPropertyName("copilot")] public CopilotStatus Copilot { get; init; } = new();
+
+    /// <summary>
+    /// Agent address to the last time a connection of the account worked as it, ISO — web's
+    /// <c>/users/me/agent-modes</c> <c>lastWorkedAt</c> (ADEV-437). Empty until the core passes
+    /// it through (task b0693462), which costs the row only its "worked in the last 14 days" path.
+    /// </summary>
+    [JsonPropertyName("lastWorkedAt")]
+    public IReadOnlyDictionary<string, string> LastWorkedAt { get; init; } =
+        new Dictionary<string, string>();
 }
 
 /// <summary>
@@ -833,6 +842,30 @@ public sealed record AgentRowSpec
 
     /// <summary>Every mailbox the row can author as (Codex has two).</summary>
     [JsonPropertyName("mailboxes")] public IReadOnlyList<string> Mailboxes { get; init; } = [];
+
+    /// <summary>The mailbox whose stored mode this row controls (the Codex row controls <c>openai</c>).</summary>
+    [JsonPropertyName("modeMailbox")] public string ModeMailbox { get; init; } = string.Empty;
+
+    /// <summary>The provider whose credential backs "Astrid runs it".</summary>
+    [JsonPropertyName("service")] public string Service { get; init; } = string.Empty;
+
+    /// <summary>Copilot signs in with GitHub rather than a pasted key.</summary>
+    [JsonPropertyName("oauth")] public bool OAuth { get; init; }
+}
+
+/// <summary>
+/// Connected or not for one agent row, and when it was last seen — the core's
+/// <c>agentRowStatus</c> answer (ADEV-441, ADEV-437).
+/// </summary>
+public sealed record AgentRowStatusAnswer
+{
+    [JsonPropertyName("connected")] public bool Connected { get; init; }
+
+    /// <summary><c>agents.status.connected</c> or <c>agents.status.not_connected</c>.</summary>
+    [JsonPropertyName("statusKey")] public string StatusKey { get; init; } = "agents.status.not_connected";
+
+    /// <summary>The latest use among the row's connections and its work evidence; null when never.</summary>
+    [JsonPropertyName("lastSeen")] public string? LastSeen { get; init; }
 }
 
 /// <summary>
