@@ -50,6 +50,15 @@ public sealed partial class ConnectionsSection : UserControl
         await Shell.Settings.Agents.LoadAgentsAsync();
     }
 
+    /// <summary>A provider key's Manage opens the agent row it runs, where the key is edited (task f8dc67f2).</summary>
+    private void OnManageProviderKey(object sender, RoutedEventArgs args)
+    {
+        if (sender is Button { Tag: string rowKey })
+        {
+            Shell.Settings.Agents.OpenRow(rowKey);
+        }
+    }
+
     /// <summary>
     /// Two lines are worded here rather than bound: the review count picks one of two sentences,
     /// and the draft problem is a key the core chose, in the reader's language.

@@ -1561,9 +1561,6 @@
   <data name="waiting_for_your_browser.Text" xml:space="preserve">
     <value>Waiting for your browser…</value>
   </data>
-  <data name="webhook.Text" xml:space="preserve">
-    <value>Webhook</value>
-  </data>
   <data name="webhook_url_box.PlaceholderText" xml:space="preserve">
     <value>https://your-server.com/webhook</value>
   </data>
@@ -2022,6 +2019,21 @@
   </data>
   <data name="agents_connections_app_can_access_line" xml:space="preserve">
     <value>Services {0} uses for you: GitHub, model provider keys, and servers it calls.</value>
+  </data>
+  <data name="provider_keys_title.Text" xml:space="preserve">
+    <value>Provider keys</value>
+  </data>
+  <data name="provider_keys_empty.Text" xml:space="preserve">
+    <value>No provider keys stored.</value>
+  </data>
+  <data name="provider_key_used_by.Text" xml:space="preserve">
+    <value>Used by </value>
+  </data>
+  <data name="provider_key_manage.Content" xml:space="preserve">
+    <value>Manage</value>
+  </data>
+  <data name="webhook_manage_line.Text" xml:space="preserve">
+    <value>This agent receives work at a webhook server you host.</value>
   </data>
   <data name="agents_status_connected" xml:space="preserve">
     <value>Connected</value>

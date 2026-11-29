@@ -391,6 +391,25 @@ public sealed class ShellSmokeTests
     }
 
     /// <summary>
+    /// Task f8dc67f2: section 3 draws its Provider keys group (empty offline, so it says so), and
+    /// the webhook settings no longer stand on the page by themselves — offline no agent row is in
+    /// webhook mode, so no webhook URL box may be found anywhere.
+    /// </summary>
+    [Fact]
+    public void Provider_keys_are_in_section_3_and_the_webhook_is_on_its_agent_task_f8dc67f2()
+    {
+        using var app = AstridApp.Launch(signedIn: true);
+        app.Invoke("Account");
+        app.Select("Agents & Connections");
+
+        Assert.True(app.Sees("Provider keys"), "section 3 does not draw its Provider keys group");
+        Assert.True(app.Sees("No provider keys stored."), "the empty Provider keys line is not drawn");
+        Assert.False(app.Sees("Webhook URL", timeoutMilliseconds: 500), "a webhook box stands outside an agent's Manage view");
+        Shoot(app, "provider-keys");
+        Assert.False(File.Exists(app.CrashLogPath), Crash(app));
+    }
+
+    /// <summary>
     /// Add a connection and Connect an agent open from the core's catalog and walk to a tool's
     /// steps (task 864ff856). Offline, every agent row is Not connected, so each offers Connect.
     /// </summary>

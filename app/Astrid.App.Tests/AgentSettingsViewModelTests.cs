@@ -96,6 +96,79 @@ public sealed class AgentSettingsViewModelTests
     }
 
     /// <summary>
+    /// Task f8dc67f2 (astrid-web DESIGN_SYSTEM.md → Agents &amp; Connections, as web's
+    /// agent-hub.tsx draws it): a provider key is a section 3 row, one per STORED key, named on
+    /// the agent row it runs ("Used by {agent}") and opening that row to change it. The key is
+    /// edited once, in the row's Manage view and only in api mode; the webhook settings are drawn
+    /// only in the Manage view of an agent row in webhook mode.
+    /// </summary>
+    [Fact]
+    public async Task Provider_keys_are_section_3_rows_and_the_webhook_lives_on_its_agent_task_f8dc67f2()
+    {
+        var core = new FakeCore().AnswerOk("agents", new
+        {
+            agents = new[]
+            {
+                new { id = "claude", name = "Claude", mode = "api", modes = new[] { "api", "polling", "webhook", "off" } },
+                new { id = "openai", name = "Codex", mode = "polling", modes = new[] { "api", "polling", "webhook", "off" } },
+                new { id = "gemini", name = "Gemini", mode = "webhook", modes = new[] { "api", "polling", "webhook", "off" } },
+            },
+            modes = new Dictionary<string, string>(),
+            credentials = new[]
+            {
+                new { serviceId = "claude", name = "Anthropic", configured = true },
+                new { serviceId = "openai", name = "OpenAI", configured = false },
+            },
+            copilot = new { connected = false },
+        });
+        var agents = new SettingsViewModel(core).Agents;
+
+        await agents.LoadAgentsAsync();
+
+        // Only the stored key, named by its service and by the agent it runs.
+        var key = Assert.Single(agents.ProviderKeys);
+        Assert.Equal("claude", key.ServiceId);
+        Assert.Equal("Anthropic", key.Label);
+        Assert.Equal("Claude", key.UsedBy);
+        Assert.Equal("claude", key.RowKey);
+        Assert.True(agents.HasProviderKeys);
+
+        var rows = agents.Rows.ToDictionary(row => row.Key);
+        // The key box: Claude runs on Astrid's key; Codex is polled, so it has none to show.
+        Assert.True(rows["claude"].ShowsKeyBox);
+        Assert.False(rows["codex"].ShowsKeyBox);
+        Assert.False(rows["gemini"].ShowsKeyBox);
+        // The webhook block: only on the agent in webhook mode, bound to the page's settings.
+        Assert.Equal(new[] { "gemini" }, agents.Rows.Where(row => row.ShowsWebhook).Select(row => row.Key));
+        Assert.Same(agents, rows["gemini"].WebhookHost);
+        Assert.Null(rows["claude"].WebhookHost);
+
+        // Manage on the key row opens the agent row, and pressing it again leaves it open.
+        agents.OpenRow("claude");
+        agents.OpenRow("claude");
+        Assert.True(agents.Rows.Single(row => row.Key == "claude").IsExpanded);
+    }
+
+    /// <summary>No key stored: section 3 says so rather than drawing an empty group.</summary>
+    [Fact]
+    public async Task No_stored_key_says_so_task_f8dc67f2()
+    {
+        var core = new FakeCore().AnswerOk("agents", new
+        {
+            agents = Array.Empty<object>(),
+            modes = new Dictionary<string, string>(),
+            credentials = new[] { new { serviceId = "claude", name = "Anthropic", configured = false } },
+            copilot = new { connected = false },
+        });
+        var agents = new SettingsViewModel(core).Agents;
+
+        await agents.LoadAgentsAsync();
+
+        Assert.Empty(agents.ProviderKeys);
+        Assert.False(agents.HasProviderKeys);
+    }
+
+    /// <summary>
     /// Each row arrives from the core with its mode and the modes it may be offered resolved, so
     /// no control that shows an agent has to join the server's map or know which are locked.
     /// </summary>
