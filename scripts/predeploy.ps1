@@ -47,6 +47,7 @@ foreach ($scriptTest in @('tests/fixall-loop-cleanup.Tests.ps1', 'tests/fixall-s
         'tests/fixall-loop-doing.Tests.ps1', 'tests/fixall-state.Tests.ps1',
         'tests/fixall-disk.Tests.ps1', 'tests/fixall-longrun.Tests.ps1',
         'tests/fixall-schedule.Tests.ps1', 'tests/fixall-heartbeat.Tests.ps1',
+        'tests/fixall-machine.Tests.ps1',
         'tests/packaging-manifest.Tests.ps1', 'tests/packaging-scripts.Tests.ps1',
         'tests/store-listing.Tests.ps1')) {
     $testPath = Join-Path $PSScriptRoot $scriptTest
