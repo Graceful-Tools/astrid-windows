@@ -485,14 +485,18 @@ public sealed partial class BoardView : UserControl
         if (taskId is null)
         {
             CardCallout.IsOpen = false;
+            OutlinePair(null);
+            _revealedFor = null;
             return;
         }
 
         if (FindCardElement(taskId) is not { } card)
         {
             // The card is not realised — a column scrolled away, or the board still loading. Not
-            // an error: the next placement pass finds it.
+            // an error: the next placement pass finds it. The reveal is not forgotten: the task is
+            // still the open one, and finding its card again is not opening it again.
             CardCallout.IsOpen = false;
+            OutlinePair(null);
             return;
         }
 
@@ -537,10 +541,12 @@ public sealed partial class BoardView : UserControl
         CardCalloutArrow.Margin = placement.OpensLeft
             ? new Thickness(0, 0, ArrowGutter - ArrowHalf, 0)
             : new Thickness(ArrowGutter - ArrowHalf, 0, 0, 0);
-        // Which two sides of the rotated square are drawn: the two that face the anchor.
+        // Which two sides of the rotated square are drawn: the two that face the anchor, as wide as
+        // the frame's own outline so the arrow continues the panel's edge (task a069dc7f).
+        var edge = CardCalloutFrame.BorderThickness.Left;
         CardCalloutArrow.BorderThickness = placement.OpensLeft
-            ? new Thickness(0, 1, 1, 0)
-            : new Thickness(1, 0, 0, 1);
+            ? new Thickness(0, edge, edge, 0)
+            : new Thickness(edge, 0, 0, edge);
         CardCalloutArrowOffset.Y = placement.ArrowOffset - ArrowHalf;
         CardCalloutArrow.Visibility = Visibility.Visible;
 
@@ -551,7 +557,113 @@ public sealed partial class BoardView : UserControl
         CardCallout.HorizontalOffset = placement.Left;
         CardCallout.VerticalOffset = placement.Top;
         CardCallout.IsOpen = true;
+        OutlinePair(card);
+
+        // The reveal runs when a callout OPENS — a new card, or the same one after a close — and
+        // not on every re-placement: a resize or a refresh re-asks the core, and growing the panel
+        // again each time would make it pulse under the reader's pointer.
+        if (_revealedFor != taskId)
+        {
+            _revealedFor = taskId;
+            RevealCardCallout(placement);
+        }
     }
+
+    /// <summary>The task whose callout has already played its reveal; null while none is open.</summary>
+    private string? _revealedFor;
+
+    /// <summary>The overlay outlining the open card, so the next card or a close can take it off.</summary>
+    private Border? _pairOutline;
+
+    /// <summary>
+    /// Take the selection outline off the card that had it, and put it on <paramref name="card"/>
+    /// — or on nothing, when the callout closes (DS32, after DS7; task a069dc7f).
+    /// </summary>
+    /// <remarks>
+    /// The overlay is the card's sibling in <c>BoardCardTemplate</c>'s Grid, named
+    /// <c>PairOutline</c>. A rebuilt column draws new cards with the overlay collapsed, so a
+    /// reference to one that has left the tree is harmless; the next placement finds the new card.
+    /// </remarks>
+    private void OutlinePair(FrameworkElement? card)
+    {
+        var next = card is not null && VisualTreeHelper.GetParent(card) is Grid pair
+            ? pair.Children.OfType<Border>().FirstOrDefault(border => border.Name == "PairOutline")
+            : null;
+        if (ReferenceEquals(next, _pairOutline))
+        {
+            return;
+        }
+        if (_pairOutline is not null)
+        {
+            _pairOutline.Visibility = Visibility.Collapsed;
+        }
+        _pairOutline = next;
+        if (next is not null)
+        {
+            next.Visibility = Visibility.Visible;
+        }
+    }
+
+    /// <summary>
+    /// Grow the callout out of the edge its arrow is on, over <c>motion.panel</c> (DS32, after DS7;
+    /// task a069dc7f).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Web's <c>calloutGrow</c>: a horizontal scale from <c>AstridCalloutRevealScale</c> to 1 and
+    /// opacity from 0 to 1, pinned at the card-facing edge — the leading edge when the panel opens
+    /// to the right of its card, the trailing edge when it opens to the left, which is where the
+    /// arrow moves to. Pinned at the PLACED width, not a fixed one: the panel narrows to the room
+    /// beside the card (task 914fe805), so a fixed centre would grow it from the wrong place.
+    /// </para>
+    /// <para>
+    /// <c>motion.panel</c>'s ease is CSS's <c>ease-out</c>, which CSS defines as
+    /// <c>cubic-bezier(0, 0, 0.58, 1)</c>; Composition's cubic bezier takes those four numbers.
+    /// </para>
+    /// </remarks>
+    private void RevealCardCallout(CalloutPlacement placement)
+    {
+        var visual = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(CardCalloutRoot);
+        visual.CenterPoint = new System.Numerics.Vector3(
+            placement.OpensLeft ? (float)placement.Width : 0f, (float)(placement.Height / 2), 0f);
+
+        // Windows' "Animation effects" off is the reader asking for no motion (DS17): the callout
+        // simply appears.
+        if (!Motion.Allowed)
+        {
+            visual.Scale = System.Numerics.Vector3.One;
+            visual.Opacity = 1f;
+            return;
+        }
+
+        var start = (float)Number("AstridCalloutRevealScale", 1);
+        var duration = TimeSpan.FromMilliseconds(Number("AstridPanelMs", 0));
+        var compositor = visual.Compositor;
+        var ease = compositor.CreateCubicBezierEasingFunction(
+            new System.Numerics.Vector2(0f, 0f), new System.Numerics.Vector2(0.58f, 1f));
+
+        var grow = compositor.CreateVector3KeyFrameAnimation();
+        grow.InsertKeyFrame(0f, new System.Numerics.Vector3(start, 1f, 1f));
+        grow.InsertKeyFrame(1f, System.Numerics.Vector3.One, ease);
+        grow.Duration = duration;
+
+        var fade = compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(0f, 0f);
+        fade.InsertKeyFrame(1f, 1f, ease);
+        fade.Duration = duration;
+
+        visual.StartAnimation("Scale", grow);
+        visual.StartAnimation("Opacity", fade);
+    }
+
+    /// <summary>
+    /// A design number from the application's resources, with the value that leaves the callout
+    /// still if it is missing — a missing resource should cost the animation, never the panel.
+    /// </summary>
+    private static double Number(string key, double fallback) =>
+        Application.Current.Resources.TryGetValue(key, out var found) && found is double value
+            ? value
+            : fallback;
 
     /// <summary>
     /// The card's rectangle in the board's own coordinates — which is the space the viewport is
