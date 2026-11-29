@@ -228,7 +228,12 @@
                             <FontIcon Grid.Column="2" Style="{StaticResource CardChevron}" />
                         </Grid>
                     </ListViewItem>
-                    <ListViewItem x:Uid="ai_agents" Tag="Agents" AutomationProperties.Name="AI agents">
+                    <!--
+                        One entry for agents and connections, as web, iOS and the Mac have it
+                        (task f37ae741; astrid-web docs/specs/AGENTS_AND_CONNECTIONS.md). It was
+                        two, "AI agents" and "Connections", and a connection could be on both.
+                    -->
+                    <ListViewItem x:Uid="ai_agents" Tag="Agents" AutomationProperties.Name="Agents &amp; Connections">
                         <Grid ColumnSpacing="{StaticResource AstridSpace12}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -239,25 +244,8 @@
                                 <FontIcon Glyph="&#xE99A;" Style="{StaticResource CardIcon}" Foreground="{ThemeResource AstridAgent}" />
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource AstridSpace2}">
-                                <TextBlock x:Uid="ai_agents_2" Text="AI agents" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Uid="ai_agents_2" Text="Agents &amp; Connections" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="AgentsCardLine" Style="{StaticResource CardLine}" />
-                            </StackPanel>
-                            <FontIcon Grid.Column="2" Style="{StaticResource CardChevron}" />
-                        </Grid>
-                    </ListViewItem>
-                    <ListViewItem x:Uid="connections" Tag="Connections" AutomationProperties.Name="Connections">
-                        <Grid ColumnSpacing="{StaticResource AstridSpace12}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource CardIconWell}">
-                                <FontIcon Glyph="&#xE71B;" Style="{StaticResource CardIcon}" Foreground="{ThemeResource AstridAccent}" />
-                            </Border>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource AstridSpace2}">
-                                <TextBlock x:Uid="connections_2" Text="Connections" Style="{StaticResource CardTitle}" />
-                                <TextBlock x:Name="ConnectionsCardLine" Style="{StaticResource CardLine}" />
                             </StackPanel>
                             <FontIcon Grid.Column="2" Style="{StaticResource CardChevron}" />
                         </Grid>
@@ -447,8 +435,21 @@
                     <settings:ContactsSection x:Name="ContactsSection" Visibility="Collapsed" />
                     <settings:RemindersSection x:Name="RemindersSection" Visibility="Collapsed" />
                     <settings:AppearanceSection x:Name="AppearanceSection" Visibility="Collapsed" />
-                    <settings:AgentsSection x:Name="AgentsSection" Visibility="Collapsed" />
-                    <settings:ConnectionsSection x:Name="ConnectionsSection" Visibility="Collapsed" />
+                    <!--
+                        Agents & Connections (task f37ae741): three sections, in the order the
+                        design system fixes and never merged or hidden — Agents, Can access
+                        Astrid, Astrid can access. The first heading is here; the agents' own
+                        controls follow it, and ConnectionsSection draws the connections filed on
+                        agent rows and then the other two sections.
+                    -->
+                    <StackPanel x:Name="AgentsConnectionsPage" Spacing="{StaticResource AstridSpace8}" Visibility="Collapsed">
+                        <TextBlock x:Name="AgentsHeading" Style="{StaticResource DetailSection}" />
+                        <TextBlock x:Name="AgentsHeadingLine"
+                                   FontSize="{StaticResource AstridTypeComfortableCaption1Size}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource AstridTextMuted}" />
+                        <settings:AgentsSection x:Name="AgentsSection" />
+                        <settings:ConnectionsSection x:Name="ConnectionsSection" />
+                    </StackPanel>
                     <settings:IntegrationsSection x:Name="IntegrationsSection" Visibility="Collapsed" />
                     <settings:DataSection x:Name="DataSection" Visibility="Collapsed" />
 

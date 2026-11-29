@@ -25,6 +25,11 @@ public sealed partial class ConnectionsSection : UserControl
     public ConnectionsSection()
     {
         InitializeComponent();
+        // Sections 2 and 3 of Agents & Connections (task f37ae741), in the brand's name.
+        CanAccessAppHeading.Text = Strings.Get("agents_connections.can_access_app_title", BrandCopy.AppName);
+        CanAccessAppLine.Text = Strings.Get("agents_connections.can_access_app_line");
+        AppCanAccessHeading.Text = Strings.Get("agents_connections.app_can_access_title", BrandCopy.AppName);
+        AppCanAccessLine.Text = Strings.Get("agents_connections.app_can_access_line", BrandCopy.AppName);
     }
 
     /// <summary>

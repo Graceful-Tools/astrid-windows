@@ -41,12 +41,105 @@ public sealed class ConnectionsViewModel : ObservableObject
     public ConnectionsViewModel(SettingsSession session)
     {
         _session = session;
+        Sections.CollectionChanged += (_, _) => Refile();
     }
 
     // ── The list ─────────────────────────────────────────────────────────────────────────────
 
     /// <summary>The rows, as sections in the core's display order, empty ones omitted.</summary>
+    /// <remarks>
+    /// The one list a revoke edits. The page draws it through <see cref="OnAgentRows"/>,
+    /// <see cref="CanAccessAstrid"/> and <see cref="AstridCanAccess"/>, which are refiled from it
+    /// on every change.
+    /// </remarks>
     public ObservableCollection<ConnectionSection> Sections { get; } = [];
+
+    /// <summary>
+    /// The connections filed on an agent's row (task f37ae741), in the core's row order, custom
+    /// agents last and one row each. Only rows with something filed on them.
+    /// </summary>
+    public IReadOnlyList<AgentConnectionGroup> OnAgentRows { get; private set; } = [];
+
+    /// <summary>"Can access Astrid": the core's sections, holding only what works as the user.</summary>
+    public IReadOnlyList<ConnectionSection> CanAccessAstrid { get; private set; } = [];
+
+    /// <summary>"Astrid can access": the core's sections, holding only what Astrid calls out to.</summary>
+    public IReadOnlyList<ConnectionSection> AstridCanAccess { get; private set; } = [];
+
+    public bool HasAgentRows => OnAgentRows.Count > 0;
+
+    public bool HasCanAccessAstrid => CanAccessAstrid.Count > 0;
+
+    public bool HasAstridCanAccess => AstridCanAccess.Count > 0;
+
+    /// <summary>
+    /// File every row exactly once, by the core's <c>agentSection</c> rule (ADEV-441). Which
+    /// section is the core's answer; this only sorts the rows into the three lists it names.
+    /// </summary>
+    private void Refile()
+    {
+        var domain = BrandDefaults.Domain;
+        var order = AstridClient.AgentRows().Select((spec, index) => (spec, index)).ToList();
+        var onRows = new Dictionary<string, (string Label, int Order, List<Connection> Rows)>(StringComparer.Ordinal);
+        var canAccess = new List<ConnectionSection>();
+        var astridAccesses = new List<ConnectionSection>();
+        foreach (var section in Sections)
+        {
+            var mine = new List<Connection>();
+            var outward = new List<Connection>();
+            foreach (var row in section.Rows)
+            {
+                var filed = AstridClient.AgentSection(row.Kind, row.ActsAs, domain);
+                switch (filed.Section)
+                {
+                    case AgentSectionAnswer.Agent:
+                        var known = order.FirstOrDefault(entry => entry.spec.Key == filed.RowKey);
+                        // A custom agent is an agent row of its own, under its own name.
+                        var key = known.spec is null ? $"{filed.RowKey}/{row.Id}" : known.spec.Key;
+                        if (!onRows.TryGetValue(key, out var group))
+                        {
+                            group = known.spec is null
+                                ? (row.Name, order.Count + onRows.Count, [])
+                                : (known.spec.Label, known.index, []);
+                            onRows[key] = group;
+                        }
+                        group.Rows.Add(row);
+                        break;
+                    case AgentSectionAnswer.AstridAccesses:
+                        outward.Add(row);
+                        break;
+                    default:
+                        mine.Add(row);
+                        break;
+                }
+            }
+            if (mine.Count > 0)
+            {
+                canAccess.Add(section with { Rows = mine });
+            }
+            if (outward.Count > 0)
+            {
+                astridAccesses.Add(section with { Rows = outward });
+            }
+        }
+        OnAgentRows = onRows
+            .OrderBy(entry => entry.Value.Order)
+            .Select(entry => new AgentConnectionGroup
+            {
+                RowKey = entry.Key.Split('/')[0],
+                Label = entry.Value.Label,
+                Rows = entry.Value.Rows,
+            })
+            .ToList();
+        CanAccessAstrid = canAccess;
+        AstridCanAccess = astridAccesses;
+        Raise(nameof(OnAgentRows));
+        Raise(nameof(CanAccessAstrid));
+        Raise(nameof(AstridCanAccess));
+        Raise(nameof(HasAgentRows));
+        Raise(nameof(HasCanAccessAstrid));
+        Raise(nameof(HasAstridCanAccess));
+    }
 
     public bool IsLoading
     {
