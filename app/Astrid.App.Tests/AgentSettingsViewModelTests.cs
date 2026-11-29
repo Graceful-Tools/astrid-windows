@@ -96,6 +96,46 @@ public sealed class AgentSettingsViewModelTests
     }
 
     /// <summary>
+    /// Task f37ae741 ("an agent shows the same Connected state as on web"), with 9bbbb8dc: a
+    /// polling agent with no live connection is Connected when a connection worked as it in the
+    /// last 14 days, which web reads from the agent-modes route's <c>lastWorkedAt</c> (ADEV-437).
+    /// The core passes that map through from astrid-core c03876a (ADEV-459); before it, Windows
+    /// showed such an agent Not connected while web showed it Connected. The map is keyed by full
+    /// address, as web's agent-hub.tsx looks it up, and a stale entry does not count.
+    /// </summary>
+    [Fact]
+    public async Task A_polling_agent_that_worked_recently_is_connected_as_on_web_task_f37ae741()
+    {
+        var domain = BrandDefaults.Domain;
+        var recent = DateTimeOffset.UtcNow.AddDays(-2).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+        var core = new FakeCore()
+            .AnswerOk("agents", new
+            {
+                agents = new[]
+                {
+                    new { id = "claude", name = "Claude", mode = "polling", modes = new[] { "api", "polling", "webhook", "off" } },
+                    new { id = "gemini", name = "Gemini", mode = "polling", modes = new[] { "api", "polling", "webhook", "off" } },
+                },
+                modes = new Dictionary<string, string>(),
+                credentials = Array.Empty<object>(),
+                copilot = new { connected = false },
+                lastWorkedAt = new Dictionary<string, string>
+                {
+                    ["claude@" + domain] = recent,
+                    ["gemini@" + domain] = "2026-01-01T00:00:00Z",
+                },
+            });
+        var settings = new SettingsViewModel(core);
+
+        await settings.Agents.LoadAgentsAsync();
+
+        var rows = settings.Agents.Rows.ToDictionary(row => row.Key);
+        Assert.True(rows["claude"].IsConnected);
+        Assert.Equal(recent, rows["claude"].LastSeen);
+        Assert.False(rows["gemini"].IsConnected);
+    }
+
+    /// <summary>
     /// Task f8dc67f2 (astrid-web DESIGN_SYSTEM.md → Agents &amp; Connections, as web's
     /// agent-hub.tsx draws it): a provider key is a section 3 row, one per STORED key, named on
     /// the agent row it runs ("Used by {agent}") and opening that row to change it. The key is

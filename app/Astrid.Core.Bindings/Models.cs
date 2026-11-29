@@ -739,8 +739,9 @@ public sealed record AgentHub
 
     /// <summary>
     /// Agent address to the last time a connection of the account worked as it, ISO — web's
-    /// <c>/users/me/agent-modes</c> <c>lastWorkedAt</c> (ADEV-437). Empty until the core passes
-    /// it through (task b0693462), which costs the row only its "worked in the last 14 days" path.
+    /// <c>/users/me/agent-modes</c> <c>lastWorkedAt</c> (ADEV-437), passed through by the core
+    /// since astrid-core c03876a (ADEV-459; tasks 9bbbb8dc, f37ae741). It is the polling row's
+    /// "worked in the last 14 days" path to Connected. Empty when the route sends none.
     /// </summary>
     [JsonPropertyName("lastWorkedAt")]
     public IReadOnlyDictionary<string, string> LastWorkedAt { get; init; } =
@@ -909,7 +910,7 @@ public sealed record ConnectionStep
 /// <summary>What to paste on the tool's side, as a descriptor the client renders.</summary>
 public sealed record ConnectionSnippet
 {
-    /// <summary><c>loopConnect</c>, <c>mcpUrl</c>, <c>actionsQueueGate</c>, <c>template</c> or <c>literal</c>.</summary>
+    /// <summary><c>loopConnect</c>, <c>mcpUrl</c>, <c>template</c> (fills <c>{origin}</c> and <c>{mailbox}</c>) or <c>literal</c>.</summary>
     [JsonPropertyName("kind")] public string Kind { get; init; } = string.Empty;
 
     [JsonPropertyName("harness")] public string? Harness { get; init; }

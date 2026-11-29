@@ -293,15 +293,6 @@ public sealed class ConnectionFlowViewModel : ObservableObject
 
     public bool HasSnippet => Snippet is not null;
 
-    /// <summary>
-    /// The snippet is web's to write (the GitHub Actions workflow, which is per-mailbox YAML web
-    /// generates); the flow sends the reader to the web page that gives it.
-    /// </summary>
-    public bool SnippetIsOnTheWeb => _current?.Snippet?.Kind == "actionsQueueGate";
-
-    /// <summary>Where the web gives what this app does not.</summary>
-    public string WebPage => $"{_origin}/settings/agents-connections";
-
     /// <summary>The service a pasted key is saved under, or null when this entry takes none.</summary>
     public string? KeyServiceId
     {
@@ -345,7 +336,6 @@ public sealed class ConnectionFlowViewModel : ObservableObject
         Raise(nameof(Steps));
         Raise(nameof(Snippet));
         Raise(nameof(HasSnippet));
-        Raise(nameof(SnippetIsOnTheWeb));
         Raise(nameof(WorksAsAddress));
         Raise(nameof(MintPreset));
         Raise(nameof(Mints));
@@ -372,9 +362,12 @@ public sealed class ConnectionFlowViewModel : ObservableObject
                 "muse" => $"muse mcp add {name} --url {mcp}\nmuse mcp login {name}",
                 _ => null,
             },
-            "template" => snippet.Text?.Replace("{origin}", _origin, StringComparison.Ordinal),
+            // {mailbox} is the agent the snippet is for, Claude when none is chosen (the core's
+            // catalog contract). The GitHub Actions queue-gate workflow is one (ADEV-465).
+            "template" => snippet.Text?
+                .Replace("{origin}", _origin, StringComparison.Ordinal)
+                .Replace("{mailbox}", mailbox ?? "claude", StringComparison.Ordinal),
             "literal" => snippet.Text,
-            // actionsQueueGate: the workflow file is web's (SnippetIsOnTheWeb).
             _ => null,
         };
     }
