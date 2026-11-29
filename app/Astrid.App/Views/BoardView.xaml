@@ -31,6 +31,7 @@
                 Button because WinUI never starts a drag from a Button (task b8e42e70); it is
                 still one, so a click, the keyboard and a screen reader keep everything.
             -->
+            <Grid>
             <views:BoardCard HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Left"
                     Padding="{StaticResource AstridBoardCardPadding}"
@@ -165,6 +166,21 @@
                     </StackPanel>
                 </Grid>
             </views:BoardCard>
+
+            <!--
+                The selection outline the card wears while its callout is open (DS32, after DS7;
+                task a069dc7f), shown by the code-behind with the callout. An overlay rather than
+                the card's own border: the card is a Button, and the Button template's PointerOver
+                state rewrites its border - the card is under the pointer the moment it is clicked,
+                so its own BorderBrush would drop the outline exactly when it is first shown.
+            -->
+            <Border x:Name="PairOutline"
+                    CornerRadius="{StaticResource AstridBoardCardRadius}"
+                    BorderThickness="{StaticResource AstridSelectionOutlineThickness}"
+                    BorderBrush="{ThemeResource AstridSelectionOutline}"
+                    IsHitTestVisible="False"
+                    Visibility="Collapsed" />
+            </Grid>
         </DataTemplate>
     </UserControl.Resources>
 
@@ -534,10 +550,16 @@
                 arrow's tip, not the panel, that has to meet the card.
             -->
             <Grid x:Name="CardCalloutRoot">
+                <!--
+                    The panel wears the selection outline, and so does its card while it is open
+                    (DS32, after DS7): the two are a pair, and the outline is what says so. The
+                    arrow's two drawn sides are the same outline, continuing the panel's edge
+                    (task a069dc7f).
+                -->
                 <Border x:Name="CardCalloutFrame"
                         CornerRadius="{StaticResource AstridDetailPanelRadius}"
-                        BorderThickness="1"
-                        BorderBrush="{ThemeResource AstridBorder}"
+                        BorderThickness="{StaticResource AstridSelectionOutlineThickness}"
+                        BorderBrush="{ThemeResource AstridSelectionOutline}"
                         Background="{ThemeResource AstridSurface}">
                     <ContentControl x:Uid="open_task" x:Name="CardCalloutHost"
                                     HorizontalAlignment="Stretch"
@@ -564,8 +586,7 @@
                         HorizontalAlignment="Left"
                         VerticalAlignment="Top"
                         Background="{ThemeResource AstridSurface}"
-                        BorderThickness="1,0,0,1"
-                        BorderBrush="{ThemeResource AstridBorder}"
+                        BorderBrush="{ThemeResource AstridSelectionOutline}"
                         Visibility="Collapsed">
                     <Border.RenderTransform>
                         <TransformGroup>

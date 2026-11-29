@@ -245,6 +245,17 @@
     <x:Double x:Key="AstridSpringDamping">0.85</x:Double>
     <x:Double x:Key="AstridSpringMs">280</x:Double>
 
+    <!--
+        A board callout grows out of its arrow's edge over `motion.panel` (astrid-core DS32 after
+        DS7, task a069dc7f): from this horizontal scale and fully transparent, to 1 and opaque.
+
+        Not a shared token - the register names the motion, not the start. This is astrid-web's
+        `calloutGrow` (styles/components.css, `scaleX(0.92)`), the one client that writes it down
+        as a number, so Windows takes web's rather than inventing a third. The duration is the
+        vendored `AstridPanelMs`, read from the token dictionary.
+    -->
+    <x:Double x:Key="AstridCalloutRevealScale">0.92</x:Double>
+
     <Style x:Key="SidebarRowStyle" TargetType="ListViewItem">
         <!--
             Keyboard focus stays visible — it has to — but as a hairline in the accent rather
