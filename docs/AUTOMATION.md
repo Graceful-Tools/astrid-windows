@@ -223,6 +223,19 @@ on that task — whether or not any code was left behind, because a task in `Doi
 is worth saying either way — and clears the file so no later tick re-reports it. Its own file and
 any whose pid is still running are left alone.
 
+### Claim leases and the heartbeat sidecar (task `cbab533d`)
+
+Since astrid-web ADEV-449 (PR #1123) every claim carries a 15-minute lease. The loop starts
+astrid-web's `scripts/heartbeat-held-claims.ts --loop --until-pid <loop pid>` just before the
+`claude` child, on the board id the preflight resolved by name, and stops it (with its `node` child)
+in the `finally`. A long task keeps its claim; a hard-killed loop stops renewing, so its task
+returns to Ready by lease expiry rather than after three hours. `scripts/lib/fixall-heartbeat.ps1`.
+
+The 180-minute stale-`Doing` board sweep now runs **only while the sibling astrid-web checkout
+predates leases** (no `scripts/lib/heartbeat-loop.ts`). Before ADEV-449 nothing else returns a
+claim that is in no claims file; after it, the lease does. The after-run release of this run's own
+claims is unchanged. No worker id is passed: `claim-fixall-task.ts` takes none (ADEV-448).
+
 ### Where that state lives, and why it is not in `%TEMP%`
 
 Three records are read by a **later** tick rather than by the tick that writes them: the wake

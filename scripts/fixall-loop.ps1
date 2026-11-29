@@ -147,6 +147,9 @@ if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Forc
 # Task 18ba8c2e: a scheduled task is registered, not read from the repo, so scope item 3's corrected
 # deadline sat in the repo for seventeen days with no effect and nothing said so.
 . (Join-Path $PSScriptRoot 'lib\fixall-schedule.ps1')
+# The claim-lease heartbeat (astrid-web ADEV-449): renews this run's leases while the loop lives, so
+# a long task keeps its claim and a dead run's task returns to Ready by lease expiry. Task cbab533d.
+. (Join-Path $PSScriptRoot 'lib\fixall-heartbeat.ps1')
 
 # WHERE THE STATE A LATER TICK READS LIVES. Under %LOCALAPPDATA%, beside the log, and NOT in %TEMP%:
 # the wake journal, the task record and the claims record are each read by a LATER tick - that is
@@ -544,8 +547,18 @@ try {
     # NEVER FATAL, and not guarded by -IgnoreQueue. A release that cannot reach the board leaves the
     # task exactly where it already was, so there is nothing to abort for; ending the tick here would
     # turn a board outage into a day of no work at all.
-    $boardRelease = Invoke-DoingRelease -Board 'windows' -StaleMinutes $StaleDoingMinutes
-    if (-not $boardRelease) { Say '  RELEASE: could not sweep Doing on the board; leaving it as it was' }
+    #
+    # ONLY WHILE THE astrid-web CHECKOUT PREDATES CLAIM LEASES (task cbab533d). From ADEV-449 every
+    # claim - this loop's and an interactive session's alike - carries a 15-minute lease that only a
+    # live run renews, so an abandoned claim returns to Ready by lease expiry and this 180-minute
+    # sweep is a second, slower answer to the same question. Before it, the sweep is the ONLY answer
+    # for a claim in no claims file, so it stays as the fallback until the checkout catches up.
+    $WebHasLeases = Test-WebClaimLeases -WebRepo $WebRepo
+    if (-not $WebHasLeases) {
+        Say '  RELEASE: the astrid-web checkout predates claim leases (ADEV-449); falling back to the stale-Doing sweep'
+        $boardRelease = Invoke-DoingRelease -Board 'windows' -StaleMinutes $StaleDoingMinutes
+        if (-not $boardRelease) { Say '  RELEASE: could not sweep Doing on the board; leaving it as it was' }
+    }
 
     # ── Guard 2: never clobber work in progress ───────────────────────────────────────────────
     # /fixstuff and an interactive session take no lock, so they are invisible to guard 1, and the
@@ -698,6 +711,19 @@ try {
     # the file afterwards keeps the RESULT line last, which the header promises.
     $runOut = Join-Path $env:TEMP "astrid-fixall-windows-$PID.out"
     $runErr = Join-Path $env:TEMP "astrid-fixall-windows-$PID.err"
+
+    # ── The lease heartbeat (task cbab533d) ───────────────────────────────────────────────────
+    # BEFORE the child, because the sidecar renews only leases taken after it started. Watching THIS
+    # loop's pid, as the Mac loop watches its own $$: the loop outlives its child, releases that
+    # child's claims after it, then exits - and a hard-killed loop stops the sidecar with it, so the
+    # task returns to Ready by lease expiry. The board id is the one the preflight resolved by name;
+    # without one (-IgnoreQueue) there is no sidecar, and the after-run release still runs.
+    $heartbeatOut = Join-Path $env:TEMP "astrid-fixall-windows-heartbeat-$PID.out"
+    $heartbeatErr = Join-Path $env:TEMP "astrid-fixall-windows-heartbeat-$PID.err"
+    $heartbeat = Start-FixallHeartbeat -Tsx $Tsx -WebRepo $WebRepo -ListId $(if ($wake) { [string]$wake.ListId } else { '' }) `
+        -UntilPid $PID -OutFile $heartbeatOut -ErrFile $heartbeatErr
+    Say "  $($heartbeat.Note)"
+
     $proc = Start-Process -FilePath $ClaudeCmd -ArgumentList $claudeArgs `
         -WorkingDirectory $RepoRoot -NoNewWindow -PassThru `
         -RedirectStandardOutput $runOut -RedirectStandardError $runErr
@@ -820,6 +846,15 @@ try {
     Finish "RESULT: FAILED - $($verdict.Reason); $(Format-SavedNote $saved)"
 }
 finally {
+    # The lease heartbeat stops with the tick, however it ended (task cbab533d). Its output goes in
+    # the log, so a lease that was not renewed says why there.
+    if ($heartbeat) { Stop-FixallHeartbeat -Process $heartbeat.Process }
+    foreach ($file in @($heartbeatOut, $heartbeatErr)) {
+        if ($file -and (Test-Path $file)) {
+            Get-Content -Path $file -Encoding utf8 | ForEach-Object { Add-Content -Path $LogFile -Value "  $_" -Encoding utf8 }
+            Remove-Item $file -Force -ErrorAction SilentlyContinue
+        }
+    }
     if ($taskFile) { Remove-Item $taskFile -Force -ErrorAction SilentlyContinue }
     # The preflight artifact is this tick's alone and has been read; the JOURNAL is deliberately not
     # touched here - if its acknowledgement did not get through, it is the next tick's retry.
