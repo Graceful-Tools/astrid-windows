@@ -66,6 +66,12 @@ all:
      state file is a worse outage than one run too many. It runs *before* the start-of-tick sweep,
      which commits and comments; standing down after those would be standing down too late. Added
      by task `38a93fca` — before it, nothing could pause this loop.
+   - **One unattended run per machine** (task `8f8c8c58`, astrid-web ADEV-450). Right after 1b the
+     loop takes `fixall-session.ts acquire --machine`
+     ([`scripts/lib/fixall-machine.ps1`](../scripts/lib/fixall-machine.ps1)), so a tick in another
+     checkout on this machine skips instead of building alongside this one. Interactive sessions
+     never take it. **It is inert while the sibling astrid-web checkout predates ADEV-450**, and the
+     tick says so: that script ignores the flag, so sending it would act on the working-tree lock.
    - **Guard 1c — is there room to build?** `Get-DiskSpaceVerdict`
      ([`scripts/lib/fixall-disk.ps1`](../scripts/lib/fixall-disk.ps1)). The 05:10 tick of
      2026-11-13 spent itself reaching `os error 112` three quarters of the way into its first

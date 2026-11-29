@@ -58,7 +58,11 @@ param(
     # is 0 the pid is resolved by walking this process's ancestry.
     [int]$HarnessPid = 0,
 
-    [string]$Harness = 'claude-code'
+    [string]$Harness = 'claude-code',
+
+    # The machine-wide lock for UNATTENDED runs (astrid-web ADEV-450, task 8f8c8c58), for a
+    # scheduler that starts an agent without fixall-loop.ps1. Interactive sessions leave it off.
+    [switch]$Machine
 )
 
 $ErrorActionPreference = 'Stop'
@@ -122,6 +126,15 @@ if ($pidToUse -le 0 -and $Action -ne 'status') {
 # ── Call the shared script, with the cwd pinned to THIS repo ──────────────────────────────────
 $sessionArgs = @($SessionScript, $Action)
 if ($Action -ne 'status') { $sessionArgs += @('--pid', [string]$pidToUse, '--harness', $Harness) }
+if ($Machine -and $Action -ne 'status') {
+    . (Join-Path $PSScriptRoot 'lib\fixall-machine.ps1')
+    # An older fixall-session.ts ignores the flag and would act on the working-tree lock instead.
+    if (-not (Test-WebMachineLock -WebRepo $WebRepo)) {
+        Write-Host 'FAILED - the astrid-web checkout predates the machine lock (ADEV-450).' -ForegroundColor Red
+        exit 1
+    }
+    $sessionArgs += '--machine'
+}
 
 Push-Location $RepoRoot
 try { & $Tsx @sessionArgs }

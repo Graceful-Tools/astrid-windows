@@ -150,6 +150,8 @@ if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Forc
 # The claim-lease heartbeat (astrid-web ADEV-449): renews this run's leases while the loop lives, so
 # a long task keeps its claim and a dead run's task returns to Ready by lease expiry. Task cbab533d.
 . (Join-Path $PSScriptRoot 'lib\fixall-heartbeat.ps1')
+# The machine-wide lock for unattended runs (astrid-web ADEV-450). Task 8f8c8c58.
+. (Join-Path $PSScriptRoot 'lib\fixall-machine.ps1')
 
 # WHERE THE STATE A LATER TICK READS LIVES. Under %LOCALAPPDATA%, beside the log, and NOT in %TEMP%:
 # the wake journal, the task record and the claims record are each read by a LATER tick - that is
@@ -359,6 +361,15 @@ $lockStatus = $LASTEXITCODE
 if ($lockStatus -eq 2) { Finish 'RESULT: SKIPPED - another live session holds this checkout' }
 if ($lockStatus -ne 0) { Finish "RESULT: FAILED - could not take the working-tree lock (exit $lockStatus)" }
 
+# The shared lock script, run from THIS repo, for the machine lock's two calls.
+$machineLock = $null
+$sessionRunner = {
+    param($SessionArgs)
+    Push-Location $RepoRoot
+    try { $out = & $Tsx (Join-Path $WebRepo 'scripts\fixall-session.ts') @SessionArgs 2>&1 } finally { Pop-Location }
+    return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = @($out | ForEach-Object { [string]$_ }) }
+}
+
 # The lock is released however this script ends, including a watchdog kill of Claude.
 $releaseLock = {
     Push-Location $RepoRoot
@@ -445,6 +456,14 @@ try {
     if ($yieldStatus -ne 0) {
         Say "  WARNING: could not read the pause state, running anyway: $yieldReason"
     }
+
+    # ── Guard 1b, second half: one UNATTENDED run per machine (task 8f8c8c58) ──────────────────
+    # The pause above yields to people; nothing made two scheduled ticks in two checkouts yield to
+    # each other. Held by this pid, like the tree lock, and placed where 1b is for 1b's reasons:
+    # before the sweep writes anything, before the queue is read, and inside the try.
+    $machineLock = Enter-FixallMachineLock -WebRepo $WebRepo -OwnerPid $PID -Runner $sessionRunner
+    Say "  $($machineLock.Note)"
+    if ($machineLock.Skip) { Finish "RESULT: SKIPPED - $($machineLock.Note)" }
 
     # ── Guard 1c: is there room to build? ──────────────────────────────────────────────────────
     # The tick of 2026-11-13 05:10 found out by failing, three quarters of the way into its first
@@ -864,5 +883,6 @@ finally {
     # in Doing, and the next tick's start-of-tick pass is what retries it. Deleting it here would
     # strand them exactly as before task 1b9fed0a.
     if ($claimsFile -and $claimsReleased) { Remove-Item $claimsFile -Force -ErrorAction SilentlyContinue }
+    Exit-FixallMachineLock -Lock $machineLock -OwnerPid $PID -Runner $sessionRunner
     & $releaseLock
 }
