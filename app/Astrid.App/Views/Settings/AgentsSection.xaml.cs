@@ -13,7 +13,8 @@ using Windows.System;
 namespace Astrid.App.Views.Settings;
 
 /// <summary>
-/// The AI agents page: the modes, the credentials, the webhook, and the account's own agents.
+/// The AI agents page: the agent rows — each Manage view holding its mode, its key in api mode
+/// and the webhook in webhook mode (task f8dc67f2) — and the account's own agents.
 /// </summary>
 public sealed partial class AgentsSection : UserControl
 {
@@ -59,47 +60,6 @@ public sealed partial class AgentsSection : UserControl
             return;
         }
         await Shell.Settings.Agents.ChooseAstridModelAsync(agentId);
-    }
-
-    private async void OnSaveWebhook(object sender, RoutedEventArgs args)
-    {
-        await Shell.Settings.Agents.SaveWebhookAsync();
-    }
-
-    /// <summary>Save, and ask for a new signing secret while doing it.</summary>
-    /// <remarks>
-    /// Its own button rather than a checkbox beside Save: rotating the secret stops every delivery
-    /// until the other end is updated, which is not something to do by leaving a box ticked.
-    /// </remarks>
-    private async void OnRegenerateWebhookSecret(object sender, RoutedEventArgs args)
-    {
-        await Shell.Settings.Agents.SaveWebhookAsync(regenerateSecret: true);
-    }
-
-    private async void OnTestWebhook(object sender, RoutedEventArgs args)
-    {
-        await Shell.Settings.Agents.TestWebhookAsync();
-    }
-
-    /// <summary>Mint the pair the webhook server calls back with. Shown once, below the button.</summary>
-    private async void OnMintWebhookCredentials(object sender, RoutedEventArgs args) =>
-        await Shell.Settings.Agents.MintWebhookCredentialsAsync();
-
-    /// <summary>Both halves at once, labelled, because the pair is useless one at a time.</summary>
-    private void OnCopyWebhookCredentials(object sender, RoutedEventArgs args)
-    {
-        if (Shell.Settings.Agents.WebhookCredentials is not { } minted)
-        {
-            return;
-        }
-        ClipboardText.Copy(
-            $"ASTRID_OAUTH_CLIENT_ID={minted.ClientId}{Environment.NewLine}"
-            + $"ASTRID_OAUTH_CLIENT_SECRET={minted.ClientSecret}");
-    }
-
-    private async void OnDeleteWebhook(object sender, RoutedEventArgs args)
-    {
-        await Shell.Settings.Agents.DeleteWebhookAsync();
     }
 
     /// <summary>Register an agent, and show the credentials the server returns once.</summary>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The webhook settings, drawn in the Manage view of an agent row in webhook mode (task f8dc67f2;
+    web's agent-hub.tsx draws its WebhookSettingsManager there). A new webhook server is made
+    under Add → "Something else"; this manages the one an agent already delivers to.
+-->
+<UserControl
+    x:Class="Astrid.App.Views.Settings.WebhookManager"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="{StaticResource AstridSpace8}">
+        <TextBlock x:Uid="webhook_manage_line" TextWrapping="Wrap"
+                   FontSize="{StaticResource AstridTypeCompactLabelSize}"
+                   Foreground="{ThemeResource AstridTextMuted}"
+                   Text="This agent receives work at a webhook server you host." />
+        <TextBox x:Uid="webhook_url_box"
+                 AutomationProperties.Name="Webhook URL"
+                 PlaceholderText="https://your-server.com/webhook"
+                 Text="{x:Bind Agents.WebhookUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
+            <Button x:Uid="save" Content="Save" Click="OnSaveWebhook" />
+            <Button x:Uid="new_secret" Content="New secret" Click="OnRegenerateWebhookSecret" />
+            <Button x:Uid="send_a_test" Content="Send a test" Click="OnTestWebhook"
+                    IsEnabled="{x:Bind Agents.Webhook.Configured, Mode=OneWay}" />
+            <Button x:Uid="remove" Content="Remove" Click="OnDeleteWebhook"
+                    IsEnabled="{x:Bind Agents.Webhook.Configured, Mode=OneWay}" />
+        </StackPanel>
+        <!--
+            The secret signs every delivery and the server shows it once. It is on screen until
+            the settings panel closes and is never written down here.
+        -->
+        <InfoBar x:Uid="copy_this_now" IsOpen="{x:Bind Agents.HasNewWebhookSecret, Mode=OneWay}"
+                 Severity="Warning"
+                 IsClosable="False"
+                 Title="Copy this now"
+                 Message="{x:Bind Agents.NewWebhookSecret, Mode=OneWay}" />
+        <TextBlock Text="{x:Bind Agents.WebhookTestResult, Mode=OneWay}"
+                   FontSize="{StaticResource AstridTypeCompactLabelSize}"
+                   Foreground="{ThemeResource AstridTextMuted}" />
+        <!--
+            The server calls back with a client-credentials pair as well as the signing secret.
+            Minted here, from the web's preset — the server decides the scopes and the grant —
+            and shown once (astrid-web #285: agents mint their own credentials).
+        -->
+        <TextBlock x:Uid="webhook_credentials_line" TextWrapping="Wrap"
+                   FontSize="12"
+                   Foreground="{ThemeResource AstridTextMuted}"
+                   Text="Your webhook server calls back with a client-credentials pair as well as the signing secret. Mint one here; it is shown once." />
+        <Button x:Uid="create_credentials" Content="Create credentials" Click="OnMintWebhookCredentials" />
+        <Border CornerRadius="{StaticResource AstridRadiusMedium}"
+                Padding="10,8"
+                Background="{ThemeResource AstridSurfaceHover}"
+                Visibility="{x:Bind Agents.HasWebhookCredentials, Mode=OneWay, Converter={StaticResource Visible}}">
+            <StackPanel Spacing="6">
+                <TextBlock x:Uid="copy_the_secret_now_it_is" Text="Copy the secret now - it is not shown again."
+                           FontSize="{StaticResource AstridTypeCompactLabelSize}"
+                           Foreground="{ThemeResource AstridTextMuted}" />
+                <TextBox x:Uid="client_id" Text="{x:Bind Agents.WebhookCredentials.ClientId, Mode=OneWay}"
+                         AutomationProperties.Name="Client id"
+                         Header="Client id"
+                         IsReadOnly="True"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="0"
+                         FontFamily="Consolas"
+                         TextWrapping="Wrap" />
+                <TextBox x:Uid="client_secret" Text="{x:Bind Agents.WebhookCredentials.ClientSecret, Mode=OneWay}"
+                         AutomationProperties.Name="Client secret"
+                         Header="Client secret"
+                         IsReadOnly="True"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="0"
+                         FontFamily="Consolas"
+                         TextWrapping="Wrap" />
+                <Button x:Uid="copy_the_pair" Content="Copy the pair" Click="OnCopyWebhookCredentials" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

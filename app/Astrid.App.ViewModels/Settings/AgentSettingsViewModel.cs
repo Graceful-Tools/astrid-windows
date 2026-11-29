@@ -65,6 +65,45 @@ public sealed class AgentSettingsViewModel : ObservableObject
         RebuildRows();
     }
 
+    /// <summary>
+    /// Open one row's Manage view and leave it open: a provider key's Manage under section 3
+    /// (task f8dc67f2), which is a link to the row, not a toggle.
+    /// </summary>
+    public void OpenRow(string key)
+    {
+        _expandedRowKey = key;
+        RebuildRows();
+    }
+
+    /// <summary>
+    /// The provider keys Astrid holds, for section 3 ("Astrid can access", task f8dc67f2): one per
+    /// stored key, named on the agent row it runs. The key itself is edited on that row.
+    /// </summary>
+    public IReadOnlyList<ProviderKeyRow> ProviderKeys { get; private set; } = [];
+
+    public bool HasProviderKeys => ProviderKeys.Count > 0;
+
+    /// <summary>Section 3's provider keys, in the hub's order, from the core's row specs.</summary>
+    private void RebuildProviderKeys(IReadOnlyList<AgentRowSpec> specs)
+    {
+        ProviderKeys = Credentials
+            .Where(credential => credential.Configured)
+            .Select(credential =>
+            {
+                var runs = specs.FirstOrDefault(spec => !spec.OAuth && spec.Service == credential.ServiceId);
+                return new ProviderKeyRow
+                {
+                    ServiceId = credential.ServiceId,
+                    Label = credential.ToString(),
+                    UsedBy = runs?.Label,
+                    RowKey = runs?.Key,
+                };
+            })
+            .ToList();
+        Raise(nameof(ProviderKeys));
+        Raise(nameof(HasProviderKeys));
+    }
+
     /// <summary>Ask the core again for every row, from the hub and the connections in hand.</summary>
     public void RebuildRows()
     {
@@ -75,7 +114,9 @@ public sealed class AgentSettingsViewModel : ObservableObject
             .SelectMany(section => section.Rows)
             .Any(row => row.Kind == "webhook" && row.IsActive) ?? false;
         var rows = new List<AgentRowView>();
-        foreach (var spec in AstridClient.AgentRows())
+        var specs = AstridClient.AgentRows();
+        RebuildProviderKeys(specs);
+        foreach (var spec in specs)
         {
             var summary = Agents.FirstOrDefault(agent => agent.Id == spec.ModeMailbox);
             // Web's default for a mailbox the server has no mode for.
@@ -109,6 +150,8 @@ public sealed class AgentSettingsViewModel : ObservableObject
                 KeyConfigured = credential?.Configured == true,
                 Attached = attached,
                 IsExpanded = _expandedRowKey == spec.Key,
+                // The webhook settings are drawn in this row's Manage view (task f8dc67f2).
+                WebhookHost = mode == "webhook" ? this : null,
             });
         }
         // Each custom agent is its own identity, polled, and connected by what is filed on it.
@@ -640,6 +683,20 @@ public sealed record AgentRowView
 
     public bool TakesKey => ServiceId is not null;
 
+    /// <summary>
+    /// The key box is drawn in api mode only, where Astrid runs it on that key — as web's Manage
+    /// view draws its editor (task f8dc67f2). Section 3 names the key and opens this row.
+    /// </summary>
+    public bool ShowsKeyBox => TakesKey && Mode == "api";
+
+    /// <summary>
+    /// The page's webhook settings, set only on a row in webhook mode, whose Manage view draws them
+    /// (task f8dc67f2). A data template cannot reach the page, so the row carries it.
+    /// </summary>
+    public AgentSettingsViewModel? WebhookHost { get; init; }
+
+    public bool ShowsWebhook => WebhookHost is not null;
+
     public bool HasModes => Modes.Count > 0;
 
     /// <summary>The identity the polling queue answers to: the one "I run it" connects (task 864ff856).</summary>
@@ -656,4 +713,21 @@ public sealed record AgentRowView
 
     /// <summary>How it is connected, in words: who runs it.</summary>
     public string HowKey => $"agents.how.{Mode}";
+}
+
+/// <summary>One provider key under section 3 (task f8dc67f2). Never the key itself.</summary>
+public sealed record ProviderKeyRow
+{
+    public string ServiceId { get; init; } = string.Empty;
+
+    /// <summary>The service's name, as the hub gives it.</summary>
+    public string Label { get; init; } = string.Empty;
+
+    /// <summary>The agent row it runs, by label; null when no row runs on this service.</summary>
+    public string? UsedBy { get; init; }
+
+    /// <summary>The agent row Manage opens; null when there is none to open.</summary>
+    public string? RowKey { get; init; }
+
+    public bool HasAgent => RowKey is not null;
 }

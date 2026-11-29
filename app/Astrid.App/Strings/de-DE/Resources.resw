@@ -1551,9 +1551,6 @@
   <data name="waiting_for_your_browser.Text" xml:space="preserve">
     <value>Warten auf Ihren Browser…</value>
   </data>
-  <data name="webhook.Text" xml:space="preserve">
-    <value>Webhook</value>
-  </data>
   <data name="webhook_url_box.PlaceholderText" xml:space="preserve">
     <value>https://ihr-server.de/webhook</value>
   </data>
@@ -2012,6 +2009,21 @@
   </data>
   <data name="agents_connections_app_can_access_line" xml:space="preserve">
     <value>Dienste, die {0} für Sie nutzt: GitHub, Schlüssel für Modellanbieter und Server, die es aufruft.</value>
+  </data>
+  <data name="provider_keys_title.Text" xml:space="preserve">
+    <value>Anbieterschlüssel</value>
+  </data>
+  <data name="provider_keys_empty.Text" xml:space="preserve">
+    <value>Keine Anbieterschlüssel gespeichert.</value>
+  </data>
+  <data name="provider_key_used_by.Text" xml:space="preserve">
+    <value>Verwendet von </value>
+  </data>
+  <data name="provider_key_manage.Content" xml:space="preserve">
+    <value>Verwalten</value>
+  </data>
+  <data name="webhook_manage_line.Text" xml:space="preserve">
+    <value>Dieser Agent erhält Arbeit über einen Webhook-Server, den Sie selbst betreiben.</value>
   </data>
   <data name="agents_status_connected" xml:space="preserve">
     <value>Verbunden</value>

@@ -303,6 +303,52 @@
                    FontSize="{StaticResource AstridTypeComfortableCaption1Size}" TextWrapping="Wrap"
                    Foreground="{ThemeResource AstridTextMuted}" />
         <Button x:Uid="add_connection" Content="Add" Tag="outbound" Click="OnAddConnection" />
+        <!--
+            The provider keys Astrid holds (task f8dc67f2; web's ProviderKeys): one row per stored
+            key, named on the agent row it runs. Manage opens that row, where the key is edited —
+            once, so there is no second place to keep in step. A key goes in through Add.
+        -->
+        <TextBlock x:Uid="provider_keys_title" Text="Provider keys"
+                   FontSize="{StaticResource AstridTypeComfortableCaption1Size}" FontWeight="SemiBold"
+                   Foreground="{ThemeResource AstridTextSecondary}" />
+        <TextBlock x:Uid="provider_keys_empty" Text="No provider keys stored."
+                   FontSize="{StaticResource AstridTypeCompactLabelSize}"
+                   Foreground="{ThemeResource AstridTextMuted}"
+                   Visibility="{x:Bind Shell.Settings.Agents.HasProviderKeys, Mode=OneWay, Converter={StaticResource NotVisible}}" />
+        <ItemsControl ItemsSource="{x:Bind Shell.Settings.Agents.ProviderKeys, Mode=OneWay}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="{StaticResource AstridSpace8}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="viewmodels:ProviderKeyRow">
+                    <Border BorderBrush="{ThemeResource AstridBorder}" BorderThickness="1"
+                            CornerRadius="{StaticResource AstridRadiusMedium}"
+                            Padding="{StaticResource AstridInset12}">
+                        <Grid ColumnSpacing="{StaticResource AstridSpace8}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="{StaticResource AstridSpace2}" VerticalAlignment="Center">
+                                <TextBlock Text="{x:Bind Label}" FontWeight="SemiBold" />
+                                <TextBlock FontSize="{StaticResource AstridTypeCompactLabelSize}"
+                                           Foreground="{ThemeResource AstridTextMuted}"
+                                           Visibility="{x:Bind HasAgent, Converter={StaticResource Visible}}">
+                                    <Run x:Uid="provider_key_used_by" Text="Used by " /><Run Text="{x:Bind UsedBy}" />
+                                </TextBlock>
+                            </StackPanel>
+                            <Button x:Uid="provider_key_manage" Grid.Column="1" Content="Manage"
+                                    VerticalAlignment="Center"
+                                    Tag="{x:Bind RowKey}"
+                                    Visibility="{x:Bind HasAgent, Converter={StaticResource Visible}}"
+                                    Click="OnManageProviderKey" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <ItemsControl ItemsSource="{x:Bind Shell.Settings.Connections.AstridCanAccess, Mode=OneWay}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="bindings:ConnectionSection">
