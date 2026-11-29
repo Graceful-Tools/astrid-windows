@@ -2580,4 +2580,106 @@
   <data name="comment_ask_decision.Text" xml:space="preserve">
     <value>Um eine Entscheidung bitten</value>
   </data>
+  <data name="flows_done" xml:space="preserve">
+    <value>Fertig</value>
+  </data>
+  <data name="flows_back" xml:space="preserve">
+    <value>Zurück</value>
+  </data>
+  <data name="flows_test" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="flows_snippet" xml:space="preserve">
+    <value>Dies einfügen</value>
+  </data>
+  <data name="flows_copy" xml:space="preserve">
+    <value>Kopieren</value>
+  </data>
+  <data name="flows_self_runs" xml:space="preserve">
+    <value>Ich führe ihn aus</value>
+  </data>
+  <data name="flows_astrid_runs" xml:space="preserve">
+    <value>{0} führt ihn aus</value>
+  </data>
+  <data name="flows_connect_agent_title" xml:space="preserve">
+    <value>{0} verbinden</value>
+  </data>
+  <data name="flows_connect_agent_description" xml:space="preserve">
+    <value>{0} arbeitet als {1}. Wer führt ihn aus?</value>
+  </data>
+  <data name="flows_connect_agent_self_description" xml:space="preserve">
+    <value>Dein eigenes {0}-Werkzeug erledigt die Arbeit und greift auf {1} zu.</value>
+  </data>
+  <data name="flows_connect_agent_astrid_description" xml:space="preserve">
+    <value>{0} erledigt die Arbeit mit einem Schlüssel, den du angibst.</value>
+  </data>
+  <data name="flows_connect_agent_no_steps" xml:space="preserve">
+    <value>Für {0} gibt es hier keine Einrichtungsschritte.</value>
+  </data>
+  <data name="flows_connect_agent_key_in_use" xml:space="preserve">
+    <value>Ein Schlüssel für {0} liegt bereits unter „{1} kann zugreifen auf“. {1} verwendet ihn.</value>
+  </data>
+  <data name="flows_connect_agent_key_needed" xml:space="preserve">
+    <value>{1} braucht einen Schlüssel für {0}. Füge einen ein, um ihn zu verbinden.</value>
+  </data>
+  <data name="flows_add_connect" xml:space="preserve">
+    <value>{0} verbinden</value>
+  </data>
+  <data name="flows_add_title_inbound" xml:space="preserve">
+    <value>Werkzeug hinzufügen, das auf {0} zugreifen kann</value>
+  </data>
+  <data name="flows_add_title_outbound" xml:space="preserve">
+    <value>Dienst hinzufügen, auf den {0} zugreifen kann</value>
+  </data>
+  <data name="flows_add_description_inbound" xml:space="preserve">
+    <value>Wähle das Werkzeug, das du mit {0} verbinden willst.</value>
+  </data>
+  <data name="flows_add_description_outbound" xml:space="preserve">
+    <value>Wähle den Dienst, den {0} nutzen soll.</value>
+  </data>
+  <data name="flows_add_search_placeholder" xml:space="preserve">
+    <value>Werkzeuge suchen</value>
+  </data>
+  <data name="flows_add_empty" xml:space="preserve">
+    <value>Nichts gefunden. Versuche „Etwas anderes“.</value>
+  </data>
+  <data name="flows_works_as_title" xml:space="preserve">
+    <value>Arbeitet {0} als du oder als Agent?</value>
+  </data>
+  <data name="flows_works_as_me" xml:space="preserve">
+    <value>Arbeitet als ich</value>
+  </data>
+  <data name="flows_works_as_me_description" xml:space="preserve">
+    <value>Es kann tun, was du tun kannst, und seine Aktionen erscheinen als deine.</value>
+  </data>
+  <data name="flows_works_as_agent" xml:space="preserve">
+    <value>Arbeitet als {0}</value>
+  </data>
+  <data name="flows_works_as_agent_description" xml:space="preserve">
+    <value>Seine Aktionen erscheinen als dieser Agent, und die Verbindung wird beim Agenten abgelegt.</value>
+  </data>
+  <data name="flows_something_else_title" xml:space="preserve">
+    <value>Etwas anderes</value>
+  </data>
+  <data name="flows_something_else_description" xml:space="preserve">
+    <value>Ein Skript, ein Server, ein eigener Agent oder deine eigene App.</value>
+  </data>
+  <data name="flows_workflow_on_web" xml:space="preserve">
+    <value>Die Workflow-Datei im Web bei {0} holen</value>
+  </data>
+  <data name="flows_paste_key" xml:space="preserve">
+    <value>Schlüssel einfügen, dann Eingabe</value>
+  </data>
+  <data name="flows_key_saved" xml:space="preserve">
+    <value>Gespeichert.</value>
+  </data>
+  <data name="flows_create_key" xml:space="preserve">
+    <value>Zugriffsschlüssel erstellen</value>
+  </data>
+  <data name="flows_secret_once" xml:space="preserve">
+    <value>Kopiere das Geheimnis jetzt – es wird nicht noch einmal angezeigt.</value>
+  </data>
+  <data name="add_connection.Content" xml:space="preserve">
+    <value>Hinzufügen</value>
+  </data>
 </root>

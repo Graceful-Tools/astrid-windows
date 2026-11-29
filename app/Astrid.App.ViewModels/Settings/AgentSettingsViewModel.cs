@@ -100,6 +100,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
                 Mailbox = $"{identity}@{domain}",
                 Mode = mode,
                 ModeMailbox = spec.ModeMailbox,
+                PollMailbox = spec.PollMailbox,
                 Modes = summary?.Modes ?? [],
                 IsConnected = status.Connected,
                 StatusKey = status.StatusKey,
@@ -297,6 +298,20 @@ public sealed class AgentSettingsViewModel : ObservableObject
         return true;
     }
 
+    /// <summary>
+    /// Connect an agent's answer (task 864ff856): "I run it" or "Astrid runs it" is the row's
+    /// stored mode, as web's dialog stores it. Nothing is sent when it is already that mode, or
+    /// when the hub does not offer it for this row.
+    /// </summary>
+    public async Task StoreConnectChoiceAsync(AgentRowView row, string mode,
+        CancellationToken cancellationToken = default)
+    {
+        if (row.Mode != mode && row.Modes.Contains(mode) && row.ModeMailbox.Length > 0)
+        {
+            await SetAgentModeAsync(row.ModeMailbox, mode, cancellationToken);
+        }
+    }
+
     /// <summary>Store a key for one service.</summary>
     public async Task<bool> SaveCredentialAsync(string serviceId, string key,
         CancellationToken cancellationToken = default)
@@ -390,19 +405,29 @@ public sealed class AgentSettingsViewModel : ObservableObject
     /// </summary>
     public async Task<bool> MintWebhookCredentialsAsync(CancellationToken cancellationToken = default)
     {
-        var agent = Webhook.Agents.FirstOrDefault() ?? "claude";
+        WebhookCredentials = await MintCredentialsAsync(
+            "webhookServer", Webhook.Agents.FirstOrDefault() ?? "claude", cancellationToken);
+        return HasWebhookCredentials;
+    }
+
+    /// <summary>
+    /// Mint the access key a catalog entry asks for (task 864ff856): the entry's preset, for the
+    /// agent it works as. Null on a failure, which is said on the session's error line.
+    /// </summary>
+    public async Task<MintedClient?> MintCredentialsAsync(string preset, string agent,
+        CancellationToken cancellationToken = default)
+    {
         var response = await _session.Core.CallAsync(
-            Commands.MintTransportCredentials("webhookServer", agent), cancellationToken);
+            Commands.MintTransportCredentials(preset, agent), cancellationToken);
         if (!response.Ok)
         {
             _session.ErrorMessage = response.IsStillPending
                 ? "Minting credentials needs a connection."
                 : response.Error?.Message;
-            return false;
+            return null;
         }
-        WebhookCredentials = response.Read<MintedClient>();
         _session.ErrorMessage = null;
-        return HasWebhookCredentials;
+        return response.Read<MintedClient>();
     }
 
     /// <summary>Forget the pair on screen. Called when the settings close.</summary>
@@ -616,6 +641,15 @@ public sealed record AgentRowView
     public bool TakesKey => ServiceId is not null;
 
     public bool HasModes => Modes.Count > 0;
+
+    /// <summary>The identity the polling queue answers to: the one "I run it" connects (task 864ff856).</summary>
+    public string PollMailbox { get; init; } = string.Empty;
+
+    /// <summary>Whether "Astrid runs it" may be offered: the hub allows the row's api mode.</summary>
+    public bool AstridCanRun => Modes.Contains("api");
+
+    /// <summary>A built-in agent's row, which Connect opens the catalog flow for; a custom agent has none.</summary>
+    public bool HasConnectFlow => PollMailbox.Length > 0;
 
     /// <summary>One action per row: Connect when not connected, Manage when connected.</summary>
     public string ActionKey => IsConnected ? "agents.manage" : "agents.connect";
