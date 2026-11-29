@@ -123,6 +123,8 @@
         <TextBlock x:Name="CanAccessAppLine"
                    FontSize="{StaticResource AstridTypeComfortableCaption1Size}" TextWrapping="Wrap"
                    Foreground="{ThemeResource AstridTextMuted}" />
+        <!-- Add: the core's catalog for this direction, searchable (task 864ff856). -->
+        <Button x:Uid="add_connection" Content="Add" Tag="inbound" Click="OnAddConnection" />
         <ProgressRing IsActive="{x:Bind Shell.Settings.Connections.IsLoading, Mode=OneWay}"
                       Width="20" Height="20" HorizontalAlignment="Left"
                       Visibility="{x:Bind Shell.Settings.Connections.IsLoading, Mode=OneWay, Converter={StaticResource Visible}}" />
@@ -300,6 +302,7 @@
         <TextBlock x:Name="AppCanAccessLine"
                    FontSize="{StaticResource AstridTypeComfortableCaption1Size}" TextWrapping="Wrap"
                    Foreground="{ThemeResource AstridTextMuted}" />
+        <Button x:Uid="add_connection" Content="Add" Tag="outbound" Click="OnAddConnection" />
         <ItemsControl ItemsSource="{x:Bind Shell.Settings.Connections.AstridCanAccess, Mode=OneWay}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="bindings:ConnectionSection">

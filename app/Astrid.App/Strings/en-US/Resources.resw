@@ -2590,4 +2590,106 @@
   <data name="comment_ask_decision.Text" xml:space="preserve">
     <value>Ask for a decision</value>
   </data>
+  <data name="flows_done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="flows_back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="flows_test" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="flows_snippet" xml:space="preserve">
+    <value>Paste this</value>
+  </data>
+  <data name="flows_copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="flows_self_runs" xml:space="preserve">
+    <value>I run it</value>
+  </data>
+  <data name="flows_astrid_runs" xml:space="preserve">
+    <value>{0} runs it</value>
+  </data>
+  <data name="flows_connect_agent_title" xml:space="preserve">
+    <value>Connect {0}</value>
+  </data>
+  <data name="flows_connect_agent_description" xml:space="preserve">
+    <value>{0} works as {1}. Who runs it?</value>
+  </data>
+  <data name="flows_connect_agent_self_description" xml:space="preserve">
+    <value>Your own {0} tool does the work and reaches into {1}.</value>
+  </data>
+  <data name="flows_connect_agent_astrid_description" xml:space="preserve">
+    <value>{0} does the work with a key you give it.</value>
+  </data>
+  <data name="flows_connect_agent_no_steps" xml:space="preserve">
+    <value>No setup steps are available for {0} here.</value>
+  </data>
+  <data name="flows_connect_agent_key_in_use" xml:space="preserve">
+    <value>A key for {0} is already under "{1} can access". {1} will use it.</value>
+  </data>
+  <data name="flows_connect_agent_key_needed" xml:space="preserve">
+    <value>{1} needs a key for {0}. Paste one to connect it.</value>
+  </data>
+  <data name="flows_add_connect" xml:space="preserve">
+    <value>Connect {0}</value>
+  </data>
+  <data name="flows_add_title_inbound" xml:space="preserve">
+    <value>Add a tool that can access {0}</value>
+  </data>
+  <data name="flows_add_title_outbound" xml:space="preserve">
+    <value>Add a service {0} can access</value>
+  </data>
+  <data name="flows_add_description_inbound" xml:space="preserve">
+    <value>Pick the tool you want to connect to {0}.</value>
+  </data>
+  <data name="flows_add_description_outbound" xml:space="preserve">
+    <value>Pick the service you want {0} to use.</value>
+  </data>
+  <data name="flows_add_search_placeholder" xml:space="preserve">
+    <value>Search tools</value>
+  </data>
+  <data name="flows_add_empty" xml:space="preserve">
+    <value>Nothing matches. Try "Something else".</value>
+  </data>
+  <data name="flows_works_as_title" xml:space="preserve">
+    <value>Does {0} work as you or as an agent?</value>
+  </data>
+  <data name="flows_works_as_me" xml:space="preserve">
+    <value>Works as me</value>
+  </data>
+  <data name="flows_works_as_me_description" xml:space="preserve">
+    <value>It can do what you can do, and its actions show as yours.</value>
+  </data>
+  <data name="flows_works_as_agent" xml:space="preserve">
+    <value>Works as {0}</value>
+  </data>
+  <data name="flows_works_as_agent_description" xml:space="preserve">
+    <value>Its actions show as this agent, and the connection is filed on the agent.</value>
+  </data>
+  <data name="flows_something_else_title" xml:space="preserve">
+    <value>Something else</value>
+  </data>
+  <data name="flows_something_else_description" xml:space="preserve">
+    <value>A script, a server, a custom agent or your own app.</value>
+  </data>
+  <data name="flows_workflow_on_web" xml:space="preserve">
+    <value>Get the workflow file from {0} on the web</value>
+  </data>
+  <data name="flows_paste_key" xml:space="preserve">
+    <value>Paste a key, then Enter</value>
+  </data>
+  <data name="flows_key_saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="flows_create_key" xml:space="preserve">
+    <value>Create an access key</value>
+  </data>
+  <data name="flows_secret_once" xml:space="preserve">
+    <value>Copy the secret now - it is not shown again.</value>
+  </data>
+  <data name="add_connection.Content" xml:space="preserve">
+    <value>Add</value>
+  </data>
 </root>

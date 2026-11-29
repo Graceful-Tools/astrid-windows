@@ -223,6 +223,31 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// The connection catalog, in the order the pickers show it — the core's
+    /// <c>connectionCatalog</c> rule (ADEV-441; task 864ff856). Connect an agent and Add a
+    /// connection are both drawn from it, so a tool needs no code here to be offered.
+    /// </summary>
+    /// <remarks>A refusal reads as an empty catalog: the flows then offer nothing rather than guess.</remarks>
+    public static IReadOnlyList<ConnectionCatalogEntry> ConnectionCatalog(string app, string agentDomain)
+    {
+        var request = JsonSerializer.Serialize(new ConnectionCatalogRequest { App = app, AgentDomain = agentDomain });
+        var answer = AstridResponse.Parse(Rule(request));
+        return answer.Ok ? answer.ValueAs<List<ConnectionCatalogEntry>>() ?? [] : [];
+    }
+
+    private sealed record ConnectionCatalogRequest
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public string Kind { get; init; } = "connectionCatalog";
+
+        [System.Text.Json.Serialization.JsonPropertyName("app")]
+        public string App { get; init; } = string.Empty;
+
+        [System.Text.Json.Serialization.JsonPropertyName("agentDomain")]
+        public string AgentDomain { get; init; } = string.Empty;
+    }
+
+    /// <summary>
     /// The mailbox a row shows and answers as in <paramref name="mode"/> — the core's
     /// <c>agentIdentity</c> rule (ADEV-441). The Codex row is <c>codex</c> when polled and
     /// <c>openai</c> otherwise. Null for a row the core does not know.

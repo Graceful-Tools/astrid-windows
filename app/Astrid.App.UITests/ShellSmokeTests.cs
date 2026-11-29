@@ -390,6 +390,39 @@ public sealed class ShellSmokeTests
         Assert.False(File.Exists(app.CrashLogPath), Crash(app));
     }
 
+    /// <summary>
+    /// Add a connection and Connect an agent open from the core's catalog and walk to a tool's
+    /// steps (task 864ff856). Offline, every agent row is Not connected, so each offers Connect.
+    /// </summary>
+    [Fact]
+    public void Add_and_connect_walk_the_core_catalog_task_864ff856()
+    {
+        using var app = AstridApp.Launch(signedIn: true);
+        app.Invoke("Account");
+        app.Select("Agents & Connections");
+
+        app.Invoke("Add");
+        Assert.True(app.Sees("Something else"), "Add did not list the catalog with Something else");
+        Assert.True(app.Sees("Cursor"), "Add did not list the catalog's inbound tools");
+        Shoot(app, "add-pick");
+        app.Type("Search tools", "nothing could match this");
+        Assert.True(app.Sees("Nothing matches. Try \"Something else\"."), "the empty-result line is not drawn");
+        app.Type("Search tools", "REST");
+        app.Invoke("REST API");
+        Assert.True(app.Sees("Paste this"), "the REST API entry's snippet is not drawn");
+        Shoot(app, "add-steps");
+        app.Invoke("Done");
+
+        app.Invoke("Connect");
+        Assert.True(app.Sees("I run it"), "Connect did not ask who runs it");
+        Shoot(app, "connect-choose");
+        app.Invoke("I run it");
+        Assert.True(app.Sees("Paste this"), "I run it did not show the catalog's steps and snippet");
+        Shoot(app, "connect-steps");
+        app.Invoke("Done");
+        Assert.False(File.Exists(app.CrashLogPath), Crash(app));
+    }
+
     /// <summary>The screens reached from the header: filters, chat, the list's own settings.</summary>
     [Fact]
     public void The_header_panels_all_open()

@@ -851,6 +851,78 @@ public sealed record AgentRowSpec
 
     /// <summary>Copilot signs in with GitHub rather than a pasted key.</summary>
     [JsonPropertyName("oauth")] public bool OAuth { get; init; }
+
+    /// <summary>The identity the polling queue answers to — the one "I run it" connects (task 864ff856).</summary>
+    [JsonPropertyName("pollMailbox")] public string PollMailbox { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// One entry of the connection catalog — the core's <c>connectionCatalog</c> rule (ADEV-441; task
+/// 864ff856). Steps and snippets are data; the shell renders them and writes none of its own.
+/// </summary>
+public sealed record ConnectionCatalogEntry
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
+
+    [JsonPropertyName("description")] public string Description { get; init; } = string.Empty;
+
+    /// <summary><c>inbound</c>: the tool can access the app. <c>outbound</c>: the app can access the tool.</summary>
+    [JsonPropertyName("direction")] public string Direction { get; init; } = string.Empty;
+
+    /// <summary><c>sign-in</c>, <c>access-key</c>, <c>provider-key</c> or <c>authorize</c>.</summary>
+    [JsonPropertyName("method")] public string Method { get; init; } = string.Empty;
+
+    [JsonPropertyName("worksAs")] public ConnectionWorksAs WorksAs { get; init; } = new();
+
+    /// <summary>At most three; the last is the test.</summary>
+    [JsonPropertyName("steps")] public IReadOnlyList<ConnectionStep> Steps { get; init; } = [];
+
+    [JsonPropertyName("snippet")] public ConnectionSnippet? Snippet { get; init; }
+
+    /// <summary>The key an <c>access-key</c> entry mints.</summary>
+    [JsonPropertyName("credential")] public ConnectionCredential? Credential { get; init; }
+
+    /// <summary>The <c>ai-credentials</c> service a <c>provider-key</c> entry stores its key under.</summary>
+    [JsonPropertyName("service")] public string? Service { get; init; }
+
+    /// <summary>Listed under "Something else": a script, a server, a custom agent or your own app.</summary>
+    [JsonPropertyName("somethingElse")] public bool SomethingElse { get; init; }
+}
+
+public sealed record ConnectionWorksAs
+{
+    [JsonPropertyName("agents")] public IReadOnlyList<string> Agents { get; init; } = [];
+
+    [JsonPropertyName("user")] public bool User { get; init; }
+}
+
+public sealed record ConnectionStep
+{
+    /// <summary><c>do</c>, or <c>test</c> for the last.</summary>
+    [JsonPropertyName("kind")] public string Kind { get; init; } = "do";
+
+    [JsonPropertyName("text")] public string Text { get; init; } = string.Empty;
+}
+
+/// <summary>What to paste on the tool's side, as a descriptor the client renders.</summary>
+public sealed record ConnectionSnippet
+{
+    /// <summary><c>loopConnect</c>, <c>mcpUrl</c>, <c>actionsQueueGate</c>, <c>template</c> or <c>literal</c>.</summary>
+    [JsonPropertyName("kind")] public string Kind { get; init; } = string.Empty;
+
+    [JsonPropertyName("harness")] public string? Harness { get; init; }
+
+    [JsonPropertyName("text")] public string? Text { get; init; }
+}
+
+public sealed record ConnectionCredential
+{
+    [JsonPropertyName("kind")] public string Kind { get; init; } = string.Empty;
+
+    /// <summary>The <c>mintTransportCredentials</c> preset: <c>githubActions</c> or <c>webhookServer</c>.</summary>
+    [JsonPropertyName("preset")] public string Preset { get; init; } = string.Empty;
 }
 
 /// <summary>

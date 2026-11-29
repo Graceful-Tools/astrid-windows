@@ -128,13 +128,30 @@ public sealed partial class AgentsSection : UserControl
         }
     }
 
-    /// <summary>Connect or Manage (task b0693462): both open the row's Manage view, where it is set up.</summary>
-    private void OnAgentRowAction(object sender, RoutedEventArgs args)
+    /// <summary>
+    /// Connect opens Connect an agent, drawn from the core's catalog (task 864ff856): one question,
+    /// then that choice's steps. Manage, and a custom agent's row, open the row's Manage view.
+    /// </summary>
+    private async void OnAgentRowAction(object sender, RoutedEventArgs args)
     {
-        if (sender is Button { Tag: string key })
+        if (sender is not Button { Tag: string key })
         {
-            Shell.Settings.Agents.ToggleRow(key);
+            return;
         }
+        var agents = Shell.Settings.Agents;
+        var row = agents.Rows.FirstOrDefault(candidate => candidate.Key == key);
+        if (row is null || row.IsConnected || !row.HasConnectFlow)
+        {
+            agents.ToggleRow(key);
+            return;
+        }
+        var flow = ConnectionFlowViewModel.ForAgent(
+            AstridClient.ConnectionCatalog(BrandCopy.AppName, BrandDefaults.Domain),
+            row.Label, row.PollMailbox, row.ServiceId, row.AstridCanRun,
+            BrandDefaults.ServerOrigin, BrandDefaults.Domain, BrandDefaults.Wordmark);
+        await ConnectionFlowDialog.ShowAsync(Content.XamlRoot, flow, agents,
+            mode => agents.StoreConnectChoiceAsync(row, mode));
+        await agents.LoadAgentsAsync();
     }
 
     private async void OnAgentModeChosen(object sender, SelectionChangedEventArgs args)

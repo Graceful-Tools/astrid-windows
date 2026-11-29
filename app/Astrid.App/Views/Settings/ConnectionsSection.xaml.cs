@@ -33,6 +33,24 @@ public sealed partial class ConnectionsSection : UserControl
     }
 
     /// <summary>
+    /// Add a connection (task 864ff856): the core's catalog for the section's direction, then the
+    /// picked tool's steps. The lists are read again afterwards, since one may have been made.
+    /// </summary>
+    private async void OnAddConnection(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { Tag: string direction })
+        {
+            return;
+        }
+        var flow = ConnectionFlowViewModel.ForAdd(
+            AstridClient.ConnectionCatalog(BrandCopy.AppName, BrandDefaults.Domain), direction,
+            BrandDefaults.ServerOrigin, BrandDefaults.Domain, BrandDefaults.Wordmark);
+        await ConnectionFlowDialog.ShowAsync(Content.XamlRoot, flow, Shell.Settings.Agents);
+        await Shell.Settings.Connections.LoadAsync();
+        await Shell.Settings.Agents.LoadAgentsAsync();
+    }
+
+    /// <summary>
     /// Two lines are worded here rather than bound: the review count picks one of two sentences,
     /// and the draft problem is a key the core chose, in the reader's language.
     /// </summary>
