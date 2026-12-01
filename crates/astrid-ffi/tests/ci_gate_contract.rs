@@ -34,28 +34,33 @@ fn is_job_key(line: &str) -> bool {
         && !line.trim_start().starts_with('#')
 }
 
-/// The body of the `core:` job — from its key to the next job key at the same indentation — so the
+/// The body of one job — from its key to the next job key at the same indentation — so the
 /// assertions below read one job and cannot be satisfied or defeated by another job's text.
-fn core_job() -> Vec<&'static str> {
-    let mut lines = CI_YML
-        .lines()
-        .skip_while(|line| line.trim_end() != "  core:");
-    let key = lines.next().expect("ci.yml defines a `core:` job");
+fn job(name: &str) -> Vec<&'static str> {
+    let wanted = format!("  {name}:");
+    let mut lines = CI_YML.lines().skip_while(|line| line.trim_end() != wanted);
+    let key = lines
+        .next()
+        .unwrap_or_else(|| panic!("ci.yml defines a `{name}:` job"));
     let body: Vec<&str> = std::iter::once(key)
         .chain(lines.take_while(|line| !is_job_key(line)))
         .collect();
     assert!(
         body.len() > 5,
-        "parsed the `core:` job as {} line(s) — the slice is wrong, not the workflow:\n{}",
+        "parsed the `{name}:` job as {} line(s) — the slice is wrong, not the workflow:\n{}",
         body.len(),
         body.join("\n")
     );
     body
 }
 
-/// The lines of the `core:` job that are not comments, so a rule cannot be satisfied by prose.
 fn core_job_code() -> String {
-    core_job()
+    job_code("core")
+}
+
+/// The lines of one job that are not comments, so a rule cannot be satisfied by prose.
+fn job_code(name: &str) -> String {
+    job(name)
         .into_iter()
         .filter(|line| !line.trim_start().starts_with('#'))
         .collect::<Vec<_>>()
@@ -107,5 +112,61 @@ fn the_cross_build_still_runs_as_well() {
     assert!(
         CI_YML.contains("cargo build --workspace --target aarch64-pc-windows-msvc"),
         "the cross-build job must still cross-compile the workspace for aarch64"
+    );
+}
+
+/// Every script test that is about what this repo SHIPS. The `fixall-*` ones are about the
+/// scheduled loop on one machine, so they stay with `predeploy`.
+fn shipping_script_tests() -> Vec<String> {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/tests");
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .expect("scripts/tests is in the checkout")
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name.ends_with(".Tests.ps1") && !name.starts_with("fixall-"))
+        .collect();
+    names.sort();
+    names
+}
+
+/// Task `f4ba3395`: dependabot moved the Windows App SDK, nothing in CI compared it with
+/// `packaging/AppxManifest.xml`, and it merged green over a manifest that no longer matched.
+///
+/// Enumerated from the directory, so a new packaging test is in CI or this is red.
+#[test]
+fn ci_runs_the_packaging_script_tests_f4ba3395() {
+    let code = job_code("shell");
+    let tests = shipping_script_tests();
+    assert!(
+        tests.iter().any(|t| t == "packaging-manifest.Tests.ps1"),
+        "the scan must see the manifest test, or it is checking nothing: {tests:?}"
+    );
+    for test in tests {
+        assert!(
+            code.contains(&format!("-File scripts/tests/{test}")),
+            "ci.yml's `shell` job must run scripts/tests/{test}: `predeploy` is local, and a \
+             dependabot PR never sees it. Job body:\n{code}"
+        );
+    }
+    assert!(
+        !code.contains("continue-on-error"),
+        "a script test that cannot fail the job is documentation. Job body:\n{code}"
+    );
+}
+
+/// The manifest test SKIPS its SDK comparison on a checkout that has not restored, which is right
+/// for `predeploy` (it runs first) and would make the CI step green over the very bug it is for.
+/// So CI runs it after the builds have restored, and tells it that a skip is a failure.
+#[test]
+fn the_manifest_test_cannot_skip_in_ci_f4ba3395() {
+    let code = job_code("shell");
+    let step = code
+        .find("-File scripts/tests/packaging-manifest.Tests.ps1 -RequireRestored")
+        .expect("CI must pass -RequireRestored, or an unrestored checkout passes by skipping");
+    let build = code
+        .find("dotnet build app/Astrid.App/Astrid.App.csproj")
+        .expect("the shell job builds the app");
+    assert!(
+        build < step,
+        "the manifest test reads the restored SDK, so it runs after the build that restores it"
     );
 }

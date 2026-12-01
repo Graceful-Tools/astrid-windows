@@ -158,6 +158,19 @@ jobs:
       - name: Build the shell (ARM64)
         run: dotnet build app/Astrid.App/Astrid.App.csproj -c Release -r win-arm64 --self-contained false
 
+      # The script tests about what this repo ships (task `f4ba3395`): dependabot moved the Windows
+      # App SDK and merged green over an AppxManifest.xml asking for the old runtime, because only a
+      # local predeploy compared the two. AFTER the builds, because the manifest test reads the SDK
+      # they restored; -RequireRestored turns its "nothing restored" skip into a failure.
+      # The fixall-* script tests are about one machine's scheduled loop and stay with predeploy.
+      # `ci_gate_contract.rs` holds this list to the directory.
+      - name: Packaging manifest script test
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/packaging-manifest.Tests.ps1 -RequireRestored
+      - name: Packaging scripts script test
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/packaging-scripts.Tests.ps1
+      - name: Store listing script test
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/store-listing.Tests.ps1
+
       # The view-model tests and the C#-to-Rust boundary tests. Plain net10.0, run as the host.
       # The UI smoke tests are not in the solution: they need a desktop session.
       - name: Shell tests

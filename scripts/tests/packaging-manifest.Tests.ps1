@@ -51,10 +51,14 @@
     A skip that announces itself is the price of not re-encoding a scheme Microsoft has already
     changed once.
 
+    CI DOES NOT GET TO SKIP (task f4ba3395). It runs this file after the build has restored, with
+    -RequireRestored, which turns every skip below into a failure. A skip there would be a green
+    tick over the mismatch this file is for.
+
     This file is ASCII only, so it reads the same under any codepage Windows PowerShell 5.1 picks -
     the same reason sign-local.ps1 says so about itself.
 #>
-param()
+param([switch]$RequireRestored)
 
 $ErrorActionPreference = 'Continue'
 
@@ -93,6 +97,17 @@ function Assert-Match([string]$What, [string]$Pattern, [string]$Actual) {
 }
 
 function Assert-True([string]$What, $Actual) { Assert-Equal $What 'True' ([bool]$Actual) }
+
+# The one way a check is passed over, so -RequireRestored cannot miss one.
+function Skip-Check([string]$What) {
+    if ($RequireRestored) {
+        Write-Host "    FAIL skipped under -RequireRestored: $What" -ForegroundColor Red
+        $script:Failures++
+        return
+    }
+    Write-Host "    SKIPPED $What"
+    Write-Host '      (script tests run before any build; `dotnet restore` then re-run)'
+}
 
 function Invoke-Case([string]$Name, [scriptblock]$Body) {
     $script:Ran++
@@ -180,8 +195,7 @@ Invoke-Case 'the declared runtime matches the SDK the app references' {
     $packages = Join-Path $env:USERPROFILE '.nuget\packages\microsoft.windowsappsdk.runtime'
     $versionInfo = Join-Path $packages "$sdkVersion\WindowsAppSDK-VersionInfo.json"
     if (-not (Test-Path $versionInfo)) {
-        Write-Host "    SKIPPED the runtime identity check: $versionInfo is not restored yet"
-        Write-Host '      (script tests run before any build; `dotnet restore` then re-run)'
+        Skip-Check "the runtime identity check: $versionInfo is not restored yet"
         return
     }
 
@@ -286,8 +300,7 @@ Invoke-Case 'the packaged build turns the bootstrapper off (task 76fcd157)' {
 
     $props = Get-EvaluatedProperties $true
     if ($null -eq $props) {
-        Write-Host '    SKIPPED the evaluated check: no restored obj\Astrid.App.csproj.nuget.g.props'
-        Write-Host '      (script tests run before any build; `dotnet restore` then re-run)'
+        Skip-Check 'the packaged evaluation: no restored obj\Astrid.App.csproj.nuget.g.props'
         return
     }
 
@@ -313,7 +326,7 @@ Invoke-Case 'the unpackaged build still gets the bootstrapper (task 76fcd157)' {
 
     $props = Get-EvaluatedProperties $false
     if ($null -eq $props) {
-        Write-Host '    SKIPPED the evaluated check: no restored obj\Astrid.App.csproj.nuget.g.props'
+        Skip-Check 'the unpackaged evaluation: no restored obj\Astrid.App.csproj.nuget.g.props'
         return
     }
 
