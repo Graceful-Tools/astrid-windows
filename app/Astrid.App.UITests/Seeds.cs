@@ -126,6 +126,31 @@ internal static class Seeds
             "INSERT OR REPLACE INTO task_lists_membership (task_id, list_id) VALUES ('t5', 'l1')");
     }
 
+    internal const string StalledCardTitle = "Rewrite the sync engine";
+
+    /// <summary>
+    /// <see cref="BoardWithEveryMark"/> plus a last card the server escalated five hours ago, so
+    /// the Inbox floats it first and draws its reason line (task 5d117b30).
+    /// </summary>
+    internal static void BoardWithAnEscalatedCard(string cachePath)
+    {
+        BoardWithEveryMark(cachePath);
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        var at = DateTime.UtcNow.AddHours(-5).AddMinutes(-5)
+            .ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture);
+        var json = "{\"id\":\"t9\",\"title\":\"" + StalledCardTitle + "\",\"priority\":0"
+            + ",\"assigneeId\":\"" + OwnerId + "\""
+            + ",\"attentionReason\":\"agent_stalled\",\"attentionAt\":\"" + at + "\""
+            + ",\"lists\":[{\"id\":\"l1\",\"name\":\"" + BoardListName + "\"}]}";
+        Execute(connection,
+            "INSERT OR REPLACE INTO tasks (id, title, json) VALUES ('t9', $title, $json)",
+            ("$title", StalledCardTitle),
+            ("$json", json));
+        Execute(connection,
+            "INSERT OR REPLACE INTO task_lists_membership (task_id, list_id) VALUES ('t9', 'l1')");
+    }
+
     /// <summary>One card on the board's list, with whatever makes its mark.</summary>
     private static void AddBoardCard(
         SqliteConnection connection, string id, string title, string? assignee, int priority, bool repeating)

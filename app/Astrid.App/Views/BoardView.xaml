@@ -146,6 +146,18 @@
                                    TextWrapping="Wrap"
                                    Foreground="{ThemeResource AstridTextPrimary}"
                                    TextDecorations="{x:Bind Completed, Converter={StaticResource CompletedStrike}}" />
+                        <!-- Why an escalated Inbox card needs a person (task 5d117b30). -->
+                        <Grid Style="{StaticResource AttentionLineStyle}"
+                              Visibility="{x:Bind ShowsAttention, Converter={StaticResource Visible}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Grid.Column="0" Style="{StaticResource AttentionIconStyle}" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource AttentionTextStyle}"
+                                       Text="{x:Bind Attention, Converter={StaticResource AttentionWords}}"
+                                       AutomationProperties.Name="{x:Bind Attention, Converter={StaticResource AttentionName}}" />
+                        </Grid>
                         <!--
                             The day it was finished, as a pill directly under the title — Done's
                             cards only (Jon, 2026-11-19). The column copies the day onto its

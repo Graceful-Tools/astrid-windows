@@ -288,6 +288,15 @@
   <data name="passkeys_added" xml:space="preserve">
     <value>Hinzugefügt am </value>
   </data>
+  <data name="board_card_attention_label" xml:space="preserve">
+    <value>Braucht dich</value>
+  </data>
+  <data name="board_card_attention_agent_stalled" xml:space="preserve">
+    <value>Agent hat ohne Abschluss aufgehört · {0}</value>
+  </data>
+  <data name="board_card_attention_agent_wake_capped" xml:space="preserve">
+    <value>Agenten haben sich gegenseitig geweckt · {0}</value>
+  </data>
   <data name="board_card_completed_pill" xml:space="preserve">
     <value>✓ am {0}</value>
   </data>

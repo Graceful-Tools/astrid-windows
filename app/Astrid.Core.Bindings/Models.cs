@@ -123,6 +123,18 @@ public sealed record TaskRow
 
     [JsonPropertyName("statusRole")] public string? StatusRole { get; init; }
 
+    /// <summary>
+    /// Why the server put this card in front of a person, or null (task 5d117b30).
+    /// </summary>
+    /// <remarks>
+    /// Read, never computed: <c>astrid_rules::attention::task_attention</c> answers it, and only
+    /// for an open Inbox card. The core also orders those cards first.
+    /// </remarks>
+    [JsonPropertyName("attention")] public TaskAttention? Attention { get; init; }
+
+    /// <summary>Whether a board card draws the reason line.</summary>
+    [JsonIgnore] public bool ShowsAttention => Attention?.WordsKey is not null;
+
     /// <summary>What a screen reader should call the checkbox on this row.</summary>
     public string CompleteActionName => $"Complete {Title}";
 
@@ -228,6 +240,24 @@ public sealed record TaskRow
     /// template does not help: the name that is read belongs to the container, not to its content.
     /// </remarks>
     public override string ToString() => Title;
+}
+
+/// <summary>Why a board card needs a person (task 5d117b30; stuck-task escalation).</summary>
+public sealed record TaskAttention
+{
+    [JsonPropertyName("reason")] public string Reason { get; init; } = string.Empty;
+
+    /// <summary>When the server escalated it, or null when the task carries no time.</summary>
+    [JsonPropertyName("at")] public string? At { get; init; }
+
+    /// <summary>The string the line says, or null for a reason this shell has no words for.</summary>
+    [JsonIgnore]
+    public string? WordsKey => Reason switch
+    {
+        "agent_stalled" => "board.card.attention_agent_stalled",
+        "agent_wake_capped" => "board.card.attention_agent_wake_capped",
+        _ => null,
+    };
 }
 
 /// <summary>

@@ -983,6 +983,28 @@ public sealed partial class FilledWordsConverter : IValueConverter
         throw new NotSupportedException(); // read-only words, like FixedWordsConverter
 }
 
+/// <summary>
+/// An escalated card's reason line, "Agent stopped without finishing · 5h" (task 5d117b30). With
+/// <see cref="Spoken"/> it is what a screen reader hears, "Needs you: " in front.
+/// </summary>
+public sealed partial class AttentionLineConverter : IValueConverter
+{
+    public bool Spoken { get; set; }
+
+    public object Convert(object value, Type targetType, object parameter, string language)
+    {
+        if (value is not Astrid.Core.Bindings.TaskAttention { WordsKey: { } key } attention)
+        {
+            return string.Empty;
+        }
+        var line = Astrid.App.ViewModels.AttentionLine.Say(Strings.Get(key), attention.At, DateTimeOffset.UtcNow);
+        return Spoken ? Astrid.App.ViewModels.AttentionLine.Spoken(Strings.Get("board.card.attention_label"), line) : line;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException(); // read-only words
+}
+
 public sealed partial class ChoiceLabelConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language) =>

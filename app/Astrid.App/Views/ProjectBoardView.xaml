@@ -76,6 +76,18 @@
                     <StackPanel Grid.Column="1">
                         <TextBlock Style="{StaticResource SwimlaneCardTitleStyle}"
                                    Text="{x:Bind Title}" />
+                        <!-- Why an escalated Inbox card needs a person (task 5d117b30). -->
+                        <Grid Style="{StaticResource SwimlaneAttentionLineStyle}"
+                              Visibility="{x:Bind ShowsAttention, Converter={StaticResource Visible}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Grid.Column="0" Style="{StaticResource AttentionIconStyle}" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource AttentionTextStyle}"
+                                       Text="{x:Bind Attention, Converter={StaticResource AttentionWords}}"
+                                       AutomationProperties.Name="{x:Bind Attention, Converter={StaticResource AttentionName}}" />
+                        </Grid>
                         <Border Style="{StaticResource SwimlaneDonePillStyle}"
                                 Visibility="{x:Bind ShowsCompletedPill, Converter={StaticResource Visible}}">
                             <TextBlock Text="{x:Bind CompletedPill, Converter={StaticResource CompletedPillWords}}"
