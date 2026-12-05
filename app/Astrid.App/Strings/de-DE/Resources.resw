@@ -2805,4 +2805,10 @@
   <data name="recently_completed_preset_since_specific_date" xml:space="preserve">
     <value>Seit einem bestimmten Datum…</value>
   </data>
+  <data name="actions_remove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="settings_agents_test_key" xml:space="preserve">
+    <value>Testen</value>
+  </data>
 </root>

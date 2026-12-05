@@ -1170,4 +1170,144 @@ public sealed class ListSettingsViewModelTests
         Assert.Equal("no network", view.ErrorMessage);
         Assert.Equal(["web"], view.BoardRows.Select(row => row.ListId));
     }
+
+    // ── Connected services (task 39457485) ───────────────────────────────────────────────────
+
+    private static object ConnectorJson(string id, string name, string state = "", string? lastError = null) => new
+    {
+        id, projectId = "p1", kind = "metric", serviceKey = name.ToLowerInvariant(), name,
+        hasCredential = false, state, lastError,
+    };
+
+    private static object CapabilitiesWithSignals() => new
+    {
+        goalSignals = new
+        {
+            metricSources = new[] { new { key = "posthog", name = "PostHog" } },
+            experimentSources = new[] { new { key = "growthbook", name = "GrowthBook" } },
+            estimators = new[] { new { key = "builtin", name = "Built-in" }, new { key = "lab", name = "Lab" } },
+            customEndpoints = true,
+        },
+    };
+
+    private static async Task<(ListSettingsViewModel View, FakeCore Core)> ConnectorsView(params object[] connectors)
+    {
+        var core = new FakeCore()
+            .AnswerOk("listMembers", BoardSettings())
+            .AnswerOk("refreshCapabilities", CapabilitiesWithSignals())
+            .AnswerOk("getProjectConnectors", new { projectId = "p1", connectors });
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("web");
+        return (view, core);
+    }
+
+    /// <summary>
+    /// A list in a project reads the project's connectors, and what Connect offers is the rules
+    /// door's answer over the capabilities' goal signals: the built-in estimator is never offered,
+    /// and that decision is the core's, not this shell's.
+    /// </summary>
+    [Fact]
+    public async Task A_list_in_a_project_reads_its_connectors_and_what_it_may_connect_task_39457485()
+    {
+        var (view, core) = await ConnectorsView(ConnectorJson("c1", "PostHog", state: "ok"));
+
+        Assert.Contains(core.Sent, json => json.Contains("\"getProjectConnectors\"") && json.Contains("\"p1\""));
+        var connector = Assert.Single(view.Connectors);
+        Assert.Equal("PostHog", connector.Name);
+        Assert.True(connector.IsOk);
+        Assert.Equal(
+            [("metric", "posthog"), ("experiment", "growthbook"), ("estimator", "lab")],
+            view.ConnectChoices.Select(choice => (choice.Kind, choice.ServiceKey)));
+        Assert.Equal(["PostHog", "GrowthBook", "Lab"], view.ConnectChoices.Select(choice => choice.Name));
+        Assert.True(view.CanConnect);
+    }
+
+    /// <summary>A list in no project has no connectors to read, and nothing is asked.</summary>
+    [Fact]
+    public async Task A_list_in_no_project_asks_for_no_connectors_task_39457485()
+    {
+        var core = new FakeCore().AnswerOk("listMembers", Settings());
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("l1");
+
+        Assert.DoesNotContain(core.Sent, json => json.Contains("\"getProjectConnectors\""));
+        Assert.DoesNotContain(core.Sent, json => json.Contains("\"refreshCapabilities\""));
+        Assert.Empty(view.Connectors);
+        Assert.False(view.CanConnect);
+    }
+
+    /// <summary>
+    /// Offline the capabilities cannot be asked, so nothing is offered — but the connectors the
+    /// cache had still draw.
+    /// </summary>
+    [Fact]
+    public async Task Offline_the_cached_connectors_draw_and_nothing_is_offered_task_39457485()
+    {
+        var core = new FakeCore()
+            .AnswerOk("listMembers", BoardSettings())
+            .AnswerFailure("refreshCapabilities", AstridFailureKind.Offline, "no network")
+            .AnswerOk("getProjectConnectors", new { projectId = "p1", connectors = new[] { ConnectorJson("c1", "PostHog") } });
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("web");
+
+        Assert.Single(view.Connectors);
+        Assert.Empty(view.ConnectChoices);
+        Assert.False(view.CanConnect);
+        Assert.Null(view.ErrorMessage);
+    }
+
+    /// <summary>
+    /// Connect sends the kind as <c>sourceKind</c> (<c>kind</c> names the command) and adds what
+    /// the server answers; test redraws the connector with the call recorded on it; remove draws
+    /// the connectors the server says are left.
+    /// </summary>
+    [Fact]
+    public async Task Connect_test_and_remove_go_through_the_core_task_39457485()
+    {
+        var (view, core) = await ConnectorsView();
+
+        core.AnswerOk("connectProjectSource", ConnectorJson("c2", "GrowthBook"));
+        Assert.True(await view.ConnectSourceAsync(view.ConnectChoices[1]));
+        var connect = core.Sent.Last(json => json.Contains("\"connectProjectSource\""));
+        Assert.Contains("\"sourceKind\":\"experiment\"", connect, StringComparison.Ordinal);
+        Assert.Contains("\"serviceKey\":\"growthbook\"", connect, StringComparison.Ordinal);
+        Assert.DoesNotContain("credential", connect, StringComparison.Ordinal);
+        Assert.Equal(["c2"], view.Connectors.Select(connector => connector.Id));
+
+        core.AnswerOk("testProjectConnector", new
+        {
+            ok = false, error = "401 from GrowthBook",
+            connector = ConnectorJson("c2", "GrowthBook", state: "error", lastError: "401 from GrowthBook"),
+        });
+        Assert.False(await view.TestConnectorAsync("c2"));
+        Assert.Contains(core.Sent, json => json.Contains("\"testProjectConnector\"") && json.Contains("\"connectorId\":\"c2\""));
+        var tested = Assert.Single(view.Connectors);
+        Assert.True(tested.IsFailing);
+        Assert.Equal("401 from GrowthBook", tested.LastError);
+        Assert.Null(view.ErrorMessage);
+
+        core.AnswerOk("removeProjectConnector", new { projectId = "p1", connectors = Array.Empty<object>() });
+        Assert.True(await view.RemoveConnectorAsync("c2"));
+        Assert.Contains(core.Sent, json => json.Contains("\"removeProjectConnector\"") && json.Contains("\"connectorId\":\"c2\""));
+        Assert.Empty(view.Connectors);
+    }
+
+    /// <summary>
+    /// The writes are online-only in the core — a credential is never journalled — so a refusal is
+    /// said and the connectors stay as they were.
+    /// </summary>
+    [Fact]
+    public async Task A_refused_connector_write_is_reported_and_changes_nothing_task_39457485()
+    {
+        var (view, core) = await ConnectorsView(ConnectorJson("c1", "PostHog"));
+
+        core.AnswerFailure("removeProjectConnector", AstridFailureKind.Offline, "no network");
+        Assert.False(await view.RemoveConnectorAsync("c1"));
+        Assert.Equal("no network", view.ErrorMessage);
+        Assert.Single(view.Connectors);
+
+        core.AnswerFailure("connectProjectSource", AstridFailureKind.Offline, "no network");
+        Assert.False(await view.ConnectSourceAsync(view.ConnectChoices[0]));
+        Assert.Single(view.Connectors);
+    }
 }

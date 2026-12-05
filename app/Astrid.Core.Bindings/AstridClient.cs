@@ -137,6 +137,23 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// What a project may connect in list settings' Connected services, by kind — the rules door's
+    /// <c>projectSourceOffering</c> over the capabilities' <c>goalSignals</c> (core ADEV-475, task
+    /// 39457485).
+    /// </summary>
+    /// <remarks>
+    /// Which services are offered, that the built-in estimator never is, and when a custom endpoint
+    /// is, are the core's. No signals, or an answer that does not decode, offers nothing.
+    /// </remarks>
+    public static SourcesOffering ProjectSourceOffering(JsonElement? goalSignals)
+    {
+        var request = goalSignals is { ValueKind: JsonValueKind.Object } signals
+            ? JsonSerializer.Serialize(new { kind = "projectSourceOffering", signals })
+            : "{\"kind\":\"projectSourceOffering\"}";
+        return AstridResponse.Parse(Rule(request)).ValueAs<SourcesOffering>() ?? new SourcesOffering();
+    }
+
+    /// <summary>
     /// Which CLDR category <paramref name="count"/> selects in <paramref name="locale"/> — the row
     /// a plural key's word is read from (task b656efce).
     /// </summary>

@@ -2852,3 +2852,178 @@ public sealed record Guardrail
 
     [JsonIgnore] public bool IsEnforced => Kind == "enforced";
 }
+
+// ── A project's connected services and how its ideas are judged (core ADEV-590, task 39457485) ──
+
+/// <summary>A project's connectors, as <c>getProjectConnectors</c> and a remove answer them.</summary>
+public sealed record ProjectConnectors
+{
+    [JsonPropertyName("projectId")] public string ProjectId { get; init; } = string.Empty;
+
+    [JsonPropertyName("connectors")] public IReadOnlyList<Connector> Connectors { get; init; } = [];
+}
+
+/// <summary>One connector to an outside service. It never carries its credential.</summary>
+public sealed record Connector
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    [JsonPropertyName("projectId")] public string ProjectId { get; init; } = string.Empty;
+
+    /// <summary><c>metric</c>, <c>experiment</c> or <c>estimator</c>, as the server sent it.</summary>
+    [JsonPropertyName("kind")] public string Kind { get; init; } = string.Empty;
+
+    /// <summary>A service the deployment defines, or <c>custom</c>.</summary>
+    [JsonPropertyName("serviceKey")] public string ServiceKey { get; init; } = string.Empty;
+
+    [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
+
+    /// <summary>Only a custom connector has one.</summary>
+    [JsonPropertyName("endpointUrl")] public string? EndpointUrl { get; init; }
+
+    /// <summary>A credential is stored. The credential itself is never returned.</summary>
+    [JsonPropertyName("hasCredential")] public bool HasCredential { get; init; }
+
+    /// <summary>How the last call went — <c>ok</c>, <c>error</c>, or not yet called — as the server words it.</summary>
+    [JsonPropertyName("state")] public string State { get; init; } = string.Empty;
+
+    [JsonPropertyName("lastOkAt")] public string? LastOkAt { get; init; }
+
+    /// <summary>Why the last call failed, in the server's words.</summary>
+    [JsonPropertyName("lastError")] public string? LastError { get; init; }
+
+    [JsonPropertyName("createdAt")] public string? CreatedAt { get; init; }
+
+    /// <summary>What reads this source. Only the list read fills it.</summary>
+    [JsonPropertyName("usedBy")] public ConnectorUsage? UsedBy { get; init; }
+
+    /// <summary>The last call to the service worked.</summary>
+    [JsonIgnore] public bool IsOk => State == "ok";
+
+    /// <summary>The last call to the service failed; <see cref="LastError"/> says why.</summary>
+    [JsonIgnore] public bool IsFailing => State == "error";
+}
+
+/// <summary>How many goals, enforced guardrails and task experiments read one connector.</summary>
+public sealed record ConnectorUsage
+{
+    [JsonPropertyName("goals")] public int Goals { get; init; }
+
+    [JsonPropertyName("guardrails")] public int Guardrails { get; init; }
+
+    [JsonPropertyName("tasks")] public int Tasks { get; init; }
+}
+
+/// <summary>
+/// What a test answers. A service that did not answer is <see cref="Ok"/> false with the reason in
+/// <see cref="Error"/>: the request worked, so it is not a failed command.
+/// </summary>
+public sealed record ConnectorTest
+{
+    [JsonPropertyName("ok")] public bool Ok { get; init; }
+
+    [JsonPropertyName("error")] public string? Error { get; init; }
+
+    [JsonPropertyName("reading")] public ConnectorReading? Reading { get; init; }
+
+    /// <summary>The connector with this call recorded on it.</summary>
+    [JsonPropertyName("connector")] public Connector Connector { get; init; } = new();
+}
+
+/// <summary>A reading a test asked for with a metric key.</summary>
+public sealed record ConnectorReading
+{
+    [JsonPropertyName("key")] public string Key { get; init; } = string.Empty;
+
+    [JsonPropertyName("status")] public string Status { get; init; } = string.Empty;
+
+    [JsonPropertyName("value")] public double? Value { get; init; }
+
+    [JsonPropertyName("unit")] public string? Unit { get; init; }
+
+    [JsonPropertyName("at")] public string? At { get; init; }
+}
+
+/// <summary>
+/// A list's orchestration policy: both stored layers and the one agents on the list run under.
+/// </summary>
+/// <remarks>
+/// The layers are kept as the server sent them. Their shape is <c>astrid_rules::orchestration</c>'s,
+/// and nothing here reads a threshold yet: the "How ideas are judged" editor that would is waiting
+/// on the core's catalog for its words (task 39457485).
+/// </remarks>
+public sealed record ListOrchestrationPolicy
+{
+    [JsonPropertyName("listId")] public string ListId { get; init; } = string.Empty;
+
+    /// <summary>Null for a list in no project.</summary>
+    [JsonPropertyName("projectId")] public string? ProjectId { get; init; }
+
+    /// <summary>The list's own override; null inherits everything.</summary>
+    [JsonPropertyName("list")] public JsonElement? List { get; init; }
+
+    /// <summary>The project's override; null is the default, or no project.</summary>
+    [JsonPropertyName("project")] public JsonElement? Project { get; init; }
+
+    /// <summary>The default, then the project's layer, then the list's — the server's resolution.</summary>
+    [JsonPropertyName("effective")] public JsonElement Effective { get; init; }
+
+    /// <summary>Which engine resolved it on the server.</summary>
+    [JsonPropertyName("engine")] public string Engine { get; init; } = string.Empty;
+
+    [JsonPropertyName("canEdit")] public PolicyCanEdit CanEdit { get; init; } = new();
+
+    /// <summary>The project's <c>tradeoff</c> layer, or null when the project states none.</summary>
+    [JsonIgnore]
+    public JsonElement? ProjectTradeoff =>
+        Project is { ValueKind: JsonValueKind.Object } project
+        && project.TryGetProperty("tradeoff", out var tradeoff)
+        && tradeoff.ValueKind == JsonValueKind.Object
+            ? tradeoff
+            : null;
+}
+
+/// <summary>Who may change which layer of a list's policy, as the server decides for this caller.</summary>
+public sealed record PolicyCanEdit
+{
+    [JsonPropertyName("list")] public bool List { get; init; }
+
+    [JsonPropertyName("project")] public bool Project { get; init; }
+}
+
+/// <summary>A project's policy after a trade-off save: its layer and its layer over the default.</summary>
+public sealed record ProjectOrchestrationPolicy
+{
+    [JsonPropertyName("projectId")] public string ProjectId { get; init; } = string.Empty;
+
+    [JsonPropertyName("project")] public JsonElement? Project { get; init; }
+
+    [JsonPropertyName("effective")] public JsonElement Effective { get; init; }
+
+    [JsonPropertyName("engine")] public string Engine { get; init; } = string.Empty;
+
+    [JsonPropertyName("canEdit")] public bool CanEdit { get; init; }
+}
+
+/// <summary>
+/// What a project may connect, by kind — the rules door's <c>projectSourceOffering</c> over the
+/// capabilities' <c>goalSignals</c>.
+/// </summary>
+public sealed record SourcesOffering
+{
+    [JsonPropertyName("metric")] public IReadOnlyList<SourceService> Metric { get; init; } = [];
+
+    [JsonPropertyName("experiment")] public IReadOnlyList<SourceService> Experiment { get; init; } = [];
+
+    [JsonPropertyName("estimator")] public IReadOnlyList<SourceService> Estimator { get; init; } = [];
+
+    [JsonPropertyName("customEndpoints")] public bool CustomEndpoints { get; init; }
+}
+
+/// <summary>A service a source may be connected to, as the server names it.</summary>
+public sealed record SourceService
+{
+    [JsonPropertyName("key")] public string Key { get; init; } = string.Empty;
+
+    [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
+}

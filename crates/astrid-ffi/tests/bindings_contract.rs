@@ -596,6 +596,11 @@ fn every_field_the_shell_sends_is_one_the_core_knows_9ef7edb4() {
 const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("AgentCredential", "CredentialRow"),
     ("AssigneeOption", "AssigneeOption"),
+    // A project's connectors, astrid-core ADEV-590 (task 39457485).
+    ("Connector", "Connector"),
+    ("ConnectorReading", "ConnectorReading"),
+    ("ConnectorTest", "ConnectorTest"),
+    ("ConnectorUsage", "ConnectorUsage"),
     ("DefaultPick", "DefaultPick"),
     ("FilterGroup", "FilterGroup"),
     ("FilterPick", "FilterPick"),
@@ -603,6 +608,8 @@ const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("Guardrail", "Guardrail"),
     ("ListDefaultPicks", "ListDefaultPicks"),
     ("ListMember", "ListMember"),
+    // A list's orchestration policy and a project's after a trade-off save, ADEV-590 (39457485).
+    ("ListOrchestrationPolicy", "ListPolicy"),
     ("ListPick", "ListPick"),
     ("ListPicks", "ListPicks"),
     // The list-settings layout, in the wire schema since astrid-core ADEV-569 (task abacbc78).
@@ -614,7 +621,10 @@ const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("MarkdownInline", "Inline"),
     ("MarkdownListItem", "ListItem"),
     ("MessageRow", "MessageRow"),
+    ("PolicyCanEdit", "PolicyCanEdit"),
+    ("ProjectConnectors", "ProjectConnectors"),
     ("ProjectGoals", "ProjectGoals"),
+    ("ProjectOrchestrationPolicy", "ProjectPolicy"),
     ("PublicListOwner", "User"),
     // The Recently completed window picker, astrid-core ADEV-577 (task abacbc78).
     ("RecentlyCompletedPick", "RecentlyCompletedPick"),

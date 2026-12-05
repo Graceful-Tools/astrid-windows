@@ -93,8 +93,31 @@ public class ListSettingsLayoutTests
              "recentlyCompleted", "listId", "dangerZone"],
             drawn.Single(tab => tab.Id == "admin").Sections.Select(section => section.Id));
         Assert.Equal(
-            ["boardColumns", "boardRows", "goals", "aiAgent"],
+            ["boardColumns", "boardRows", "goals", "connectedServices", "aiAgent"],
             drawn.Single(tab => tab.Id == "projectAgents").Sections.Select(section => section.Id));
+    }
+
+    /// <summary>
+    /// Connected services are drawn inside a project only (task 39457485): they read the project's
+    /// connectors. The core lays out one editor offering connect, test and remove. "How ideas are
+    /// judged" is still left out — the core's catalog has none of its words yet.
+    /// </summary>
+    [Fact]
+    public void Connected_services_are_drawn_only_inside_a_project_task_39457485()
+    {
+        Assert.Contains("connectedServices", ListSettingsViewModel.DrawnSections);
+        Assert.DoesNotContain("ideas", ListSettingsViewModel.DrawnSections);
+
+        var services = ListSettingsViewModel.Drawable(AstridClient.ListSettings(Editor()))
+            .SelectMany(tab => tab.Sections)
+            .Single(section => section.Id == "connectedServices");
+        Assert.Equal("list_settings.section.connected_services", services.TitleKey);
+        Assert.Equal(["connect", "test", "remove"], Assert.Single(services.Rows).Operations);
+
+        Assert.DoesNotContain(
+            ListSettingsViewModel.Drawable(AstridClient.ListSettings(Editor() with { InProject = false, HasBoard = false }))
+                .SelectMany(tab => tab.Sections),
+            section => section.Id == "connectedServices");
     }
 
     /// <summary>

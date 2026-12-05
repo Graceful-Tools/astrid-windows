@@ -422,6 +422,118 @@ public sealed class ListSettingsViewModel : ObservableObject
         Raise(nameof(CanAddBoardRow));
     }
 
+    // ── Connected services (task 39457485) ────────────────────────────────────────────────
+    //
+    // The project's connectors to outside services: the core's connectedServices section, drawn
+    // only inside a project. What Connect offers is the rules door's (projectSourceOffering over the
+    // capabilities' goalSignals); the writes are online-only in the core, since a credential must
+    // not sit in the Outbox, so a refusal is said and the connectors stay as they were. A custom
+    // endpoint is not offered yet: the core's catalog has no words for its URL and credential.
+
+    /// <summary>The project's connectors, as the server (or, offline, the cache) has them.</summary>
+    public ObservableCollection<Connector> Connectors { get; } = [];
+
+    /// <summary>The services Connect offers, in the core's order: metric, experiment, estimator.</summary>
+    public IReadOnlyList<SourceChoice> ConnectChoices { get; private set; } = [];
+
+    /// <summary>Whether Connect has anything to offer.</summary>
+    public bool CanConnect => HasBoard && ConnectChoices.Count > 0;
+
+    /// <summary>Connect one offered service to the project, and draw the connector it answers.</summary>
+    public async Task<bool> ConnectSourceAsync(SourceChoice choice, CancellationToken cancellationToken = default)
+    {
+        if (ProjectId is not { Length: > 0 } projectId)
+        {
+            return false;
+        }
+        var response = await _core.CallAsync(
+            Commands.ConnectProjectSource(projectId, choice.Kind, choice.ServiceKey), cancellationToken);
+        if (!response.Ok || response.Read<Connector>() is not { } connector)
+        {
+            ErrorMessage = response.Error?.Message;
+            return false;
+        }
+        ErrorMessage = null;
+        Connectors.Add(connector);
+        return true;
+    }
+
+    /// <summary>
+    /// Call a connector's service once. True when it answered. A service that did not answer is not
+    /// a failed command: the connector is redrawn with the server's reason on it.
+    /// </summary>
+    public async Task<bool> TestConnectorAsync(string connectorId, CancellationToken cancellationToken = default)
+    {
+        if (ProjectId is not { Length: > 0 } projectId)
+        {
+            return false;
+        }
+        var response = await _core.CallAsync(
+            Commands.TestProjectConnector(projectId, connectorId), cancellationToken);
+        if (!response.Ok || response.Read<ConnectorTest>() is not { } tested)
+        {
+            ErrorMessage = response.Error?.Message;
+            return false;
+        }
+        ErrorMessage = null;
+        var index = Connectors.ToList().FindIndex(connector => connector.Id == connectorId);
+        if (index >= 0)
+        {
+            Connectors[index] = tested.Connector;
+        }
+        return tested.Ok;
+    }
+
+    /// <summary>Remove a connector, and draw the connectors the server says are left.</summary>
+    public async Task<bool> RemoveConnectorAsync(string connectorId, CancellationToken cancellationToken = default)
+    {
+        if (ProjectId is not { Length: > 0 } projectId)
+        {
+            return false;
+        }
+        var response = await _core.CallAsync(
+            Commands.RemoveProjectConnector(projectId, connectorId), cancellationToken);
+        if (!response.Ok || response.Read<ProjectConnectors>() is not { } answer)
+        {
+            ErrorMessage = response.Error?.Message;
+            return false;
+        }
+        ErrorMessage = null;
+        Replace(Connectors, answer.Connectors.ToList());
+        return true;
+    }
+
+    /// <summary>Read the project's connectors and what may be connected, or clear both outside a project.</summary>
+    private async Task LoadConnectorsAsync(CancellationToken cancellationToken)
+    {
+        if (ProjectId is not { Length: > 0 } projectId)
+        {
+            Replace(Connectors, []);
+            AdoptOffering(new SourcesOffering());
+            return;
+        }
+        var capabilities = await _core.CallAsync(Commands.RefreshCapabilities(), cancellationToken);
+        AdoptOffering(AstridClient.ProjectSourceOffering(
+            capabilities.Ok && capabilities.Value.ValueKind == JsonValueKind.Object
+                && capabilities.Value.TryGetProperty("goalSignals", out var signals)
+                ? signals
+                : null));
+        var response = await _core.CallAsync(Commands.GetProjectConnectors(projectId), cancellationToken);
+        Replace(Connectors, (response.Read<ProjectConnectors>()?.Connectors ?? []).ToList());
+    }
+
+    private void AdoptOffering(SourcesOffering offering)
+    {
+        ConnectChoices =
+        [
+            .. offering.Metric.Select(service => new SourceChoice("metric", service.Key, service.Name)),
+            .. offering.Experiment.Select(service => new SourceChoice("experiment", service.Key, service.Name)),
+            .. offering.Estimator.Select(service => new SourceChoice("estimator", service.Key, service.Name)),
+        ];
+        Raise(nameof(ConnectChoices));
+        Raise(nameof(CanConnect));
+    }
+
     /// <summary>A row list's name, or its id when the lists have not caught up with it.</summary>
     private string ListName(string listId) =>
         _rowLists.TryGetValue(listId, out var list) && !string.IsNullOrEmpty(list.Name) ? list.Name : listId;
@@ -1007,6 +1119,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             await LoadImageAsync(cancellationToken);
             await LoadBoardRowsAsync(cancellationToken);
             await Goals.LoadForListAsync(listId, cancellationToken);
+            await LoadConnectorsAsync(cancellationToken);
         }
         finally
         {
@@ -1061,7 +1174,7 @@ public sealed class ListSettingsViewModel : ObservableObject
 
     /// <summary>
     /// The sections this shell has an editor for. Everything else the core lays out — the project
-    /// picker, connected services, how ideas are judged, agent policy — is left out until it has one (docs/PARITY.md), rather than drawn as a heading over
+    /// picker, how ideas are judged, agent policy — is left out until it has one (docs/PARITY.md), rather than drawn as a heading over
     /// nothing.
     /// </summary>
     public static readonly IReadOnlySet<string> DrawnSections = new HashSet<string>(StringComparer.Ordinal)
@@ -1078,6 +1191,7 @@ public sealed class ListSettingsViewModel : ObservableObject
         "boardColumns",
         "boardRows",
         "goals",
+        "connectedServices",
         "aiAgent",
     };
 
@@ -1287,6 +1401,12 @@ public sealed record ListMemberRow(ListMember Member, bool CanRemove)
 /// and how it is named and coloured.
 /// </summary>
 public sealed record BoardRowChoice(string ListId, string Name, string Color);
+
+/// <summary>
+/// One service Connect offers (task 39457485): which kind of source it would be, and the service as
+/// the server names it. From the rules door's <c>projectSourceOffering</c>, in its order.
+/// </summary>
+public sealed record SourceChoice(string Kind, string ServiceKey, string Name);
 
 /// <summary>One colour the list could wear, and whether it does.</summary>
 public sealed record ColorSwatch(string Hex, bool IsSelected)
