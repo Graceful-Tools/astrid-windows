@@ -748,6 +748,38 @@ public static class Commands
             projectId, listIds, addListId, removeListId);
 
     /// <summary>
+    /// Every cached board, in the wire shape (<see cref="ProjectSummary"/>): what names the
+    /// projects list settings' project picker offers, and the project's key (task 1b37ff8d).
+    /// </summary>
+    public static object Projects() => new KindOnly("projects");
+
+    /// <summary>
+    /// What a list's project picker may offer (astrid-ios AITD-680, D68): whether it may leave
+    /// its project, where it may move, ids only, ordered by name. Answers <see cref="ListProjectMoves"/>.
+    /// </summary>
+    public static object ListProjectMoves(string listId) =>
+        new WithListId("listProjectMoves", listId);
+
+    /// <summary>
+    /// Move a list into a project, or out of one with a null <paramref name="projectId"/> (the
+    /// serializer drops it, and the core reads a missing one as null). Checked against D68 in the
+    /// core first, applied at once and sent through the Outbox; a server refusal puts it back.
+    /// </summary>
+    public static object SetListProject(string listId, string? projectId) =>
+        new SetListProjectRequest("setListProject", listId, projectId);
+
+    /// <summary>Turn a list into a board in one request — list settings' Create a project. Online only.</summary>
+    public static object CreateBoardForList(string listId) =>
+        new WithListId("createBoardForList", listId);
+
+    /// <summary>
+    /// Change a project's task-id key (core ADEV-586; the owner's alone). Only the key is sent.
+    /// Online only; a refusal (403, or 409 for a key already taken) puts the cache back.
+    /// </summary>
+    public static object UpdateProjectKey(string projectId, string key) =>
+        new UpdateProjectKeyRequest("updateProject", projectId, key);
+
+    /// <summary>
     /// One row of a project's multi-list board: that list's cards under the PROJECT's columns.
     /// </summary>
     /// <remarks>
@@ -1695,6 +1727,16 @@ public static class Commands
     private sealed record ListGoalsRequest(
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("listId")] string ListId);
+
+    private sealed record SetListProjectRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("listId")] string ListId,
+        [property: JsonPropertyName("projectId")] string? ProjectId);
+
+    private sealed record UpdateProjectKeyRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("key")] string Key);
 
     private sealed record SetProjectGoalsRequest(
         [property: JsonPropertyName("kind")] string Kind,

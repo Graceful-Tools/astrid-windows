@@ -45,6 +45,14 @@ public sealed partial class ListSettingsFlyout : UserControl
         AutomationProperties.SetName(RecentlyCompletedDatePicker, Strings.Get("recently_completed.preset.since_specific_date"));
         RecentlyCompletedDescription.Text = Strings.Get("recently_completed.description");
         // The aiAgent section's two rows (task 995db69f).
+        ProjectBox.Header = Strings.Get("list_settings.row.project");
+        AutomationProperties.SetName(ProjectBox, Strings.Get("list_settings.row.project"));
+        BoardToggle.Header = Strings.Get("list_settings.row.board");
+        AutomationProperties.SetName(BoardToggle, Strings.Get("list_settings.row.board"));
+        ProjectKeyBox.Header = Strings.Get("list_settings.row.project_key");
+        AutomationProperties.SetName(ProjectKeyBox, Strings.Get("list_settings.row.project_key"));
+        CreateProjectButton.Content = Strings.Get("list_settings.row.create_project");
+        AutomationProperties.SetName(CreateProjectButton, Strings.Get("list_settings.row.create_project"));
         ModelBox.Header = Strings.Get("list_settings.row.model");
         AutomationProperties.SetName(ModelBox, Strings.Get("list_settings.row.model"));
         RepositoryBox.Header = Strings.Get("list_settings.row.repository");
@@ -240,6 +248,19 @@ public sealed partial class ListSettingsFlyout : UserControl
 
     private void OnCopyListId(object sender, RoutedEventArgs args) =>
         ClipboardText.Copy(Shell.ListSettings.ListId);
+
+    /// <summary>Create a project from this list (task 1b37ff8d); the sidebar's Projects follow.</summary>
+    private async void OnCreateProject(object sender, RoutedEventArgs args)
+    {
+        if (await Shell.ListSettings.CreateProjectAsync())
+        {
+            await Shell.Sidebar.LoadAsync();
+        }
+    }
+
+    /// <summary>The project key box lost focus; the view model sends only a change.</summary>
+    private async void OnProjectKeyChanged(object sender, RoutedEventArgs args) =>
+        await Shell.ListSettings.SetProjectKeyAsync(ProjectKeyBox.Text);
 
     // ── How the list looks, and who can see it (task 53780e75) ─────────────────────────────
 
@@ -510,9 +531,12 @@ public sealed partial class ListSettingsFlyout : UserControl
     /// <summary>A default for new tasks was chosen (task c4102c67). The view model writes only a change.</summary>
     private async void OnDefaultChosen(object sender, SelectionChangedEventArgs args)
     {
-        if (sender is ComboBox { SelectedItem: DefaultChoice choice })
+        if (sender is ComboBox { SelectedItem: DefaultChoice choice }
+            && await Shell.ListSettings.ChooseDefaultAsync(choice)
+            && choice.Field == ListSettingsViewModel.ProjectField)
         {
-            await Shell.ListSettings.ChooseDefaultAsync(choice);
+            // A move changes which project the sidebar lists it under (task 1b37ff8d).
+            await Shell.Sidebar.LoadAsync();
         }
     }
 

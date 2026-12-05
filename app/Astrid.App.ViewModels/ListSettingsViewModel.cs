@@ -308,6 +308,126 @@ public sealed class ListSettingsViewModel : ObservableObject
         return true;
     }
 
+    // ── The project section (task 1b37ff8d) ────────────────────────────────────────────────
+    //
+    // The core's project section: in a project, a picker, the board toggle and the project key;
+    // in none, Create a project. Where the list may move is the core's (listProjectMoves, D68),
+    // named from the cached projects; the move goes through the Outbox (setListProject). Creating
+    // a project and changing its key are online only in the core, so a refusal is said.
+
+    /// <summary>The <see cref="DefaultChoice.Field"/> a project choice carries.</summary>
+    public const string ProjectField = "project";
+
+    private DefaultChoice? _selectedProject;
+    private string? _projectKey;
+
+    /// <summary>The project it is in, then where the core says it may move, then None if it may leave.</summary>
+    public ObservableCollection<DefaultChoice> ProjectChoices { get; } = [];
+
+    public DefaultChoice? SelectedProject
+    {
+        get => _selectedProject;
+        private set => Set(ref _selectedProject, value);
+    }
+
+    /// <summary>The project's task-id key, as cached; null for a project made before keys existed.</summary>
+    public string? ProjectKey
+    {
+        get => _projectKey;
+        private set => Set(ref _projectKey, value);
+    }
+
+    /// <summary>Whether Create a project is offered: an editor, on a list in no project.</summary>
+    public bool CanCreateProject => !HasBoard && CanManageList;
+
+    /// <summary>Move the list into a project, or out of one with null. Then the settings are re-read.</summary>
+    public async Task<bool> MoveToProjectAsync(string? projectId, CancellationToken cancellationToken = default)
+    {
+        if (projectId == ProjectId)
+        {
+            return false;
+        }
+        var response = await _core.CallAsync(Commands.SetListProject(ListId, projectId), cancellationToken);
+        if (!response.Ok)
+        {
+            ErrorMessage = response.Error?.Message;
+            Raise(nameof(SelectedProject));
+            return false;
+        }
+        await LoadAsync(ListId, cancellationToken);
+        return true;
+    }
+
+    /// <summary>Turn the list into a board in one request. Online only; then the settings are re-read.</summary>
+    public async Task<bool> CreateProjectAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await _core.CallAsync(Commands.CreateBoardForList(ListId), cancellationToken);
+        if (!response.Ok)
+        {
+            ErrorMessage = response.Error?.Message;
+            return false;
+        }
+        ErrorMessage = null;
+        await LoadAsync(ListId, cancellationToken);
+        return true;
+    }
+
+    /// <summary>
+    /// Change the project's key. The same key, or a blank one, sends nothing; a refusal puts the
+    /// key that was showing back.
+    /// </summary>
+    public async Task<bool> SetProjectKeyAsync(string key, CancellationToken cancellationToken = default)
+    {
+        var trimmed = key.Trim();
+        if (ProjectId is not { Length: > 0 } projectId || trimmed.Length == 0 || trimmed == ProjectKey)
+        {
+            Raise(nameof(ProjectKey));
+            return false;
+        }
+        var response = await _core.CallAsync(Commands.UpdateProjectKey(projectId, trimmed), cancellationToken);
+        if (!response.Ok || response.Read<ProjectSummary>() is not { } saved)
+        {
+            ErrorMessage = response.Error?.Message;
+            // The box still holds what was typed; this redraws the key the core has.
+            Raise(nameof(ProjectKey));
+            return false;
+        }
+        ErrorMessage = null;
+        ProjectKey = saved.Key;
+        return true;
+    }
+
+    /// <summary>Read what the picker offers and the key, for an editor on a list in a project.</summary>
+    private async Task LoadProjectAsync(CancellationToken cancellationToken)
+    {
+        Raise(nameof(CanCreateProject));
+        if (ProjectId is not { Length: > 0 } projectId || !CanManageList)
+        {
+            Replace(ProjectChoices, []);
+            SelectedProject = null;
+            ProjectKey = null;
+            return;
+        }
+        var projects = await _core.CallAsync(Commands.Projects(), cancellationToken);
+        var byId = (projects.Ok ? projects.ReadArray<ProjectSummary>() : [])
+            .ToDictionary(project => project.Id, StringComparer.Ordinal);
+        var moves = await _core.CallAsync(Commands.ListProjectMoves(ListId), cancellationToken);
+        var offered = moves.Ok ? moves.Read<ListProjectMoves>() : null;
+
+        string Name(string id) => byId.TryGetValue(id, out var project) ? project.Name : id;
+        var choices = new List<DefaultChoice> { new(ProjectField, projectId, null, Name(projectId), true) };
+        choices.AddRange((offered?.Destinations ?? [])
+            .Where(id => id != projectId)
+            .Select(id => new DefaultChoice(ProjectField, id, null, Name(id), false)));
+        if (offered?.CanLeave == true)
+        {
+            choices.Add(new DefaultChoice(ProjectField, null, "defaults.no_repository", null, false));
+        }
+        Replace(ProjectChoices, choices);
+        SelectedProject = choices[0];
+        ProjectKey = byId.TryGetValue(projectId, out var current) ? current.Key : null;
+    }
+
     // ── The board's rows (task 44e3c6b7) ───────────────────────────────────────────────────
     //
     // Which lists this person's board for the project draws as swimlanes. Which lists those are,
@@ -738,6 +858,10 @@ public sealed class ListSettingsViewModel : ObservableObject
         {
             return await ChooseRecentlyCompletedAsync(choice, cancellationToken);
         }
+        if (choice.Field == ProjectField)
+        {
+            return await MoveToProjectAsync(choice.Value, cancellationToken);
+        }
         var changes = new Dictionary<string, object?>();
         switch (choice.Field)
         {
@@ -1124,6 +1248,7 @@ public sealed class ListSettingsViewModel : ObservableObject
                 NeedsSignIn = true;
             }
             await LoadImageAsync(cancellationToken);
+            await LoadProjectAsync(cancellationToken);
             await LoadBoardRowsAsync(cancellationToken);
             await Goals.LoadForListAsync(listId, cancellationToken);
             await LoadConnectorsAsync(cancellationToken);
@@ -1181,13 +1306,14 @@ public sealed class ListSettingsViewModel : ObservableObject
     // only thing this side knows is which sections it has an editor for.
 
     /// <summary>
-    /// The sections this shell has an editor for. Everything else the core lays out — the project
-    /// picker, how ideas are judged — is left out until it has one (docs/PARITY.md), rather than drawn as a heading over
+    /// The sections this shell has an editor for. Everything else the core lays out — how ideas
+    /// are judged — is left out until it has one (docs/PARITY.md), rather than drawn as a heading over
     /// nothing.
     /// </summary>
     public static readonly IReadOnlySet<string> DrawnSections = new HashSet<string>(StringComparer.Ordinal)
     {
         "members",
+        "project",
         "insights",
         "nameAndDescription",
         "appearance",

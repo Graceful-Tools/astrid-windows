@@ -143,20 +143,6 @@ const NOT_BOUND: &[(&str, &str)] = &[
         "getTaskExperiment",
         "A task's experiment results, for an experiment panel in detail. This shell draws none.",
     ),
-    // ── Moving a list between projects (astrid-ios AITD-680, D68) ────────────────────────────
-    (
-        "setListProject",
-        "Moves a list into a project, or out of one. This shell's list settings edit a list's \
-         name, colour, privacy, members, statuses and integrations, and treat which PROJECT it \
-         belongs to as the board's own fact — a list arrives in a project because the board was \
-         made from it. Binding this means a Project control in list settings, which is its own \
-         task and not the project board's (f8b844dd bound the three board-rows commands).",
-    ),
-    (
-        "listProjectMoves",
-        "What that control would offer: where this list may move, and where a new one may be \
-         created. There is no such control here yet, so there is nothing to populate.",
-    ),
     (
         "clearCache",
         "For a shell whose isolation guard caught another account's rows. This shell has no such \
@@ -170,10 +156,6 @@ const NOT_BOUND: &[(&str, &str)] = &[
     (
         "chatMessages",
         "A channel's messages in the wire shape, for a shell drawing its own transcript. This one          sends `chat`, the projected transcript, and draws that.",
-    ),
-    (
-        "projects",
-        "Every board in the wire shape. The board screen here asks `board` for one resolved          board; nothing draws a list of them.",
     ),
     // ── The Apple shells' move onto this core; one-offs by construction ───────────────────────
     (
@@ -216,16 +198,6 @@ const NOT_BOUND: &[(&str, &str)] = &[
     (
         "createProject",
         "A board is opened and edited here — `board`, `addBoardCard`, the status-column commands          — but making one is a web and Apple surface so far.",
-    ),
-    (
-        "createBoardForList",
-        "Turning a list into a board in one request: the same missing surface as `createProject`.",
-    ),
-    (
-        "updateProject",
-        "Renaming a board, or changing its description or colour (core ADEV-69). Boards are \
-         opened and worked here but not edited as boards — the same missing surface as \
-         `createProject` and `deleteProject`.",
     ),
     (
         "deleteProject",
@@ -633,6 +605,8 @@ const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("ProjectConnectors", "ProjectConnectors"),
     ("ProjectGoals", "ProjectGoals"),
     ("ProjectOrchestrationPolicy", "ProjectPolicy"),
+    // One board from `projects`, for list settings' project section (task 1b37ff8d).
+    ("ProjectSummary", "Project"),
     ("PublicListOwner", "User"),
     // The Recently completed window picker, astrid-core ADEV-577 (task abacbc78).
     ("RecentlyCompletedPick", "RecentlyCompletedPick"),

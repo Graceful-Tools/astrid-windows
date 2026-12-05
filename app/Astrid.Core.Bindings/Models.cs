@@ -502,6 +502,36 @@ public sealed record SidebarProject
     [JsonPropertyName("lists")] public IReadOnlyList<ListSummary> Lists { get; init; } = [];
 }
 
+/// <summary>
+/// One board as <c>projects</c> answers it — the core's <c>model::Project</c>, cut to what list
+/// settings' project section reads (task 1b37ff8d).
+/// </summary>
+public sealed record ProjectSummary
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
+
+    /// <summary>The prefix its task ids carry (<c>AWTD</c> in <c>AWTD-1007</c>); null before ids existed.</summary>
+    [JsonPropertyName("key")] public string? Key { get; init; }
+}
+
+/// <summary>
+/// What a list's project picker may offer (core <c>listProjectMoves</c>, D68). Ids only; the
+/// names come from <see cref="ProjectSummary"/>.
+/// </summary>
+public sealed record ListProjectMoves
+{
+    /// <summary>May the list leave the project it is in? False for a list in none.</summary>
+    [JsonPropertyName("canLeave")] public bool CanLeave { get; init; }
+
+    /// <summary>The projects it may move into — never its current one — ordered by name.</summary>
+    [JsonPropertyName("destinations")] public IReadOnlyList<string> Destinations { get; init; } = [];
+
+    /// <summary>Where this person may create a new list.</summary>
+    [JsonPropertyName("creatableIn")] public IReadOnlyList<string> CreatableIn { get; init; } = [];
+}
+
 /// <summary>A list, as the sidebar needs it.</summary>
 public sealed record ListSummary
 {
