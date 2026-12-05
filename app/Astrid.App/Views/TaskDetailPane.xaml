@@ -723,30 +723,31 @@
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            Foreground="{ThemeResource AstridTextMuted}" />
                 <!--
-                    The four squares wrap too (task 84f389bc), for the reason the board-state
-                    chips above do: on the board the pane is as wide as the room beside the card,
-                    and "!!!" was running off the edge. Four squares on two lines is a worse
-                    shape than four on one and a better one than three and a half.
+                    On the board the pane is only as wide as the room beside the card, and "!!!"
+                    used to run off the edge. Task 84f389bc made the squares wrap, which put "!!!"
+                    alone on a second line. Now they narrow instead and keep one row (task
+                    e012526e): 36 square where there is room, a few pixels narrower in the
+                    callout.
                 -->
-                <local:ChipWrapPanel x:Uid="priority_2" Grid.Column="1" Spacing="{StaticResource AstridSpace8}"
+                <local:ShrinkingRowPanel x:Uid="priority_2" Grid.Column="1" Spacing="{StaticResource AstridSpace8}" MaxItemWidth="36"
                             AutomationProperties.Name="Priority">
                     <Button x:Uid="priority_none_2" x:Name="PriorityNone" Tag="0" Content="&#x25CB;"
-                            Style="{StaticResource PriorityChoice}"
+                            Style="{StaticResource PriorityChoice}" Width="Auto" HorizontalAlignment="Stretch"
                             AutomationProperties.Name="No priority"
                             Click="OnDetailPriorityPicked" />
                     <Button x:Uid="priority_low_2" x:Name="PriorityLow" Tag="1" Content="!"
-                            Style="{StaticResource PriorityChoice}"
+                            Style="{StaticResource PriorityChoice}" Width="Auto" HorizontalAlignment="Stretch"
                             AutomationProperties.Name="Low"
                             Click="OnDetailPriorityPicked" />
                     <Button x:Uid="priority_medium_2" x:Name="PriorityMedium" Tag="2" Content="!!"
-                            Style="{StaticResource PriorityChoice}"
+                            Style="{StaticResource PriorityChoice}" Width="Auto" HorizontalAlignment="Stretch"
                             AutomationProperties.Name="Medium"
                             Click="OnDetailPriorityPicked" />
                     <Button x:Uid="priority_high_2" x:Name="PriorityHigh" Tag="3" Content="!!!"
-                            Style="{StaticResource PriorityChoice}"
+                            Style="{StaticResource PriorityChoice}" Width="Auto" HorizontalAlignment="Stretch"
                             AutomationProperties.Name="High"
                             Click="OnDetailPriorityPicked" />
-                </local:ChipWrapPanel>
+                </local:ShrinkingRowPanel>
             </Grid>
 
             <!--
