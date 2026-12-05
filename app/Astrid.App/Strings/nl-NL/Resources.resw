@@ -742,12 +742,6 @@
   <data name="added.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Toegevoegd</value>
   </data>
-  <data name="agent.Header" xml:space="preserve">
-    <value>Agent</value>
-  </data>
-  <data name="agent.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Lijstagent</value>
-  </data>
   <data name="ai_agents.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Agents &amp; Connections</value>
   </data>
@@ -1491,12 +1485,6 @@
   </data>
   <data name="reply_2.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Beantwoorden</value>
-  </data>
-  <data name="repository.Header" xml:space="preserve">
-    <value>Repository</value>
-  </data>
-  <data name="repository.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Repository van de codeeragent</value>
   </data>
   <data name="revoke.Content" xml:space="preserve">
     <value>Intrekken</value>

@@ -698,7 +698,9 @@
             "Repository the coding agent works in". Which agent picks this list's tasks up, and
             which repository it commits to — the binding that turns a board into something a fixall
             loop can act on. The choices are the account's agents and its GitHub repositories,
-            fetched as the flyout opens.
+            fetched as the flyout opens. The pickers are the core's model and repository rows and
+            take their labels from the rows' catalog keys in the code-behind (task 995db69f): the
+            first chooses defaultAgentId, which web calls the model for this list.
         -->
         <StackPanel x:Name="AgentPanel" Tag="aiAgent" Spacing="{StaticResource AstridSpace8}">
             <Grid ColumnSpacing="{StaticResource AstridSpace8}"
@@ -707,16 +709,14 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <ComboBox x:Uid="agent" Grid.Column="0" Header="Agent"
+                <ComboBox x:Name="ModelBox" Grid.Column="0"
                           HorizontalAlignment="Stretch"
-                          AutomationProperties.Name="List agent"
                           ItemsSource="{x:Bind Shell.ListSettings.AgentChoices, Mode=OneWay}"
                           ItemTemplate="{StaticResource DefaultChoiceTemplate}"
                           SelectedItem="{x:Bind Shell.ListSettings.SelectedAgent, Mode=OneWay}"
                           SelectionChanged="OnDefaultChosen" />
-                <ComboBox x:Uid="repository" Grid.Column="1" Header="Repository"
+                <ComboBox x:Name="RepositoryBox" Grid.Column="1"
                           HorizontalAlignment="Stretch"
-                          AutomationProperties.Name="Coding agent repository"
                           ItemsSource="{x:Bind Shell.ListSettings.RepositoryChoices, Mode=OneWay}"
                           ItemTemplate="{StaticResource DefaultChoiceTemplate}"
                           SelectedItem="{x:Bind Shell.ListSettings.SelectedRepository, Mode=OneWay}"

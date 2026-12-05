@@ -742,12 +742,6 @@
   <data name="added.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Adicionado</value>
   </data>
-  <data name="agent.Header" xml:space="preserve">
-    <value>Agente</value>
-  </data>
-  <data name="agent.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Agente da lista</value>
-  </data>
   <data name="ai_agents.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Agents &amp; Connections</value>
   </data>
@@ -1491,12 +1485,6 @@
   </data>
   <data name="reply_2.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Responder</value>
-  </data>
-  <data name="repository.Header" xml:space="preserve">
-    <value>Repositório</value>
-  </data>
-  <data name="repository.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Repositório do agente de programação</value>
   </data>
   <data name="revoke.Content" xml:space="preserve">
     <value>Revogar</value>
