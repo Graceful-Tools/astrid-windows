@@ -35,6 +35,10 @@ public sealed class BoardCalloutLookTests
     private static string BoardCode() =>
         File.ReadAllText(Path.Combine(LocalisationTests.AppDirectory(), "Views", "BoardView.xaml.cs"));
 
+    /// <summary>The reveal the callout shares with the list's docked pane (task 0a8efae4).</summary>
+    private static string RevealCode() =>
+        File.ReadAllText(Path.Combine(LocalisationTests.AppDirectory(), "PanelReveal.cs"));
+
     private static XElement Named(XElement root, string name) =>
         root.Descendants().Single(element => (string?)element.Attribute(Xaml + "Name") == name);
 
@@ -111,11 +115,15 @@ public sealed class BoardCalloutLookTests
             .Single(element => (string?)element.Attribute(Xaml + "Key") == "AstridCalloutRevealScale");
         Assert.Equal(0.92, double.Parse(scale.Value, CultureInfo.InvariantCulture));
 
-        var code = BoardCode();
+        var code = RevealCode();
         Assert.Contains("\"AstridPanelMs\"", code, StringComparison.Ordinal);
         Assert.Contains("\"AstridCalloutRevealScale\"", code, StringComparison.Ordinal);
         // The reader's "Animation effects" off is honoured, as the completion pop does (DS17).
         Assert.Contains("Motion.Allowed", code, StringComparison.Ordinal);
+        // And the callout is what runs it, as is the list's docked pane (DS7, task 0a8efae4).
+        Assert.Contains("PanelReveal.Grow(CardCalloutRoot", BoardCode(), StringComparison.Ordinal);
+        Assert.Contains("PanelReveal.Grow(Detail", File.ReadAllText(
+            Path.Combine(LocalisationTests.AppDirectory(), "ShellPage.xaml.cs")), StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -126,9 +134,11 @@ public sealed class BoardCalloutLookTests
     public void The_reveal_grows_from_the_arrows_edge_task_a069dc7f()
     {
         var code = BoardCode();
-        var reveal = code[code.IndexOf("private void RevealCardCallout", StringComparison.Ordinal)..];
+        var call = code[code.IndexOf("private void RevealCardCallout", StringComparison.Ordinal)..];
+        Assert.Contains("placement.OpensLeft", call[..call.IndexOf(';')], StringComparison.Ordinal);
 
-        Assert.Contains("OpensLeft", reveal[..reveal.IndexOf("\n    }", StringComparison.Ordinal)], StringComparison.Ordinal);
+        var reveal = RevealCode();
+        Assert.Contains("opensLeft ? (float)width", reveal, StringComparison.Ordinal);
         Assert.Contains("CenterPoint", reveal, StringComparison.Ordinal);
     }
 }
