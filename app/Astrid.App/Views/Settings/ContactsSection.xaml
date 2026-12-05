@@ -9,7 +9,7 @@
     xmlns:settings="using:Astrid.App.Views.Settings"
     xmlns:viewmodels="using:Astrid.App.ViewModels">
 
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="{StaticResource AstridSpace12}">
         <TextBlock x:Name="ContactsDescription" TextWrapping="Wrap"
                    Foreground="{ThemeResource AstridTextSecondary}" />
         <TextBlock Foreground="{ThemeResource AstridTextMuted}"

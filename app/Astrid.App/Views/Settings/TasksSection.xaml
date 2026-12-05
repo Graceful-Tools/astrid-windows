@@ -15,7 +15,7 @@
         as they are on the web; quick add does not read
         them on either client.
     -->
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="{StaticResource AstridSpace12}">
         <ToggleSwitch x:Uid="email_to_task_toggle" x:Name="EmailToTaskToggle"
                       AutomationProperties.Name="Email-to-Task"
                       IsOn="{x:Bind Shell.Settings.Tasks.EmailToTaskEnabled, Mode=OneWay}"

@@ -9,7 +9,7 @@
     xmlns:settings="using:Astrid.App.Views.Settings"
     xmlns:viewmodels="using:Astrid.App.ViewModels">
 
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="{StaticResource AstridSpace12}">
         <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
             <Button x:Uid="export_as_json" Content="Export as JSON" Tag="json"
                     Click="OnExportAccount" />

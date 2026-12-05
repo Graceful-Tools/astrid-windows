@@ -52,7 +52,7 @@
                 Padding="10,8"
                 Background="{ThemeResource AstridSurfaceHover}"
                 Visibility="{x:Bind Agents.HasWebhookCredentials, Mode=OneWay, Converter={StaticResource Visible}}">
-            <StackPanel Spacing="6">
+            <StackPanel Spacing="{StaticResource AstridSpace8}">
                 <TextBlock x:Uid="copy_the_secret_now_it_is" Text="Copy the secret now - it is not shown again."
                            FontSize="{StaticResource AstridTypeCompactLabelSize}"
                            Foreground="{ThemeResource AstridTextMuted}" />

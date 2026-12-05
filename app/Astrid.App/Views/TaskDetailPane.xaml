@@ -353,7 +353,7 @@
                             BorderBrush="{ThemeResource AstridBorder}"
                             Background="{ThemeResource AstridSurface}"
                             VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
                             <TextBlock Text="&#xE77B;"
                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
                                        FontSize="13"
@@ -728,7 +728,7 @@
                     and "!!!" was running off the edge. Four squares on two lines is a worse
                     shape than four on one and a better one than three and a half.
                 -->
-                <local:ChipWrapPanel x:Uid="priority_2" Grid.Column="1" Spacing="6"
+                <local:ChipWrapPanel x:Uid="priority_2" Grid.Column="1" Spacing="{StaticResource AstridSpace8}"
                             AutomationProperties.Name="Priority">
                     <Button x:Uid="priority_none_2" x:Name="PriorityNone" Tag="0" Content="&#x25CB;"
                             Style="{StaticResource PriorityChoice}"
@@ -811,7 +811,7 @@
                                 <ItemsControl ItemsSource="{x:Bind Shell.Detail.SelectedLists, Mode=OneWay}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" Spacing="6" />
+                                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}" />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
@@ -1060,7 +1060,7 @@
                             Click="OnWaitingOnPickerOpened">
                         <Button.Flyout>
                             <Flyout>
-                                <StackPanel Width="300" Spacing="6">
+                                <StackPanel Width="300" Spacing="{StaticResource AstridSpace8}">
                                     <TextBox x:Uid="waiting_on_search" x:Name="BlockerSearchBox"
                                              AutomationProperties.Name="Search tasks"
                                              PlaceholderText="Search tasks..."
@@ -1144,7 +1144,7 @@
                     <ContentControl IsTabStop="False"
                                     HorizontalContentAlignment="Stretch"
                                     Foreground="{ThemeResource AstridTextPrimary}">
-                        <StackPanel x:Name="DetailDescriptionBlocks" Spacing="6" />
+                        <StackPanel x:Name="DetailDescriptionBlocks" Spacing="{StaticResource AstridSpace8}" />
                     </ContentControl>
                 </Border>
                 <TextBox x:Uid="detail_description_box" Grid.Column="1" x:Name="DetailDescriptionBox"
@@ -1342,7 +1342,7 @@
                                              TextWrapping="Wrap"
                                              AutomationProperties.Name="Edit comment"
                                              KeyDown="OnCommentEditKeyDown" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
                                         <Button x:Uid="save_2" Content="Save"
                                                 AutomationProperties.Name="Save comment"
                                                 Style="{ThemeResource AccentButtonStyle}"
@@ -1363,7 +1363,7 @@
                                         MaxWidth="260"
                                         Background="{x:Bind IsMine, Converter={StaticResource BubbleBrush}}"
                                         Visibility="{x:Bind ShowsBubble, Converter={StaticResource Visible}}">
-                                    <StackPanel Spacing="6">
+                                    <StackPanel Spacing="{StaticResource AstridSpace8}">
                                         <TextBlock Text="{x:Bind AuthorName}"
                                                    FontSize="{StaticResource AstridTypeCompactLabelSize}"
                                                    FontWeight="SemiBold"
@@ -1479,7 +1479,7 @@
                                 </StackPanel>
 
                                 <!-- The reply box, under the comment it answers. -->
-                                <Grid ColumnSpacing="6" Margin="0,4,0,0" MinWidth="240"
+                                <Grid ColumnSpacing="{StaticResource AstridSpace8}" Margin="0,4,0,0" MinWidth="240"
                                       Visibility="{x:Bind IsReplying, Converter={StaticResource Visible}}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -1526,7 +1526,7 @@
                 BorderThickness="0,1,0,0"
                 BorderBrush="{ThemeResource AstridBorder}">
             <StackPanel Spacing="{StaticResource AstridSpace8}">
-                <Grid ColumnSpacing="6">
+                <Grid ColumnSpacing="{StaticResource AstridSpace8}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />

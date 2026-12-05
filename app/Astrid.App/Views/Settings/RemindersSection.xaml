@@ -9,7 +9,7 @@
     xmlns:settings="using:Astrid.App.Views.Settings"
     xmlns:viewmodels="using:Astrid.App.ViewModels">
 
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="{StaticResource AstridSpace12}">
         <ToggleSwitch x:Uid="push_toggle" x:Name="PushToggle"
                       Header="Push reminders"
                       AutomationProperties.Name="Push reminders"
@@ -70,7 +70,7 @@
                       AutomationProperties.Name="Calendar sync"
                       IsOn="{x:Bind Shell.Settings.Reminders.CalendarSyncEnabled, Mode=OneWay}"
                       Toggled="OnCalendarSyncToggled" />
-        <StackPanel Spacing="10"
+        <StackPanel Spacing="{StaticResource AstridSpace12}"
                     Visibility="{x:Bind Shell.Settings.Reminders.CalendarSyncEnabled, Mode=OneWay, Converter={StaticResource Visible}}">
             <ComboBox x:Uid="calendar_sync_type_box" x:Name="CalendarSyncTypeBox"
                       Header="What to include"

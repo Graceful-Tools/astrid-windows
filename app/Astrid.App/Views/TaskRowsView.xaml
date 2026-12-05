@@ -90,8 +90,8 @@
                             Flyout does not close it the way a MenuFlyoutItem closes a MenuFlyout.
                         -->
                         <Flyout x:Name="QuickAddSettingsFlyout">
-                            <StackPanel Spacing="10" MinWidth="220">
-                                <StackPanel x:Uid="quick_add_priority" Orientation="Horizontal" Spacing="6"
+                            <StackPanel Spacing="{StaticResource AstridSpace12}" MinWidth="220">
+                                <StackPanel x:Uid="quick_add_priority" Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}"
                                             AutomationProperties.Name="Priority">
                                     <Button x:Uid="quick_add_priority_none" Tag="0" Content="&#x25CB;"
                                             Style="{StaticResource PriorityChoice}"
@@ -460,7 +460,7 @@
                         </Button>
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource AstridSpace4}">
-                            <Grid ColumnSpacing="6">
+                            <Grid ColumnSpacing="{StaticResource AstridSpace8}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
@@ -513,7 +513,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="bindings:ListChip">
                                             <!-- The list's own colour at a tenth strength, as on the web. -->
-                                            <Border CornerRadius="4"
+                                            <Border CornerRadius="{StaticResource AstridRadiusSmall}"
                                                     Padding="6,1"
                                                     Background="{x:Bind Color, Converter={StaticResource ChipTint}}">
                                                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace4}">

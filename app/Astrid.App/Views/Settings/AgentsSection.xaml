@@ -9,7 +9,7 @@
     xmlns:settings="using:Astrid.App.Views.Settings"
     xmlns:viewmodels="using:Astrid.App.ViewModels">
 
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="{StaticResource AstridSpace12}">
         <!--
             The model behind @astrid (task 810e1876), as the web's Agent Hub opens with it: the
             agents the server can run, minus Astrid itself, and which of them answers @astrid for
