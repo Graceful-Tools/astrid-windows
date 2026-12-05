@@ -115,15 +115,6 @@ const NOT_SAID: &[(&str, &str)] = &[
         "As `tasks.addNewTask`, and it interpolates a list name — `Add a task to {list}` — which \
          the resw's positional `{0}` would have to be matched to at the same time.",
     ),
-    (
-        "list_settings.",
-        "A FAMILY (the trailing dot): every tab, section and row name of the core's one \
-         list-settings layout, `astrid_rules::rows::list_settings` behind the `listSettings` rules \
-         door (astrid-core ADEV-528). This shell's `ListSettingsFlyout` lays out its own sections and \
-         never asks the core for that layout, so none of the 31 can reach the window. Drawing the \
-         flyout from the core's layout is filed on the Astrid Windows To-do from task b63d8679; that \
-         task gives these their words and deletes this row.",
-    ),
 ];
 
 /// Whether `key` is in [`NOT_SAID`], either by name or under a family entry ending in a dot.

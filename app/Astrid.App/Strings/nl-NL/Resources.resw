@@ -850,9 +850,6 @@
   <data name="client_secret.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Clientgeheim</value>
   </data>
-  <data name="coding_agent.Text" xml:space="preserve">
-    <value>Code Agent</value>
-  </data>
   <data name="colour.Text" xml:space="preserve">
     <value>Kleur</value>
   </data>
@@ -912,9 +909,6 @@
   </data>
   <data name="default_offset_box.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Standaardherinnering</value>
-  </data>
-  <data name="defaults_for_new_tasks.Text" xml:space="preserve">
-    <value>Standaardwaarden voor nieuwe taken</value>
   </data>
   <data name="delete.Text" xml:space="preserve">
     <value>Verwijderen</value>
@@ -1117,20 +1111,104 @@
   <data name="list_settings.Text" xml:space="preserve">
     <value>Lijstinstellingen</value>
   </data>
-  <data name="list_settings_tab_admin.Text" xml:space="preserve">
-    <value>Beheer</value>
-  </data>
-  <data name="list_settings_tab_list.Text" xml:space="preserve">
-    <value>Lijst</value>
-  </data>
-  <data name="list_settings_tab_members.Text" xml:space="preserve">
-    <value>Leden</value>
-  </data>
   <data name="list_settings_button.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Lijstinstellingen</value>
   </data>
   <data name="list_settings_button.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Lijstinstellingen</value>
+  </data>
+  <data name="list_settings_row_board" xml:space="preserve">
+    <value>Als bord tonen</value>
+  </data>
+  <data name="list_settings_row_color" xml:space="preserve">
+    <value>Kleur</value>
+  </data>
+  <data name="list_settings_row_create_project" xml:space="preserve">
+    <value>Project maken</value>
+  </data>
+  <data name="list_settings_row_delete_list" xml:space="preserve">
+    <value>Lijst verwijderen</value>
+  </data>
+  <data name="list_settings_row_description" xml:space="preserve">
+    <value>Beschrijving</value>
+  </data>
+  <data name="list_settings_row_image" xml:space="preserve">
+    <value>Afbeelding</value>
+  </data>
+  <data name="list_settings_row_model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="list_settings_row_name" xml:space="preserve">
+    <value>Naam</value>
+  </data>
+  <data name="list_settings_row_project" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="list_settings_row_project_key" xml:space="preserve">
+    <value>Projectsleutel</value>
+  </data>
+  <data name="list_settings_row_repository" xml:space="preserve">
+    <value>Repository</value>
+  </data>
+  <data name="list_settings_section_agent_policy" xml:space="preserve">
+    <value>Agentbeleid</value>
+  </data>
+  <data name="list_settings_section_ai_agent" xml:space="preserve">
+    <value>AI-agent</value>
+  </data>
+  <data name="list_settings_section_appearance" xml:space="preserve">
+    <value>Weergave</value>
+  </data>
+  <data name="list_settings_section_board_columns" xml:space="preserve">
+    <value>Bordkolommen</value>
+  </data>
+  <data name="list_settings_section_board_rows" xml:space="preserve">
+    <value>Bordrijen</value>
+  </data>
+  <data name="list_settings_section_connected_services" xml:space="preserve">
+    <value>Gekoppelde diensten</value>
+  </data>
+  <data name="list_settings_section_danger_zone" xml:space="preserve">
+    <value>Gevarenzone</value>
+  </data>
+  <data name="list_settings_section_default_task_settings" xml:space="preserve">
+    <value>Standaardinstellingen voor taken</value>
+  </data>
+  <data name="list_settings_section_external_sync" xml:space="preserve">
+    <value>Externe synchronisatie</value>
+  </data>
+  <data name="list_settings_section_goals" xml:space="preserve">
+    <value>Doelen en kaders</value>
+  </data>
+  <data name="list_settings_section_ideas" xml:space="preserve">
+    <value>Hoe ideeën worden beoordeeld</value>
+  </data>
+  <data name="list_settings_section_list_id" xml:space="preserve">
+    <value>Lijst-ID</value>
+  </data>
+  <data name="list_settings_section_name_and_description" xml:space="preserve">
+    <value>Naam en beschrijving</value>
+  </data>
+  <data name="list_settings_section_project" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="list_settings_section_recently_completed" xml:space="preserve">
+    <value>Onlangs afgerond</value>
+  </data>
+  <data name="list_settings_tab_admin" xml:space="preserve">
+    <value>Beheer</value>
+  </data>
+  <data name="list_settings_tab_filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="list_settings_tab_insights" xml:space="preserve">
+    <value>Inzichten</value>
+  </data>
+  <data name="list_settings_tab_members" xml:space="preserve">
+    <value>Leden</value>
+  </data>
+  <data name="list_settings_tab_project_agents" xml:space="preserve">
+    <value>Project &amp; agents</value>
   </data>
   <data name="lists.Text" xml:space="preserve">
     <value>Lijsten</value>
@@ -1143,9 +1221,6 @@
   </data>
   <data name="m.Content" xml:space="preserve">
     <value>M</value>
-  </data>
-  <data name="mirrored_to.Text" xml:space="preserve">
-    <value>Gespiegeld naar</value>
   </data>
   <data name="months.Content" xml:space="preserve">
     <value>Maanden</value>
@@ -1485,9 +1560,6 @@
   </data>
   <data name="smart_parsing_toggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Slimme taakcreatie</value>
-  </data>
-  <data name="statuses.Text" xml:space="preserve">
-    <value>Statussen</value>
   </data>
   <data name="subtask_box.PlaceholderText" xml:space="preserve">
     <value>Subtaak toevoegen</value>
@@ -2268,9 +2340,6 @@
   </data>
   <data name="list_transfer_yes" xml:space="preserve">
     <value>Overdragen en verlaten</value>
-  </data>
-  <data name="list_insights.Header" xml:space="preserve">
-    <value>Inzichten</value>
   </data>
   <data name="insights_loading.Text" xml:space="preserve">
     <value>Inzichten laden…</value>

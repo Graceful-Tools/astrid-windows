@@ -1950,6 +1950,83 @@ public sealed record ListDefaultPicks
     [JsonPropertyName("dueTime")] public IReadOnlyList<DefaultPick> DueTime { get; init; } = [];
 }
 
+/// <summary>
+/// What a list's settings layout depends on — the input of the core's <c>listSettings</c> rule
+/// (task 79a79fa2, astrid-core ADEV-528).
+/// </summary>
+public sealed record ListSettingsInput
+{
+    /// <summary><c>regular</c>, <c>savedFilter</c> or <c>status</c>.</summary>
+    public string ListKind { get; init; } = "regular";
+
+    public bool InProject { get; init; }
+
+    /// <summary>Whether the list's project shows a board. The core ignores it outside a project.</summary>
+    public bool HasBoard { get; init; }
+
+    /// <summary>The permissions answer for this reader: without it, no Admin and no Project &amp; Agents.</summary>
+    public bool CanEditSettings { get; init; }
+
+    /// <summary>The platform's choice. Windows filters from its toolbar, as web does.</summary>
+    public bool FiltersAsTab { get; init; }
+}
+
+/// <summary>
+/// A list's settings as tabs, sections and rows, in the order every client draws them — the core's
+/// <c>listSettings</c> rule (task 79a79fa2, astrid-core ADEV-528).
+/// </summary>
+/// <remarks>
+/// No English comes back: every title is a <c>list_settings.*</c> catalog key that
+/// <c>Strings.Get</c> says, and every row's <c>kind</c> is a control the shell knows how to draw.
+/// </remarks>
+public sealed record ListSettingsLayout
+{
+    [JsonPropertyName("tabs")] public IReadOnlyList<SettingsTab> Tabs { get; init; } = [];
+}
+
+/// <summary>One tab of a list's settings.</summary>
+public sealed record SettingsTab
+{
+    /// <summary>Stable id the shell switches on, such as <c>admin</c>. Never shown.</summary>
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    [JsonPropertyName("titleKey")] public string TitleKey { get; init; } = string.Empty;
+
+    [JsonPropertyName("sections")] public IReadOnlyList<SettingsSection> Sections { get; init; } = [];
+}
+
+/// <summary>One section of a settings tab.</summary>
+public sealed record SettingsSection
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    /// <summary>Null for a tab that is one editor, whose tab title already says it all.</summary>
+    [JsonPropertyName("titleKey")] public string? TitleKey { get; init; }
+
+    [JsonPropertyName("rows")] public IReadOnlyList<SettingsRow> Rows { get; init; } = [];
+}
+
+/// <summary>One row of a settings section.</summary>
+public sealed record SettingsRow
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    /// <summary>
+    /// <c>text</c>, <c>multilineText</c>, <c>image</c>, <c>color</c>, <c>toggle</c>, <c>picker</c>,
+    /// <c>copyValue</c>, <c>action</c>, <c>destructiveAction</c> or <c>editor</c>.
+    /// </summary>
+    [JsonPropertyName("kind")] public string Kind { get; init; } = string.Empty;
+
+    /// <summary>Null when the section's title already labels the row.</summary>
+    [JsonPropertyName("titleKey")] public string? TitleKey { get; init; }
+
+    /// <summary>What an editor must let the reader do, in the order it offers them.</summary>
+    [JsonPropertyName("operations")] public IReadOnlyList<string> Operations { get; init; } = [];
+
+    /// <summary>The fields an editor edits for each item, in order.</summary>
+    [JsonPropertyName("fields")] public IReadOnlyList<string> Fields { get; init; } = [];
+}
+
 /// <summary>One column of a project board, and the cards in it.</summary>
 public sealed record BoardColumn
 {

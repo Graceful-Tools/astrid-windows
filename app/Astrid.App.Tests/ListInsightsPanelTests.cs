@@ -197,11 +197,12 @@ public sealed class ListInsightsPanelTests
         Assert.Contains("listInsights", core.SentKinds());
         Assert.True(shell.Insights.HasInsights);
         Assert.Equal(60, shell.Insights.CreatedTotal);
-        // And the section is what asks, so the panel fills when it opens rather than never.
+        // And choosing the core's Insights tab is what asks (task 79a79fa2; an expander did until
+        // then), so the panel fills when it is shown rather than never.
         var flyout = File.ReadAllText(Path.Combine(
             LocalisationTests.AppDirectory(), "Views", "ListSettingsFlyout.xaml.cs"));
         Assert.Contains("LoadListInsightsAsync", flyout, StringComparison.Ordinal);
-        Assert.Contains("Expanding=\"OnInsightsExpanding\"", Panel().Parent!.ToString(),
-            StringComparison.Ordinal);
+        Assert.Equal("insights", (string?)Panel().Attribute("Tag"));
+        Assert.Contains("panel == InsightsPanel", flyout, StringComparison.Ordinal);
     }
 }

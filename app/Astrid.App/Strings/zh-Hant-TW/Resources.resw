@@ -850,9 +850,6 @@
   <data name="client_secret.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>用戶端密鑰</value>
   </data>
-  <data name="coding_agent.Text" xml:space="preserve">
-    <value>程式助手</value>
-  </data>
   <data name="colour.Text" xml:space="preserve">
     <value>顏色</value>
   </data>
@@ -912,9 +909,6 @@
   </data>
   <data name="default_offset_box.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>預設提醒</value>
-  </data>
-  <data name="defaults_for_new_tasks.Text" xml:space="preserve">
-    <value>新任務的預設值</value>
   </data>
   <data name="delete.Text" xml:space="preserve">
     <value>刪除</value>
@@ -1117,20 +1111,104 @@
   <data name="list_settings.Text" xml:space="preserve">
     <value>列表設定</value>
   </data>
-  <data name="list_settings_tab_admin.Text" xml:space="preserve">
-    <value>管理</value>
-  </data>
-  <data name="list_settings_tab_list.Text" xml:space="preserve">
-    <value>清單</value>
-  </data>
-  <data name="list_settings_tab_members.Text" xml:space="preserve">
-    <value>成員</value>
-  </data>
   <data name="list_settings_button.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>列表設定</value>
   </data>
   <data name="list_settings_button.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>列表設定</value>
+  </data>
+  <data name="list_settings_row_board" xml:space="preserve">
+    <value>以看板顯示</value>
+  </data>
+  <data name="list_settings_row_color" xml:space="preserve">
+    <value>顏色</value>
+  </data>
+  <data name="list_settings_row_create_project" xml:space="preserve">
+    <value>建立專案</value>
+  </data>
+  <data name="list_settings_row_delete_list" xml:space="preserve">
+    <value>刪除清單</value>
+  </data>
+  <data name="list_settings_row_description" xml:space="preserve">
+    <value>描述</value>
+  </data>
+  <data name="list_settings_row_image" xml:space="preserve">
+    <value>圖片</value>
+  </data>
+  <data name="list_settings_row_model" xml:space="preserve">
+    <value>模型</value>
+  </data>
+  <data name="list_settings_row_name" xml:space="preserve">
+    <value>名稱</value>
+  </data>
+  <data name="list_settings_row_project" xml:space="preserve">
+    <value>專案</value>
+  </data>
+  <data name="list_settings_row_project_key" xml:space="preserve">
+    <value>專案代碼</value>
+  </data>
+  <data name="list_settings_row_repository" xml:space="preserve">
+    <value>程式碼倉庫</value>
+  </data>
+  <data name="list_settings_section_agent_policy" xml:space="preserve">
+    <value>代理政策</value>
+  </data>
+  <data name="list_settings_section_ai_agent" xml:space="preserve">
+    <value>AI 代理</value>
+  </data>
+  <data name="list_settings_section_appearance" xml:space="preserve">
+    <value>外觀</value>
+  </data>
+  <data name="list_settings_section_board_columns" xml:space="preserve">
+    <value>看板欄</value>
+  </data>
+  <data name="list_settings_section_board_rows" xml:space="preserve">
+    <value>看板列</value>
+  </data>
+  <data name="list_settings_section_connected_services" xml:space="preserve">
+    <value>已連接的服務</value>
+  </data>
+  <data name="list_settings_section_danger_zone" xml:space="preserve">
+    <value>危險區域</value>
+  </data>
+  <data name="list_settings_section_default_task_settings" xml:space="preserve">
+    <value>預設任務設定</value>
+  </data>
+  <data name="list_settings_section_external_sync" xml:space="preserve">
+    <value>外部同步</value>
+  </data>
+  <data name="list_settings_section_goals" xml:space="preserve">
+    <value>目標與護欄</value>
+  </data>
+  <data name="list_settings_section_ideas" xml:space="preserve">
+    <value>如何評估想法</value>
+  </data>
+  <data name="list_settings_section_list_id" xml:space="preserve">
+    <value>清單 ID</value>
+  </data>
+  <data name="list_settings_section_name_and_description" xml:space="preserve">
+    <value>名稱和描述</value>
+  </data>
+  <data name="list_settings_section_project" xml:space="preserve">
+    <value>專案</value>
+  </data>
+  <data name="list_settings_section_recently_completed" xml:space="preserve">
+    <value>最近完成</value>
+  </data>
+  <data name="list_settings_tab_admin" xml:space="preserve">
+    <value>管理</value>
+  </data>
+  <data name="list_settings_tab_filters" xml:space="preserve">
+    <value>篩選</value>
+  </data>
+  <data name="list_settings_tab_insights" xml:space="preserve">
+    <value>洞察</value>
+  </data>
+  <data name="list_settings_tab_members" xml:space="preserve">
+    <value>成員</value>
+  </data>
+  <data name="list_settings_tab_project_agents" xml:space="preserve">
+    <value>專案與代理</value>
   </data>
   <data name="lists.Text" xml:space="preserve">
     <value>列表</value>
@@ -1143,9 +1221,6 @@
   </data>
   <data name="m.Content" xml:space="preserve">
     <value>M</value>
-  </data>
-  <data name="mirrored_to.Text" xml:space="preserve">
-    <value>鏡像至</value>
   </data>
   <data name="months.Content" xml:space="preserve">
     <value>月</value>
@@ -1485,9 +1560,6 @@
   </data>
   <data name="smart_parsing_toggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>智能任務創建</value>
-  </data>
-  <data name="statuses.Text" xml:space="preserve">
-    <value>狀態</value>
   </data>
   <data name="subtask_box.PlaceholderText" xml:space="preserve">
     <value>新增子任務</value>
@@ -2268,9 +2340,6 @@
   </data>
   <data name="list_transfer_yes" xml:space="preserve">
     <value>轉移並離開</value>
-  </data>
-  <data name="list_insights.Header" xml:space="preserve">
-    <value>洞察</value>
   </data>
   <data name="insights_loading.Text" xml:space="preserve">
     <value>正在載入洞察…</value>

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using Astrid.App.ViewModels;
 using Astrid.Core.Bindings;
@@ -31,26 +32,112 @@ public sealed partial class ListSettingsFlyout : UserControl
     public ListSettingsFlyout()
     {
         InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    // ── The core's layout (task 79a79fa2, astrid-core ADEV-528) ─────────────────────────────
+
+    private Dictionary<string, FrameworkElement>? _panels;
+
+    /// <summary>
+    /// The panel this file draws for each section id the core can lay out, read off the parked
+    /// panels' <c>Tag</c>s — the ids are <see cref="ListSettingsViewModel.DrawnSections"/>. Which of
+    /// them show, in what order and under which title, is the core's.
+    /// </summary>
+    private Dictionary<string, FrameworkElement> Panels => _panels ??= Parking.Children
+        .OfType<FrameworkElement>()
+        .Where(panel => panel.Tag is string)
+        .ToDictionary(panel => (string)panel.Tag, StringComparer.Ordinal);
+
+    private void OnLoaded(object sender, RoutedEventArgs args)
+    {
+        Shell.ListSettings.PropertyChanged += OnListSettingsChanged;
+        RebuildTabs();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs args) =>
+        Shell.ListSettings.PropertyChanged -= OnListSettingsChanged;
+
+    private void OnListSettingsChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(ListSettingsViewModel.Tabs))
+        {
+            RebuildTabs();
+        }
     }
 
     /// <summary>
-    /// Show the section whose tab was chosen: List, Members or Admin (task 83ca5cd9).
+    /// One tab per tab the core lays out, titled with its word, keeping the tab that was showing
+    /// when it is still there — a list loaded again, or a permission that changed, should not throw
+    /// somebody back to the first tab.
     /// </summary>
-    /// <remarks>
-    /// Only which panel is drawn changes; nothing is loaded or decided here. A tab chosen again is
-    /// not a deselection — <see cref="SelectorBar"/> can report none selected, and an empty
-    /// flyout would be the one wrong answer, so that keeps whatever is showing.
-    /// </remarks>
+    private void RebuildTabs()
+    {
+        var showing = (SectionBar.SelectedItem as SelectorBarItem)?.Tag as string;
+        SectionBar.Items.Clear();
+        foreach (var tab in Shell.ListSettings.Tabs)
+        {
+            SectionBar.Items.Add(new SelectorBarItem { Text = Strings.Get(tab.TitleKey), Tag = tab.Id });
+        }
+        var chosen = SectionBar.Items.FirstOrDefault(item => item.Tag as string == showing)
+            ?? SectionBar.Items.FirstOrDefault();
+        if (chosen is not null)
+        {
+            chosen.IsSelected = true;
+        }
+        ShowTab(chosen?.Tag as string);
+    }
+
+    /// <summary>
+    /// A tab was chosen. A tab chosen again is not a deselection — <see cref="SelectorBar"/> can
+    /// report none selected, and an empty flyout would be the one wrong answer, so that keeps
+    /// whatever is showing.
+    /// </summary>
     private void OnSectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
-        var chosen = sender.SelectedItem;
-        if (chosen is null)
+        if (sender.SelectedItem?.Tag is string id)
+        {
+            ShowTab(id);
+        }
+    }
+
+    /// <summary>
+    /// Draw a tab's sections in the core's order, each under the core's title. Nothing is decided
+    /// here: a section with no panel was already left out by the view model.
+    /// </summary>
+    private void ShowTab(string? id)
+    {
+        SectionHost.Children.Clear();
+        var tab = Shell.ListSettings.Tabs.FirstOrDefault(candidate => candidate.Id == id);
+        if (tab is null)
         {
             return;
         }
-        ListSection.Visibility = chosen == ListTab ? Visibility.Visible : Visibility.Collapsed;
-        MembersSection.Visibility = chosen == MembersTab ? Visibility.Visible : Visibility.Collapsed;
-        AdminSection.Visibility = chosen == AdminTab ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var section in tab.Sections)
+        {
+            if (!Panels.TryGetValue(section.Id, out var panel))
+            {
+                continue;
+            }
+            (panel.Parent as Panel)?.Children.Remove(panel);
+            if (section.TitleKey is { } key)
+            {
+                // Dressed as the parked SectionTitle, so the look stays in the XAML.
+                SectionHost.Children.Add(new TextBlock
+                {
+                    Text = Strings.Get(key),
+                    Style = SectionTitle.Style,
+                    Margin = SectionTitle.Margin,
+                });
+            }
+            SectionHost.Children.Add(panel);
+            if (panel == InsightsPanel)
+            {
+                // Asked every time the tab is shown, because the numbers move (task 48c624ad).
+                _ = Shell.LoadListInsightsAsync();
+            }
+        }
     }
 
     /// <summary>
@@ -247,16 +334,6 @@ public sealed partial class ListSettingsFlyout : UserControl
     }
 
     // ── What the list has been doing (task 48c624ad) ─────────────────────────────────────────
-
-    /// <summary>
-    /// Ask for the insights when the section is opened, not when the flyout is.
-    /// </summary>
-    /// <remarks>
-    /// It is a round trip over history this device does not hold, and the gear is usually opened
-    /// for something else. Asked every time it opens, because the numbers move.
-    /// </remarks>
-    private async void OnInsightsExpanding(object sender, ExpanderExpandingEventArgs args) =>
-        await Shell.LoadListInsightsAsync();
 
     /// <summary>A window was chosen. The view model ignores the one already showing.</summary>
     private async void OnInsightWindowChosen(object sender, RoutedEventArgs args)

@@ -101,6 +101,27 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// A list's settings as the core lays them out — its tabs, sections and rows, in order, and
+    /// which show — the <c>listSettings</c> rule (task 79a79fa2, astrid-core ADEV-528).
+    /// </summary>
+    /// <remarks>
+    /// Through the stateless door for the same reason as <see cref="ListDefaultPicks"/>: drawing a
+    /// tab bar waits on nothing. An answer that does not decode is an empty layout, never null.
+    /// </remarks>
+    public static ListSettingsLayout ListSettings(ListSettingsInput input)
+    {
+        var request = JsonSerializer.Serialize(new ListSettingsRequest
+        {
+            ListKind = input.ListKind,
+            InProject = input.InProject,
+            HasBoard = input.HasBoard,
+            CanEditSettings = input.CanEditSettings,
+            FiltersAsTab = input.FiltersAsTab,
+        });
+        return AstridResponse.Parse(Rule(request)).ValueAs<ListSettingsLayout>() ?? new ListSettingsLayout();
+    }
+
+    /// <summary>
     /// Which CLDR category <paramref name="count"/> selects in <paramref name="locale"/> — the row
     /// a plural key's word is read from (task b656efce).
     /// </summary>
@@ -359,6 +380,27 @@ public sealed class AstridClient : IAstridCore, IDisposable
 
         [System.Text.Json.Serialization.JsonPropertyName("dueTime")]
         public string? DueTime { get; init; }
+    }
+
+    private sealed record ListSettingsRequest
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public string Kind { get; init; } = "listSettings";
+
+        [System.Text.Json.Serialization.JsonPropertyName("listKind")]
+        public string ListKind { get; init; } = "regular";
+
+        [System.Text.Json.Serialization.JsonPropertyName("inProject")]
+        public bool InProject { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("hasBoard")]
+        public bool HasBoard { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("canEditSettings")]
+        public bool CanEditSettings { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("filtersAsTab")]
+        public bool FiltersAsTab { get; init; }
     }
 
     /// <summary>

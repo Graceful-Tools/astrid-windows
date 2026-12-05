@@ -853,9 +853,6 @@
   <data name="client_secret.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Client secret</value>
   </data>
-  <data name="coding_agent.Text" xml:space="preserve">
-    <value>Coding agent</value>
-  </data>
   <data name="colour.Text" xml:space="preserve">
     <value>Colour</value>
   </data>
@@ -915,9 +912,6 @@
   </data>
   <data name="default_offset_box.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Default reminder</value>
-  </data>
-  <data name="defaults_for_new_tasks.Text" xml:space="preserve">
-    <value>Defaults for new tasks</value>
   </data>
   <data name="delete.Text" xml:space="preserve">
     <value>Delete</value>
@@ -1120,20 +1114,104 @@
   <data name="list_settings.Text" xml:space="preserve">
     <value>List settings</value>
   </data>
-  <data name="list_settings_tab_admin.Text" xml:space="preserve">
-    <value>Admin</value>
-  </data>
-  <data name="list_settings_tab_list.Text" xml:space="preserve">
-    <value>List</value>
-  </data>
-  <data name="list_settings_tab_members.Text" xml:space="preserve">
-    <value>Members</value>
-  </data>
   <data name="list_settings_button.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>List settings</value>
   </data>
   <data name="list_settings_button.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>List settings</value>
+  </data>
+  <data name="list_settings_row_board" xml:space="preserve">
+    <value>Show as a board</value>
+  </data>
+  <data name="list_settings_row_color" xml:space="preserve">
+    <value>Color</value>
+  </data>
+  <data name="list_settings_row_create_project" xml:space="preserve">
+    <value>Create a project</value>
+  </data>
+  <data name="list_settings_row_delete_list" xml:space="preserve">
+    <value>Delete list</value>
+  </data>
+  <data name="list_settings_row_description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="list_settings_row_image" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="list_settings_row_model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="list_settings_row_name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="list_settings_row_project" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="list_settings_row_project_key" xml:space="preserve">
+    <value>Project key</value>
+  </data>
+  <data name="list_settings_row_repository" xml:space="preserve">
+    <value>Repository</value>
+  </data>
+  <data name="list_settings_section_agent_policy" xml:space="preserve">
+    <value>Agent policy</value>
+  </data>
+  <data name="list_settings_section_ai_agent" xml:space="preserve">
+    <value>AI agent</value>
+  </data>
+  <data name="list_settings_section_appearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="list_settings_section_board_columns" xml:space="preserve">
+    <value>Board columns</value>
+  </data>
+  <data name="list_settings_section_board_rows" xml:space="preserve">
+    <value>Board rows</value>
+  </data>
+  <data name="list_settings_section_connected_services" xml:space="preserve">
+    <value>Connected services</value>
+  </data>
+  <data name="list_settings_section_danger_zone" xml:space="preserve">
+    <value>Danger zone</value>
+  </data>
+  <data name="list_settings_section_default_task_settings" xml:space="preserve">
+    <value>Default task settings</value>
+  </data>
+  <data name="list_settings_section_external_sync" xml:space="preserve">
+    <value>External sync</value>
+  </data>
+  <data name="list_settings_section_goals" xml:space="preserve">
+    <value>Goals &amp; guardrails</value>
+  </data>
+  <data name="list_settings_section_ideas" xml:space="preserve">
+    <value>How ideas are judged</value>
+  </data>
+  <data name="list_settings_section_list_id" xml:space="preserve">
+    <value>List ID</value>
+  </data>
+  <data name="list_settings_section_name_and_description" xml:space="preserve">
+    <value>Name and description</value>
+  </data>
+  <data name="list_settings_section_project" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="list_settings_section_recently_completed" xml:space="preserve">
+    <value>Recently completed</value>
+  </data>
+  <data name="list_settings_tab_admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="list_settings_tab_filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="list_settings_tab_insights" xml:space="preserve">
+    <value>Insights</value>
+  </data>
+  <data name="list_settings_tab_members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="list_settings_tab_project_agents" xml:space="preserve">
+    <value>Project &amp; Agents</value>
   </data>
   <data name="lists.Text" xml:space="preserve">
     <value>Lists</value>
@@ -1146,9 +1224,6 @@
   </data>
   <data name="m.Content" xml:space="preserve">
     <value>M</value>
-  </data>
-  <data name="mirrored_to.Text" xml:space="preserve">
-    <value>Mirrored to</value>
   </data>
   <data name="months.Content" xml:space="preserve">
     <value>months</value>
@@ -1488,9 +1563,6 @@
   </data>
   <data name="smart_parsing_toggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Smart task creation</value>
-  </data>
-  <data name="statuses.Text" xml:space="preserve">
-    <value>Statuses</value>
   </data>
   <data name="subtask_box.PlaceholderText" xml:space="preserve">
     <value>Add a subtask</value>
@@ -2271,9 +2343,6 @@
   </data>
   <data name="list_transfer_yes" xml:space="preserve">
     <value>Transfer and leave</value>
-  </data>
-  <data name="list_insights.Header" xml:space="preserve">
-    <value>Insights</value>
   </data>
   <data name="insights_loading.Text" xml:space="preserve">
     <value>Loading insights…</value>
