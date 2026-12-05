@@ -433,6 +433,28 @@ absent registration — a loop started by hand with `-Force` — says nothing at
 The GitHub paths use GitHub-hosted `windows-latest`, the same as `ci.yml`. The iOS loops use
 self-hosted runners because Xcode has to be there.
 
+### Spill: other boards' work when the Windows board is idle
+
+Since astrid-web ADEV-452 the queue can offer an idle machine Ready work that has waited on a later
+board and fits what the machine can do. The loop asks for it with `--spill-board web --capabilities
+windows,node,cargo` (task fe3e13a9). The server decides what spills; core work never spills onto or
+off the Windows board.
+
+The loop asks only when all three hold, and logs a `SPILL:` line each tick saying which one does not:
+
+- astrid-web's `.env.local` holds **no production key** (`*_PROD`, `DATABASE_URL_DIRECT*`,
+  `VERCEL_*`, `NEON_API_KEY`, `*PRIVATE_KEY`; names only, values are never read into the log). A
+  spilled Web task is worked unattended in that checkout, and an unattended run beside production
+  credentials is what astrid-web ADEV-382 exists to prevent. Removing them is task 43a4856c, the
+  person's half of making this device an unattended worker.
+- that checkout knows `--spill-board` (astrid-web d24d236b). Its CLI refuses an unknown option,
+  which the preflight would read as "could not tell" on every tick.
+- `ASTRID_FIXALL_SPILL` is not `0`.
+
+The loop hands the boards to `/fixall` as `ASTRID_FIXALL_SPILL_BOARDS`. `/fixall` then works a
+spilled Web task in a worktree of astrid-web, by astrid-web's own workflow, never in the shared
+checkout the loop is running.
+
 ### No self-hosted runner, by decision
 
 **Decided (Jon, 2026-12-05, task `fa8fcd84`): this device does not run a self-hosted Actions

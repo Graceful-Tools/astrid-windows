@@ -152,6 +152,9 @@ if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Forc
 . (Join-Path $PSScriptRoot 'lib\fixall-heartbeat.ps1')
 # The machine-wide lock for unattended runs (astrid-web ADEV-450). Task 8f8c8c58.
 . (Join-Path $PSScriptRoot 'lib\fixall-machine.ps1')
+# Other boards' work when this one is idle (astrid-web ADEV-452), only once the machine is dev-only.
+# Task fe3e13a9.
+. (Join-Path $PSScriptRoot 'lib\fixall-spill.ps1')
 
 # WHERE THE STATE A LATER TICK READS LIVES. Under %LOCALAPPDATA%, beside the log, and NOT in %TEMP%:
 # the wake journal, the task record and the claims record are each read by a LATER tick - that is
@@ -624,6 +627,14 @@ try {
     # api/webhook/off mode is an ERROR here, not an idle queue, or this loop would race a hosted
     # dispatcher. --no-write-seen, because phase one of waking must write nothing - a tick that is
     # killed must not have muted what woke it.
+    # Spill (task fe3e13a9): when the Windows board is idle, the queue may offer Web board work that
+    # has waited, but only to a machine with no production key beside the checkout it would be
+    # worked in. Decided once per tick, logged either way, and handed to /fixall so the session
+    # reads the queue the way the preflight did.
+    $spill = Get-FixallSpill -WebRepo $WebRepo -Setting $env:ASTRID_FIXALL_SPILL
+    Say "  SPILL: $($spill.Note)"
+    $env:ASTRID_FIXALL_SPILL_BOARDS = $spill.Boards
+
     $wake = $null
     if (-not $IgnoreQueue) {
         $wake = Get-WakeVerdict -ArtifactPath $WakeArtifact -Preflight {
@@ -633,11 +644,11 @@ try {
             # to its window reads as idle here - which is right: there is nothing this tick may
             # take. Passing the bounds in force is what lets astrid-web tell "flagged" from
             # "flagged for longer than we already allow".
-            $out = Invoke-WebTool @('scripts/agent-queue-status.ts', '--agent', 'claude',
+            $out = Invoke-WebTool (@('scripts/agent-queue-status.ts', '--agent', 'claude',
                 '--board', 'windows', '--include-unassigned', '--require-polling',
                 '--no-write-seen', '--output', $ArtifactPath,
                 '--long-run-window', $LongRunWindow,
-                '--default-minutes', [string]$MaxMinutes, '--max-tasks', [string]$MaxTasks)
+                '--default-minutes', [string]$MaxMinutes, '--max-tasks', [string]$MaxTasks) + $spill.Args)
             return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $out }
         }
         Say "  QUEUE: $($wake.Reason)"

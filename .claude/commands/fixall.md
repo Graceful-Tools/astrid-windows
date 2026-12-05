@@ -120,6 +120,31 @@ If the MCP tools are not loaded, they are deferred — load them with
 If only `mcp__astrid__authenticate` exists, the server needs OAuth: call it, give Jon the URL,
 and stop until he has authorised — do not fall back to the database.
 
+## Work from other boards when this one is idle (spill)
+
+**When `ASTRID_FIXALL_SPILL_BOARDS` is set** (the scheduled loop sets it, to `web`, once this machine
+is dev-only; task fe3e13a9), read the queue the way the loop's preflight did, so you see what woke
+you:
+
+```
+cd ../astrid-web && npx tsx scripts/agent-queue-status.ts --agent claude --board windows \
+  --include-unassigned --spill-board web --capabilities windows,node,cargo --json
+```
+
+Home work always comes first; the server offers a Web task only when the Windows board is idle and
+the task has waited. An item whose `board.home` is **false** is astrid-web's work, so:
+
+- **Work it in astrid-web, by astrid-web's own workflow** (`docs/FIXALL_WEB.md`): claim it with
+  `npx tsx scripts/claim-fixall-task.ts <id> ready --agent claude`, then branch, RED test, its gate,
+  push, and open a PR. Never merge it yourself, and never put it in this repo.
+- **Use a worktree, never the `../astrid-web` checkout itself:**
+  `git worktree add ../astrid-web-wt-<id> -b agent/claude/<id> origin/main`. The loop runs that
+  checkout's scripts while you work, so moving its HEAD breaks the tick you are part of.
+- The report, completion and `ASTRID_FIXALL_TASK_FILE` rules are the same as for a Windows task.
+
+When the variable is empty, spill is off for a stated reason (the tick's log has a `SPILL:` line),
+and only the Windows board is yours.
+
 ## What is different here
 
 - **A push to `main` builds nothing that reaches anyone.** Releases (Microsoft Store, the public
