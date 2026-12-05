@@ -37,6 +37,8 @@ public sealed partial class ListSettingsFlyout : UserControl
         // the core's, and so are their labels.
         ListDescriptionBox.Header = Strings.Get("list_settings.row.description");
         AutomationProperties.SetName(ListDescriptionBox, Strings.Get("list_settings.row.description"));
+        ConnectSourceButton.Content = Strings.Get("agents.connect");
+        AutomationProperties.SetName(ConnectSourceButton, Strings.Get("agents.connect"));
         CopyListIdButton.Content = Strings.Get("actions.copy");
         AutomationProperties.SetName(CopyListIdButton, Strings.Get("actions.copy"));
         AutomationProperties.SetName(RecentlyCompletedBox, Strings.Get("recently_completed.label"));
@@ -397,6 +399,52 @@ public sealed partial class ListSettingsFlyout : UserControl
                 }
             };
             AddBoardRowMenu.Items.Add(item);
+        }
+    }
+
+    // ── Connected services (task 39457485) ──────────────────────────────────────────────────
+
+    /// <summary>The connector row's Test, from the core's catalog.</summary>
+    public static string TestLabel => Strings.Get("settings.agents.test_key");
+
+    /// <summary>The connector row's Remove, from the core's catalog.</summary>
+    public static string RemoveLabel => Strings.Get("actions.remove");
+
+    /// <summary>
+    /// The line under a connector's name: the server's reason when its last call failed,
+    /// Connected when it worked, nothing before it has been called.
+    /// </summary>
+    public static string ConnectorStatus(string state, string? lastError) => state switch
+    {
+        "error" => lastError ?? string.Empty,
+        "ok" => Strings.Get("agents.status.connected"),
+        _ => string.Empty,
+    };
+
+    private void OnConnectSourceMenuOpening(object sender, object args)
+    {
+        ConnectSourceMenu.Items.Clear();
+        foreach (var choice in Shell.ListSettings.ConnectChoices)
+        {
+            var item = new MenuFlyoutItem { Text = choice.Name };
+            item.Click += async (_, _) => await Shell.ListSettings.ConnectSourceAsync(choice);
+            ConnectSourceMenu.Items.Add(item);
+        }
+    }
+
+    private async void OnTestConnector(object sender, RoutedEventArgs args)
+    {
+        if ((sender as FrameworkElement)?.Tag is string connectorId)
+        {
+            await Shell.ListSettings.TestConnectorAsync(connectorId);
+        }
+    }
+
+    private async void OnRemoveConnector(object sender, RoutedEventArgs args)
+    {
+        if ((sender as FrameworkElement)?.Tag is string connectorId)
+        {
+            await Shell.ListSettings.RemoveConnectorAsync(connectorId);
         }
     }
 

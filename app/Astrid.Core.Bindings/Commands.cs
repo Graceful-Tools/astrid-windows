@@ -684,6 +684,54 @@ public static class Commands
         IReadOnlyList<GuardrailDraft> guardrails) =>
         new SetListGoalsRequest("setListGoals", listId, goals, guardrails);
 
+    /// <summary>
+    /// A project's connectors to outside services, cached (core ADEV-590, task 39457485). Answers
+    /// <see cref="ProjectConnectors"/>; offline, the cache answers. A refusal (an agent, not an
+    /// owner or admin, the capability off) is a failure: draw no section.
+    /// </summary>
+    public static object GetProjectConnectors(string projectId) =>
+        new ProjectConnectorsRequest("getProjectConnectors", projectId);
+
+    /// <summary>
+    /// Connect a service to a project. <paramref name="sourceKind"/> is <c>metric</c>,
+    /// <c>experiment</c> or <c>estimator</c>; the endpoint and credential only when the rules
+    /// door's <c>projectSourceConnectFields</c> asks for them.
+    /// </summary>
+    /// <remarks>
+    /// Online only and never journalled: a credential is not kept in the Outbox. Answers the new
+    /// <see cref="Connector"/>.
+    /// </remarks>
+    public static object ConnectProjectSource(string projectId, string sourceKind, string serviceKey,
+        string? endpointUrl = null, string? credential = null) =>
+        new ConnectProjectSourceRequest("connectProjectSource", projectId, sourceKind, serviceKey,
+            endpointUrl, credential);
+
+    /// <summary>
+    /// Call a connector's service once and record how it went. Online only. A service that did not
+    /// answer is <c>ok: false</c> in the <see cref="ConnectorTest"/>, not a failed command.
+    /// </summary>
+    public static object TestProjectConnector(string projectId, string connectorId, string? metricKey = null) =>
+        new ConnectorRequest("testProjectConnector", projectId, connectorId, metricKey);
+
+    /// <summary>Remove a connector. Online only. Answers the remaining <see cref="ProjectConnectors"/>.</summary>
+    public static object RemoveProjectConnector(string projectId, string connectorId) =>
+        new ConnectorRequest("removeProjectConnector", projectId, connectorId, null);
+
+    /// <summary>
+    /// A list's orchestration policy, both stored layers and the effective one (core ADEV-590).
+    /// Cached; offline the cache answers, and with none cached it fails.
+    /// </summary>
+    public static object GetListOrchestrationPolicy(string listId) =>
+        new ListOrchestrationPolicyRequest("getListOrchestrationPolicy", listId);
+
+    /// <summary>
+    /// Save a project's <c>tradeoff</c> policy — "How ideas are judged". Null switches it off. Only
+    /// that key is written; the project's other policy keys are kept as stored. Online only.
+    /// Answers <see cref="ProjectOrchestrationPolicy"/>.
+    /// </summary>
+    public static object SetProjectTradeoff(string projectId, JsonElement? tradeoff) =>
+        new SetProjectTradeoffRequest("setProjectTradeoff", projectId, tradeoff);
+
     public static object SaveProjectBoardRows(string projectId,
         IReadOnlyList<string>? listIds = null, string? addListId = null,
         string? removeListId = null) =>
@@ -1650,6 +1698,33 @@ public static class Commands
         [property: JsonPropertyName("listId")] string ListId,
         [property: JsonPropertyName("goals")] IReadOnlyList<GoalDraft> Goals,
         [property: JsonPropertyName("guardrails")] IReadOnlyList<GuardrailDraft> Guardrails);
+
+    private sealed record ProjectConnectorsRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId);
+
+    private sealed record ConnectProjectSourceRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("sourceKind")] string SourceKind,
+        [property: JsonPropertyName("serviceKey")] string ServiceKey,
+        [property: JsonPropertyName("endpointUrl")] string? EndpointUrl,
+        [property: JsonPropertyName("credential")] string? Credential);
+
+    private sealed record ConnectorRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("connectorId")] string ConnectorId,
+        [property: JsonPropertyName("metricKey")] string? MetricKey);
+
+    private sealed record ListOrchestrationPolicyRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("listId")] string ListId);
+
+    private sealed record SetProjectTradeoffRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("tradeoff")] JsonElement? Tradeoff);
 }
 
 /// <summary>One goal as it is sent: no <c>Id</c> on a new row (core <c>GoalDraft</c>).</summary>

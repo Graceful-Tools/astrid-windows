@@ -325,6 +325,53 @@
                 <views:GoalsButton Inline="True" Goals="{x:Bind Shell.ListSettings.Goals}" />
             </StackPanel>
             <!--
+                Connected services (task 39457485): the core's connectedServices section, only
+                inside a project. The project's connectors, each with Test and Remove, and Connect
+                offering what the rules door's projectSourceOffering answers. Online-only writes
+                in the core, so a refusal shows as the flyout's error and nothing changes. A custom
+                endpoint is not offered yet: the catalog has no words for its URL and credential.
+                Every word is the core catalog's, through Strings.Get.
+            -->
+            <StackPanel x:Name="ConnectedServicesPanel" Tag="connectedServices" Spacing="{StaticResource AstridSpace4}">
+                <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.Connectors, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="bindings:Connector">
+                            <Grid ColumnSpacing="{StaticResource AstridSpace8}" Padding="0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{x:Bind views:ListSettingsFlyout.ConnectorStatus(State, LastError)}"
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Content="{x:Bind views:ListSettingsFlyout.TestLabel}"
+                                        AutomationProperties.Name="{x:Bind views:ListSettingsFlyout.TestLabel}"
+                                        Tag="{x:Bind Id}"
+                                        Click="OnTestConnector" />
+                                <Button Grid.Column="2"
+                                        Content="{x:Bind views:ListSettingsFlyout.RemoveLabel}"
+                                        AutomationProperties.Name="{x:Bind views:ListSettingsFlyout.RemoveLabel}"
+                                        Tag="{x:Bind Id}"
+                                        Click="OnRemoveConnector" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <DropDownButton x:Name="ConnectSourceButton"
+                                Visibility="{x:Bind Shell.ListSettings.CanConnect, Mode=OneWay, Converter={StaticResource Visible}}">
+                    <DropDownButton.Flyout>
+                        <MenuFlyout x:Name="ConnectSourceMenu" Placement="Bottom"
+                                    Opening="OnConnectSourceMenuOpening" />
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+            </StackPanel>
+            <!--
                 What a task added to this list starts as
                 (task c4102c67): the web's Default Priority, Assignee,
                 Repeating, When and When Time. The core applies them
