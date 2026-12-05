@@ -219,6 +219,37 @@ public class ListSettingsLayoutTests
         Assert.Equal(ListSettingsViewModel.DrawnSections.Order(StringComparer.Ordinal), tags);
     }
 
+    /// <summary>
+    /// The aiAgent section's pickers are the core's model and repository rows, labelled with the
+    /// row's catalog key (task 995db69f). The picker web calls "model for this list" chooses
+    /// <c>defaultAgentId</c>, and it was already here, but labelled "Agent" by a hand-written
+    /// header the core's layout never names.
+    /// </summary>
+    [Fact]
+    public void The_ai_agent_pickers_are_labelled_from_the_core_s_rows_task_995db69f()
+    {
+        var aiAgent = ListSettingsViewModel.Drawable(AstridClient.ListSettings(Editor()))
+            .SelectMany(tab => tab.Sections)
+            .Single(section => section.Id == "aiAgent");
+        Assert.Equal(["model", "repository"], aiAgent.Rows.Select(row => row.Id));
+        Assert.All(aiAgent.Rows, row => Assert.Equal("picker", row.Kind));
+
+        System.Xml.Linq.XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var views = Path.Combine(LocalisationTests.AppDirectory(), "Views");
+        var panel = System.Xml.Linq.XDocument.Load(Path.Combine(views, "ListSettingsFlyout.xaml")).Root!
+            .Descendants().Single(e => (string?)e.Attribute(x + "Name") == "AgentPanel");
+        var pickers = panel.Descendants().Where(e => e.Name.LocalName == "ComboBox").ToList();
+        Assert.Equal(["ModelBox", "RepositoryBox"], pickers.Select(e => (string?)e.Attribute(x + "Name")));
+        Assert.All(pickers, picker =>
+        {
+            Assert.Null(picker.Attribute("Header"));
+            Assert.Null(picker.Attribute(x + "Uid"));
+        });
+
+        var codeBehind = File.ReadAllText(Path.Combine(views, "ListSettingsFlyout.xaml.cs"));
+        Assert.All(aiAgent.Rows, row => Assert.Contains($"Strings.Get(\"{row.TitleKey}\")", codeBehind));
+    }
+
     // That every title has a word is crates/astrid-ffi/tests/copy_catalog_contract.rs's question:
     // it reads the resw and Strings.cs against the core's whole catalog, which this project cannot.
 }

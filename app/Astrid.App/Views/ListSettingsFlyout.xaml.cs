@@ -44,6 +44,11 @@ public sealed partial class ListSettingsFlyout : UserControl
         AutomationProperties.SetName(RecentlyCompletedBox, Strings.Get("recently_completed.label"));
         AutomationProperties.SetName(RecentlyCompletedDatePicker, Strings.Get("recently_completed.preset.since_specific_date"));
         RecentlyCompletedDescription.Text = Strings.Get("recently_completed.description");
+        // The aiAgent section's two rows (task 995db69f).
+        ModelBox.Header = Strings.Get("list_settings.row.model");
+        AutomationProperties.SetName(ModelBox, Strings.Get("list_settings.row.model"));
+        RepositoryBox.Header = Strings.Get("list_settings.row.repository");
+        AutomationProperties.SetName(RepositoryBox, Strings.Get("list_settings.row.repository"));
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }

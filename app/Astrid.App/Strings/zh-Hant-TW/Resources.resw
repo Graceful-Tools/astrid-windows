@@ -742,12 +742,6 @@
   <data name="added.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>已新增</value>
   </data>
-  <data name="agent.Header" xml:space="preserve">
-    <value>代理</value>
-  </data>
-  <data name="agent.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>清單代理</value>
-  </data>
   <data name="ai_agents.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Agents &amp; Connections</value>
   </data>
@@ -1491,12 +1485,6 @@
   </data>
   <data name="reply_2.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>回覆</value>
-  </data>
-  <data name="repository.Header" xml:space="preserve">
-    <value>程式碼倉庫</value>
-  </data>
-  <data name="repository.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>程式碼代理儲存庫</value>
   </data>
   <data name="revoke.Content" xml:space="preserve">
     <value>撤銷</value>
