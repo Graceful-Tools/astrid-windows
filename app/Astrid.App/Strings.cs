@@ -380,6 +380,7 @@ internal static class Strings
         ["list_settings.section.goals"] = "Goals & guardrails",
         ["list_settings.section.ideas"] = "How ideas are judged",
         ["list_settings.section.list_id"] = "List ID",
+        ["actions.copy"] = "Copy",
         ["list_settings.section.name_and_description"] = "Name and description",
         ["list_settings.section.project"] = "Project",
         ["list_settings.section.recently_completed"] = "Recently completed",

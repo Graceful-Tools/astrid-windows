@@ -64,6 +64,15 @@ public sealed class ListSettingsViewModel : ObservableObject
         private set => Set(ref _name, value);
     }
 
+    private string _description = string.Empty;
+
+    /// <summary>What the list is for; empty for none (task 2f92f769).</summary>
+    public string Description
+    {
+        get => _description;
+        private set => Set(ref _description, value);
+    }
+
     public bool CanManageMembers
     {
         get => _canManageMembers;
@@ -777,6 +786,7 @@ public sealed class ListSettingsViewModel : ObservableObject
                 return;
             }
             Name = settings.Name;
+            Description = settings.Description ?? string.Empty;
             Replace(ColorChoices, settings.ColorChoices
                 .Select(hex => new ColorSwatch(hex, string.Equals(hex, settings.Color, StringComparison.OrdinalIgnoreCase)))
                 .ToList());
@@ -813,10 +823,10 @@ public sealed class ListSettingsViewModel : ObservableObject
     // only thing this side knows is which sections it has an editor for.
 
     /// <summary>
-    /// The sections this shell has an editor for. Everything else the core lays out — the
-    /// description, recently completed, the list id, the project picker, board rows, goals and
-    /// guardrails, connected services, how ideas are judged, agent policy — is left out until it
-    /// has one (docs/PARITY.md), rather than drawn as a heading over nothing.
+    /// The sections this shell has an editor for. Everything else the core lays out — recently
+    /// completed, the project picker, board rows, goals and guardrails, connected services, how
+    /// ideas are judged, agent policy — is left out until it has one (docs/PARITY.md), rather than
+    /// drawn as a heading over nothing.
     /// </summary>
     public static readonly IReadOnlySet<string> DrawnSections = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -826,6 +836,7 @@ public sealed class ListSettingsViewModel : ObservableObject
         "appearance",
         "defaultTaskSettings",
         "externalSync",
+        "listId",
         "dangerZone",
         "boardColumns",
         "aiAgent",
@@ -925,6 +936,29 @@ public sealed class ListSettingsViewModel : ObservableObject
             return false;
         }
         Name = name.Trim();
+        return true;
+    }
+
+    /// <summary>
+    /// Change what the list is for (task 2f92f769). Unlike a name, it may be emptied; the same
+    /// text is no change, since the box commits every time focus leaves it.
+    /// </summary>
+    public async Task<bool> SetDescriptionAsync(string description,
+        CancellationToken cancellationToken = default)
+    {
+        var text = description.Trim();
+        if (text == Description)
+        {
+            return false;
+        }
+        var response = await _core.CallAsync(
+            Commands.UpdateList(ListId, new Dictionary<string, object?> { ["description"] = text }),
+            cancellationToken);
+        if (!Handle(response))
+        {
+            return false;
+        }
+        Description = text;
         return true;
     }
 
