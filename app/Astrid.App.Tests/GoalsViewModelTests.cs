@@ -121,4 +121,100 @@ public sealed class GoalsViewModelTests
         Assert.Equal(2, goals.Goals.Count);
         Assert.NotNull(goals.ErrorMessage);
     }
+
+    // ── Written from the list (task a2174b80, core ADEV-588) ────────────────────────────────
+
+    private static object ListAnswer(string? projectId, bool canEdit = true) => new
+    {
+        listId = "l1",
+        projectId,
+        projectName = projectId is null ? null : "Fund",
+        goals = projectId is null
+            ? Array.Empty<object>()
+            : new object[] { new { id = "g1", statement = "Grow", target = "8%", targetDate = "2027-03-01" } },
+        guardrails = projectId is null
+            ? Array.Empty<object>()
+            : new object[]
+            {
+                new
+                {
+                    id = "r1", statement = "Spend under budget", kind = "enforced",
+                    check = new { type = "metric", op = "<=", threshold = 100 },
+                },
+            },
+        canEdit,
+    };
+
+    /// <summary>
+    /// Goals opened from a list are saved through the list, so the server edits whichever project
+    /// that list is in — the list settings editor's write.
+    /// </summary>
+    [Fact]
+    public async Task Goals_opened_from_a_list_are_saved_through_the_list_task_a2174b80()
+    {
+        var core = new FakeCore().AnswerOk("getListGoals", ListAnswer("p1"));
+        var goals = new GoalsViewModel(core);
+        await goals.LoadForListAsync("l1");
+
+        core.AnswerOk("setListGoals", ListAnswer("p1"));
+        Assert.True(await goals.SaveAsync([new GoalDraft("g1", "Grow", null, "8%", null)], []));
+
+        var sent = core.Sent.Last(json => json.Contains("\"kind\":\"setListGoals\""));
+        Assert.Contains("\"listId\":\"l1\"", sent);
+        Assert.DoesNotContain(core.Sent, json => json.Contains("\"kind\":\"setProjectGoals\""));
+        Assert.Equal("l1", goals.ListId);
+    }
+
+    /// <summary>
+    /// A list in no project can still be given its first goal: the server makes the goals-only
+    /// project on that save (web ADEV-476). So the editor is offered on the server's canEdit alone.
+    /// </summary>
+    [Fact]
+    public async Task A_list_in_no_project_can_be_given_its_first_goal_task_a2174b80()
+    {
+        var core = new FakeCore().AnswerOk("getListGoals", ListAnswer(projectId: null));
+        var goals = new GoalsViewModel(core);
+        await goals.LoadForListAsync("l1");
+
+        Assert.Null(goals.ProjectId);
+        Assert.True(goals.CanEdit);
+
+        core.AnswerOk("setListGoals", new
+        {
+            listId = "l1", projectId = "p9", projectName = "Goals", canEdit = true,
+            goals = new object[] { new { id = "g1", statement = "Ship it" } },
+            guardrails = Array.Empty<object>(),
+        });
+        Assert.True(await goals.SaveAsync([new GoalDraft(null, "Ship it", null, null, null)], []));
+        Assert.Equal("p9", goals.ProjectId);
+    }
+
+    /// <summary>
+    /// The server replaces goals whole: a goal's target date and an enforced guardrail's check
+    /// that the editor does not show must go back as they came, or a save erases what web set.
+    /// A guardrail turned back to stated drops its check, as on web.
+    /// </summary>
+    [Fact]
+    public async Task A_save_keeps_the_target_date_and_the_check_it_did_not_edit_task_a2174b80()
+    {
+        var core = new FakeCore().AnswerOk("getListGoals", ListAnswer("p1"));
+        var goals = new GoalsViewModel(core);
+        await goals.LoadForListAsync("l1");
+        var goal = Assert.Single(goals.Goals);
+        var rail = Assert.Single(goals.Guardrails);
+
+        core.AnswerOk("setListGoals", ListAnswer("p1"));
+        await goals.SaveAsync(
+            [GoalsViewModel.Draft(goal, "Grow faster", null, "9%", null)],
+            [GoalsViewModel.Draft(rail, "Spend under budget", "enforced")]);
+
+        var sent = core.Sent.Last(json => json.Contains("\"kind\":\"setListGoals\""));
+        Assert.Contains("\"id\":\"g1\"", sent);
+        Assert.Contains("\"statement\":\"Grow faster\"", sent);
+        Assert.Contains("\"targetDate\":\"2027-03-01\"", sent);
+        Assert.Contains("\"check\":{\"type\":\"metric\",\"op\":\"\\u003C=\",\"threshold\":100}", sent);
+
+        Assert.Null(GoalsViewModel.Draft(rail, "Spend under budget", "stated").Check);
+        Assert.Null(GoalsViewModel.Draft((Goal?)null, "New", null, null, null).TargetDate);
+    }
 }

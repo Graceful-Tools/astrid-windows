@@ -315,6 +315,16 @@
                 </DropDownButton>
             </StackPanel>
             <!--
+                Goals and guardrails (task a2174b80): the core's goals section, with or without a
+                project. The board's own control drawn in place — the goals, the guardrails, and
+                Edit for an owner, which opens the board's editor. Read with getListGoals and saved
+                with setListGoals, so on a list in no project the first goal makes the project
+                (web ADEV-476). Every word is the board's.
+            -->
+            <StackPanel x:Name="GoalsPanel" Tag="goals">
+                <views:GoalsButton Inline="True" Goals="{x:Bind Shell.ListSettings.Goals}" />
+            </StackPanel>
+            <!--
                 What a task added to this list starts as
                 (task c4102c67): the web's Default Priority, Assignee,
                 Repeating, When and When Time. The core applies them

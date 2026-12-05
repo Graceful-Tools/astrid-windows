@@ -93,8 +93,28 @@ public class ListSettingsLayoutTests
              "recentlyCompleted", "listId", "dangerZone"],
             drawn.Single(tab => tab.Id == "admin").Sections.Select(section => section.Id));
         Assert.Equal(
-            ["boardColumns", "boardRows", "aiAgent"],
+            ["boardColumns", "boardRows", "goals", "aiAgent"],
             drawn.Single(tab => tab.Id == "projectAgents").Sections.Select(section => section.Id));
+    }
+
+    /// <summary>
+    /// Goals and guardrails are drawn whether or not the list is in a project (task a2174b80): on a
+    /// list in none, the first goal saved makes the project (web ADEV-476). The core lays out a
+    /// goals editor and a guardrails editor, each with add and remove.
+    /// </summary>
+    [Fact]
+    public void Goals_are_drawn_with_or_without_a_project_task_a2174b80()
+    {
+        Assert.Contains("goals", ListSettingsViewModel.DrawnSections);
+        foreach (var input in new[] { Editor(), Editor() with { InProject = false, HasBoard = false } })
+        {
+            var goals = ListSettingsViewModel.Drawable(AstridClient.ListSettings(input))
+                .SelectMany(tab => tab.Sections)
+                .Single(section => section.Id == "goals");
+            Assert.Equal("list_settings.section.goals", goals.TitleKey);
+            Assert.Equal(["goals", "guardrails"], goals.Rows.Select(row => row.Id));
+            Assert.All(goals.Rows, row => Assert.Equal(["add", "remove"], row.Operations));
+        }
     }
 
     /// <summary>

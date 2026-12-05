@@ -22,9 +22,11 @@ namespace Astrid.App.Views;
 /// </remarks>
 internal static class GoalsEditorDialog
 {
-    private sealed record GoalFields(string? Id, TextBox Statement, TextBox Measure, TextBox Target, TextBox Current);
+    // Each row keeps the value it opened with, so a save carries what this editor does not show
+    // (a goal's target date, an enforced guardrail's check) — task a2174b80.
+    private sealed record GoalFields(Goal? From, TextBox Statement, TextBox Measure, TextBox Target, TextBox Current);
 
-    private sealed record GuardrailFields(string? Id, TextBox Statement, ComboBox Kind);
+    private sealed record GuardrailFields(Guardrail? From, TextBox Statement, ComboBox Kind);
 
     /// <summary>The two kinds, in web's order, with their words.</summary>
     private static readonly (string Kind, string Key)[] Kinds =
@@ -42,7 +44,7 @@ internal static class GoalsEditorDialog
 
         void AddGoal(Goal? goal)
         {
-            var fields = new GoalFields(goal?.Id,
+            var fields = new GoalFields(goal,
                 Field("projectMode.goals.goalPlaceholder", goal?.Statement),
                 Field("projectMode.goals.measurePlaceholder", goal?.Measure),
                 Field("projectMode.goals.targetPlaceholder", goal?.Target),
@@ -76,7 +78,7 @@ internal static class GoalsEditorDialog
                 kind.Items.Add(Strings.Get(key));
             }
             kind.SelectedIndex = guardrail?.IsEnforced == true ? 1 : 0;
-            var fields = new GuardrailFields(guardrail?.Id,
+            var fields = new GuardrailFields(guardrail,
                 Field("projectMode.goals.guardrailPlaceholder", guardrail?.Statement), kind);
             guardrailRows.Add(fields);
             var row = new StackPanel { Spacing = 4 };
@@ -136,9 +138,9 @@ internal static class GoalsEditorDialog
             try
             {
                 var saved = await goals.SaveAsync(
-                    goalRows.Select(row => new GoalDraft(row.Id, row.Statement.Text,
+                    goalRows.Select(row => GoalsViewModel.Draft(row.From, row.Statement.Text,
                         Optional(row.Measure), Optional(row.Target), Optional(row.Current))).ToList(),
-                    guardrailRows.Select(row => new GuardrailDraft(row.Id, row.Statement.Text,
+                    guardrailRows.Select(row => GoalsViewModel.Draft(row.From, row.Statement.Text,
                         Kinds[Math.Max(0, row.Kind.SelectedIndex)].Kind)).ToList());
                 if (!saved)
                 {
