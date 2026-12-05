@@ -987,4 +987,155 @@ public sealed class ListSettingsViewModelTests
         Assert.True(view.HasRecentlyCompletedDate);
         Assert.Equal(new DateOnly(2026, 11, 1), view.RecentlyCompletedDate);
     }
+
+    // ── The board's rows (task 44e3c6b7) ─────────────────────────────────────────────────────
+
+    private static object BoardSettings() => new
+    {
+        listId = "web",
+        name = "Web",
+        projectId = "p1",
+        canManageList = true,
+        members = Array.Empty<object>(),
+    };
+
+    private static object RowsAnswer(string[] rows, string[] candidates, bool canAddRow = true) => new
+    {
+        projectId = "p1",
+        savedListIds = rows,
+        rowListIds = rows,
+        candidateListIds = candidates,
+        canAddRow,
+        fromCache = false,
+    };
+
+    private static object[] CachedLists() =>
+    [
+        new { id = "web", name = "Web", color = "#ff0000", projectId = "p1" },
+        new { id = "ios", name = "iOS", color = "#00ff00", projectId = "p1" },
+        new { id = "home", name = "Home", color = "#0000ff" },
+    ];
+
+    private static async Task<(ListSettingsViewModel View, FakeCore Core)> BoardView(
+        string[] rows, string[] candidates)
+    {
+        var core = new FakeCore()
+            .AnswerOk("listMembers", BoardSettings())
+            .AnswerOk("lists", CachedLists())
+            .AnswerOk("projectBoardRows", RowsAnswer(rows, candidates));
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("web");
+        return (view, core);
+    }
+
+    /// <summary>
+    /// The rows editor draws what the core answers for the list's project — its rows in its order
+    /// and what Add offers — named from the cached lists. Nothing is resolved here.
+    /// </summary>
+    [Fact]
+    public async Task A_list_on_a_board_reads_its_board_rows_from_the_core_task_44e3c6b7()
+    {
+        var (view, core) = await BoardView(["web", "ios"], ["home"]);
+
+        Assert.Contains(core.Sent, json => json.Contains("\"projectBoardRows\"") && json.Contains("\"p1\""));
+        Assert.Equal(["web", "ios"], view.BoardRows.Select(row => row.ListId));
+        Assert.Equal(["Web", "iOS"], view.BoardRows.Select(row => row.Name));
+        Assert.Equal("#ff0000", view.BoardRows[0].Color);
+        Assert.Equal(["Home"], view.BoardRowCandidates.Select(list => list.Name));
+        Assert.True(view.CanAddBoardRow);
+    }
+
+    /// <summary>A list in no project has no board, so there are no rows to ask about.</summary>
+    [Fact]
+    public async Task A_list_in_no_project_asks_for_no_board_rows_task_44e3c6b7()
+    {
+        var core = new FakeCore().AnswerOk("listMembers", Settings());
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("l1");
+
+        Assert.DoesNotContain(core.Sent, json => json.Contains("\"projectBoardRows\""));
+        Assert.Empty(view.BoardRows);
+        Assert.False(view.CanAddBoardRow);
+    }
+
+    /// <summary>
+    /// Add and remove name one list and let the core do the arithmetic, then draw what it answers.
+    /// </summary>
+    [Fact]
+    public async Task Adding_and_removing_a_board_row_names_one_list_task_44e3c6b7()
+    {
+        var (view, core) = await BoardView(["web"], ["ios", "home"]);
+
+        core.AnswerOk("saveProjectBoardRows", RowsAnswer(["web", "home"], ["ios"]));
+        Assert.True(await view.AddBoardRowAsync("home"));
+        var add = core.Sent.Last(json => json.Contains("\"saveProjectBoardRows\""));
+        Assert.Contains("\"addListId\":\"home\"", add, StringComparison.Ordinal);
+        Assert.Equal(["web", "home"], view.BoardRows.Select(row => row.ListId));
+        Assert.Equal(["iOS"], view.BoardRowCandidates.Select(list => list.Name));
+
+        core.AnswerOk("saveProjectBoardRows", RowsAnswer(["home"], ["ios", "web"]));
+        Assert.True(await view.RemoveBoardRowAsync("web"));
+        var remove = core.Sent.Last(json => json.Contains("\"saveProjectBoardRows\""));
+        Assert.Contains("\"removeListId\":\"web\"", remove, StringComparison.Ordinal);
+        Assert.Equal(["home"], view.BoardRows.Select(row => row.ListId));
+    }
+
+    /// <summary>
+    /// A reorder saves the whole ordered set with the row swapped one place, and a row already at
+    /// the edge does not move.
+    /// </summary>
+    [Fact]
+    public async Task Moving_a_board_row_saves_the_whole_order_task_44e3c6b7()
+    {
+        var (view, core) = await BoardView(["web", "ios", "home"], []);
+
+        core.AnswerOk("saveProjectBoardRows", RowsAnswer(["web", "home", "ios"], []));
+        Assert.True(await view.MoveBoardRowAsync("home", -1));
+        var save = core.Sent.Last(json => json.Contains("\"saveProjectBoardRows\""));
+        Assert.Contains("\"listIds\":[\"web\",\"home\",\"ios\"]", save, StringComparison.Ordinal);
+        Assert.Equal(["web", "home", "ios"], view.BoardRows.Select(row => row.ListId));
+
+        var sent = core.Sent.Count;
+        Assert.False(await view.MoveBoardRowAsync("web", -1));
+        Assert.Equal(sent, core.Sent.Count);
+    }
+
+    /// <summary>
+    /// A drag saves the order it left on screen; dropping a row where it was sends nothing, and a
+    /// refused save puts the rows back in the order the core holds.
+    /// </summary>
+    [Fact]
+    public async Task Dragging_board_rows_saves_the_new_order_or_puts_them_back_task_44e3c6b7()
+    {
+        var (view, core) = await BoardView(["web", "ios"], []);
+
+        var sent = core.Sent.Count;
+        Assert.False(await view.ReorderBoardRowsAsync(["web", "ios"]));
+        Assert.Equal(sent, core.Sent.Count);
+
+        core.AnswerFailure("saveProjectBoardRows", AstridFailureKind.Offline, "no network");
+        view.BoardRows.Move(1, 0); // what the ListView does to the collection while dragging
+        Assert.False(await view.ReorderBoardRowsAsync(["ios", "web"]));
+        Assert.Equal(["web", "ios"], view.BoardRows.Select(row => row.ListId));
+
+        core.AnswerOk("saveProjectBoardRows", RowsAnswer(["ios", "web"], []));
+        Assert.True(await view.ReorderBoardRowsAsync(["ios", "web"]));
+        var save = core.Sent.Last(json => json.Contains("\"saveProjectBoardRows\""));
+        Assert.Contains("\"listIds\":[\"ios\",\"web\"]", save, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The write is online-only in the core, as on the web, so a refusal is said and the rows stay
+    /// as they were rather than drawing a set that was never saved.
+    /// </summary>
+    [Fact]
+    public async Task A_refused_board_rows_save_is_reported_and_changes_nothing_task_44e3c6b7()
+    {
+        var (view, core) = await BoardView(["web"], ["home"]);
+
+        core.AnswerFailure("saveProjectBoardRows", AstridFailureKind.Offline, "no network");
+        Assert.False(await view.AddBoardRowAsync("home"));
+        Assert.Equal("no network", view.ErrorMessage);
+        Assert.Equal(["web"], view.BoardRows.Select(row => row.ListId));
+    }
 }

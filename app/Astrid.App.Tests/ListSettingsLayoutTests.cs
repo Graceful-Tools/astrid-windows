@@ -93,8 +93,29 @@ public class ListSettingsLayoutTests
              "recentlyCompleted", "listId", "dangerZone"],
             drawn.Single(tab => tab.Id == "admin").Sections.Select(section => section.Id));
         Assert.Equal(
-            ["boardColumns", "aiAgent"],
+            ["boardColumns", "boardRows", "aiAgent"],
             drawn.Single(tab => tab.Id == "projectAgents").Sections.Select(section => section.Id));
+    }
+
+    /// <summary>
+    /// The board rows editor is drawn right after the board columns, and like them only when there
+    /// is a board (task 44e3c6b7): a swimlane is a list, so it offers add, reorder and remove.
+    /// </summary>
+    [Fact]
+    public void Board_rows_are_drawn_after_board_columns_and_only_on_a_board_task_44e3c6b7()
+    {
+        Assert.Contains("boardRows", ListSettingsViewModel.DrawnSections);
+        var project = ListSettingsViewModel.Drawable(AstridClient.ListSettings(Editor()))
+            .Single(tab => tab.Id == "projectAgents")
+            .Sections;
+        var rows = project.Single(section => section.Id == "boardRows");
+        Assert.Equal("list_settings.section.board_rows", rows.TitleKey);
+        Assert.Equal(["add", "reorder", "remove"], rows.Rows.Single().Operations);
+        Assert.Equal("boardColumns", project[project.ToList().IndexOf(rows) - 1].Id);
+
+        var noBoard = ListSettingsViewModel.Drawable(
+            AstridClient.ListSettings(Editor() with { InProject = false, HasBoard = false }));
+        Assert.DoesNotContain(noBoard.SelectMany(tab => tab.Sections), s => s.Id == "boardRows");
     }
 
     /// <summary>
