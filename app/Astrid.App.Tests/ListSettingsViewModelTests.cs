@@ -858,4 +858,133 @@ public sealed class ListSettingsViewModelTests
             && json.Contains("\"newOwnerId\":\"dana\""));
         Assert.DoesNotContain("leaveList", core.SentKinds());
     }
+
+    // ── Recently completed (task abacbc78, astrid-core ADEV-577) ────────────────────────────
+
+    private static object WithWindow(object? window) => new
+    {
+        listId = "l1",
+        name = "Work",
+        canManageList = true,
+        recentlyCompletedWindow = window,
+        members = Array.Empty<object>(),
+    };
+
+    private const string Default = "recently_completed.preset.default_24h";
+    private const string Last7Days = "recently_completed.preset.last_7_days";
+    private const string SinceMonday = "recently_completed.preset.since_last_monday";
+    private const string SpecificDate = "recently_completed.preset.since_specific_date";
+
+    /// <summary>
+    /// The picker's rows are the core's — web's nine presets, in web's order — with the list's own
+    /// window ticked. No table of them lives in this shell.
+    /// </summary>
+    [Fact]
+    public async Task The_recently_completed_rows_are_the_core_s_with_the_list_s_window_ticked_task_abacbc78()
+    {
+        var view = new ListSettingsViewModel(new FakeCore().AnswerOk("listMembers",
+            WithWindow(new { kind = "since-weekday", weekday = 1 })));
+
+        await view.LoadAsync("l1");
+
+        Assert.Equal(9, view.RecentlyCompletedChoices.Count);
+        Assert.Equal(Default, view.RecentlyCompletedChoices[0].TitleKey);
+        Assert.Equal(SpecificDate, view.RecentlyCompletedChoices[^1].TitleKey);
+        Assert.Equal(SinceMonday, view.SelectedRecentlyCompleted?.TitleKey);
+        Assert.False(view.HasRecentlyCompletedDate);
+
+        // No window at all is the legacy 24-hour default.
+        var legacy = new ListSettingsViewModel(new FakeCore().AnswerOk("listMembers", WithWindow(null)));
+        await legacy.LoadAsync("l1");
+        Assert.Equal(Default, legacy.SelectedRecentlyCompleted?.TitleKey);
+    }
+
+    /// <summary>
+    /// A window no row offers — a 3-day one written by an older client — ticks nothing, and loading
+    /// it writes nothing, so opening the flyout cannot quietly move the list to the default.
+    /// </summary>
+    [Fact]
+    public async Task A_window_no_row_offers_ticks_nothing_and_writes_nothing_task_abacbc78()
+    {
+        var core = new FakeCore().AnswerOk("listMembers",
+            WithWindow(new { kind = "duration", amount = 3, unit = "day" }));
+        var view = new ListSettingsViewModel(core);
+
+        await view.LoadAsync("l1");
+
+        Assert.Null(view.SelectedRecentlyCompleted);
+        Assert.DoesNotContain("updateList", core.SentKinds());
+    }
+
+    /// <summary>Choosing a row writes the window it carries, and the default writes none.</summary>
+    [Fact]
+    public async Task Choosing_a_row_writes_its_window_through_the_list_task_abacbc78()
+    {
+        var core = new FakeCore()
+            .AnswerOk("listMembers", WithWindow(null))
+            .AnswerOk("updateList")
+            .AnswerOk("updateList");
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("l1");
+
+        // The row already ticked is what the ComboBox's binding sets on load: no write.
+        Assert.False(await view.ChooseDefaultAsync(view.SelectedRecentlyCompleted!));
+
+        Assert.True(await view.ChooseDefaultAsync(
+            view.RecentlyCompletedChoices.Single(choice => choice.TitleKey == Last7Days)));
+        Assert.Contains("\"recentlyCompletedWindow\":{\"kind\":\"duration\",\"amount\":7,\"unit\":\"day\"}",
+            core.Sent.Last(sent => sent.Contains("updateList")));
+        Assert.Equal(Last7Days, view.SelectedRecentlyCompleted?.TitleKey);
+
+        Assert.True(await view.ChooseDefaultAsync(
+            view.RecentlyCompletedChoices.Single(choice => choice.TitleKey == Default)));
+        Assert.Contains("\"recentlyCompletedWindow\":null", core.Sent.Last(sent => sent.Contains("updateList")));
+        Assert.Equal(Default, view.SelectedRecentlyCompleted?.TitleKey);
+    }
+
+    /// <summary>
+    /// "Since a specific date" has no window of its own: the shell collects the date. Chosen from
+    /// another row it starts at today, as web does; a date already stored is shown and kept, and
+    /// changing it writes the new one.
+    /// </summary>
+    [Fact]
+    public async Task A_specific_date_starts_today_and_writes_the_date_chosen_task_abacbc78()
+    {
+        var core = new FakeCore()
+            .AnswerOk("listMembers", WithWindow(null))
+            .AnswerOk("updateList")
+            .AnswerOk("updateList");
+        var view = new ListSettingsViewModel(core) { Today = () => new DateOnly(2026, 12, 5) };
+        await view.LoadAsync("l1");
+        Assert.False(view.HasRecentlyCompletedDate);
+
+        Assert.True(await view.ChooseDefaultAsync(
+            view.RecentlyCompletedChoices.Single(choice => choice.TitleKey == SpecificDate)));
+        Assert.Contains("\"recentlyCompletedWindow\":{\"kind\":\"since-date\",\"date\":\"2026-12-05\"}",
+            core.Sent.Last(sent => sent.Contains("updateList")));
+        Assert.True(view.HasRecentlyCompletedDate);
+        Assert.Equal(new DateOnly(2026, 12, 5), view.RecentlyCompletedDate);
+        Assert.Equal(SpecificDate, view.SelectedRecentlyCompleted?.TitleKey);
+
+        // The same date is no change; the picker reports its value back on every open.
+        Assert.False(await view.SetRecentlyCompletedDateAsync(new DateOnly(2026, 12, 5)));
+        Assert.True(await view.SetRecentlyCompletedDateAsync(new DateOnly(2026, 11, 1)));
+        Assert.Contains("\"recentlyCompletedWindow\":{\"kind\":\"since-date\",\"date\":\"2026-11-01\"}",
+            core.Sent.Last(sent => sent.Contains("updateList")));
+        Assert.Equal(new DateOnly(2026, 11, 1), view.RecentlyCompletedDate);
+        Assert.Equal(2, core.Sent.Count(sent => sent.Contains("updateList")));
+    }
+
+    [Fact]
+    public async Task A_stored_date_is_shown_and_ticks_the_specific_date_row_task_abacbc78()
+    {
+        var view = new ListSettingsViewModel(new FakeCore().AnswerOk("listMembers",
+            WithWindow(new { kind = "since-date", date = "2026-11-01" })));
+
+        await view.LoadAsync("l1");
+
+        Assert.Equal(SpecificDate, view.SelectedRecentlyCompleted?.TitleKey);
+        Assert.True(view.HasRecentlyCompletedDate);
+        Assert.Equal(new DateOnly(2026, 11, 1), view.RecentlyCompletedDate);
+    }
 }

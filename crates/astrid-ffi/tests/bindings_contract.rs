@@ -605,6 +605,8 @@ const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("ListMember", "ListMember"),
     ("ListPick", "ListPick"),
     ("ListPicks", "ListPicks"),
+    // The list-settings layout, in the wire schema since astrid-core ADEV-569 (task abacbc78).
+    ("ListSettingsLayout", "ListSettingsLayout"),
     ("ListSummary", "TaskList"),
     ("ListSupports", "ListSupports"),
     ("MarkdownBlock", "Block"),
@@ -614,8 +616,14 @@ const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("MessageRow", "MessageRow"),
     ("ProjectGoals", "ProjectGoals"),
     ("PublicListOwner", "User"),
+    // The Recently completed window picker, astrid-core ADEV-577 (task abacbc78).
+    ("RecentlyCompletedPick", "RecentlyCompletedPick"),
+    ("RecentlyCompletedWindow", "RecentlyCompletedWindow"),
     ("ReminderPick", "ReminderPick"),
     ("RepeatPreset", "RepeatPreset"),
+    ("SettingsRow", "SettingsRow"),
+    ("SettingsSection", "SettingsSection"),
+    ("SettingsTab", "SettingsTab"),
     ("SidebarProject", "SidebarProject"),
     ("SidebarSections", "Sections"),
     ("SummaryPart", "SummaryPart"),

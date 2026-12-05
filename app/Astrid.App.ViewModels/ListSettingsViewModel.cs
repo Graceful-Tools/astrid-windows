@@ -479,6 +479,10 @@ public sealed class ListSettingsViewModel : ObservableObject
         {
             return false;
         }
+        if (choice.Field == RecentlyCompletedField)
+        {
+            return await ChooseRecentlyCompletedAsync(choice, cancellationToken);
+        }
         var changes = new Dictionary<string, object?>();
         switch (choice.Field)
         {
@@ -539,6 +543,100 @@ public sealed class ListSettingsViewModel : ObservableObject
             DueTime = choice.Field == "dueTime" ? choice.Value : _defaults.DueTime,
         };
         RefreshDefaultChoices(updated, Members.Select(row => row.Member).ToList());
+        return true;
+    }
+
+    // ── Recently completed (task abacbc78, astrid-core ADEV-577) ────────────────────────────
+    //
+    // How long completed tasks stay in the list's default view and a board's Done column. The rows,
+    // their order and which one a stored window ticks are the core's (rows::recently_completed_picks,
+    // locked by contracts/fixtures/recently-completed-picks.json); this offers them, collects the
+    // one thing the core cannot — a date — and writes the window through updateList.
+
+    private const string RecentlyCompletedField = "recentlyCompleted";
+
+    /// <summary>
+    /// The row that carries no window because its window is built from a date the reader picks.
+    /// The core's CONSUMERS.md names it so: "the shell collects the date and stores since-date".
+    /// </summary>
+    private const string SpecificDateKey = "recently_completed.preset.since_specific_date";
+
+    private RecentlyCompletedWindow? _recentlyCompletedWindow;
+    private IReadOnlyList<RecentlyCompletedPick> _recentlyCompletedPicks = [];
+
+    /// <summary>What "today" is when "since a specific date" is chosen from another row. Tests pin it.</summary>
+    public Func<DateOnly> Today { get; init; } = () => DateOnly.FromDateTime(DateTime.Now);
+
+    public ObservableCollection<DefaultChoice> RecentlyCompletedChoices { get; } = [];
+
+    /// <summary>The row the list's window ticks; null for a window no row offers.</summary>
+    public DefaultChoice? SelectedRecentlyCompleted => RecentlyCompletedChoices.FirstOrDefault(choice => choice.IsSelected);
+
+    /// <summary>Whether the window is a date, which is when the date picker shows.</summary>
+    public bool HasRecentlyCompletedDate => _recentlyCompletedWindow?.Kind == "since-date";
+
+    /// <summary>The window's date, when it is one.</summary>
+    public DateOnly? RecentlyCompletedDate =>
+        HasRecentlyCompletedDate
+        && DateOnly.TryParseExact(_recentlyCompletedWindow!.Date, "yyyy-MM-dd",
+            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date)
+            ? date
+            : null;
+
+    private void RefreshRecentlyCompleted(RecentlyCompletedWindow? window)
+    {
+        _recentlyCompletedWindow = window;
+        _recentlyCompletedPicks = AstridClient.RecentlyCompletedPicks(window);
+        Replace(RecentlyCompletedChoices, _recentlyCompletedPicks
+            .Select(pick => new DefaultChoice(RecentlyCompletedField, pick.Key, pick.Key, null, pick.IsSelected))
+            .ToList());
+        Raise(nameof(SelectedRecentlyCompleted));
+        Raise(nameof(HasRecentlyCompletedDate));
+        Raise(nameof(RecentlyCompletedDate));
+    }
+
+    /// <summary>
+    /// A row was chosen. "Since a specific date" keeps a date already stored, or starts at today,
+    /// as web does; every other row stores the window the core gave it, the default none.
+    /// </summary>
+    private Task<bool> ChooseRecentlyCompletedAsync(DefaultChoice choice, CancellationToken cancellationToken)
+    {
+        var pick = _recentlyCompletedPicks.FirstOrDefault(candidate => candidate.Key == choice.Value);
+        if (pick is null)
+        {
+            return Task.FromResult(false);
+        }
+        var window = pick.Key == SpecificDateKey
+            ? SinceDate(RecentlyCompletedDate ?? Today())
+            : pick.Window;
+        return WriteRecentlyCompletedAsync(window, cancellationToken);
+    }
+
+    /// <summary>
+    /// A date was picked for "since a specific date". The picker reports its value back whenever it
+    /// is set, so the date already stored is no change.
+    /// </summary>
+    public Task<bool> SetRecentlyCompletedDateAsync(DateOnly date, CancellationToken cancellationToken = default) =>
+        !HasRecentlyCompletedDate || RecentlyCompletedDate == date
+            ? Task.FromResult(false)
+            : WriteRecentlyCompletedAsync(SinceDate(date), cancellationToken);
+
+    private static RecentlyCompletedWindow SinceDate(DateOnly date) => new()
+    {
+        Kind = "since-date",
+        Date = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+    };
+
+    private async Task<bool> WriteRecentlyCompletedAsync(RecentlyCompletedWindow? window, CancellationToken cancellationToken)
+    {
+        var response = await _core.CallAsync(
+            Commands.UpdateList(ListId, new Dictionary<string, object?> { ["recentlyCompletedWindow"] = window }),
+            cancellationToken);
+        if (!Handle(response))
+        {
+            return false;
+        }
+        RefreshRecentlyCompleted(window);
         return true;
     }
 
@@ -800,6 +898,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             _githubRepositoryId = settings.GithubRepositoryId;
             RefreshAgentChoices();
             RefreshDefaultChoices(settings.Defaults, settings.Members);
+            RefreshRecentlyCompleted(settings.RecentlyCompletedWindow);
             CanManageMembers = settings.CanManageMembers;
             CanManageList = settings.CanManageList;
             CanDeleteList = settings.CanDeleteList;
@@ -823,10 +922,10 @@ public sealed class ListSettingsViewModel : ObservableObject
     // only thing this side knows is which sections it has an editor for.
 
     /// <summary>
-    /// The sections this shell has an editor for. Everything else the core lays out — recently
-    /// completed, the project picker, board rows, goals and guardrails, connected services, how
-    /// ideas are judged, agent policy — is left out until it has one (docs/PARITY.md), rather than
-    /// drawn as a heading over nothing.
+    /// The sections this shell has an editor for. Everything else the core lays out — the project
+    /// picker, board rows, goals and guardrails, connected services, how ideas are judged, agent
+    /// policy — is left out until it has one (docs/PARITY.md), rather than drawn as a heading over
+    /// nothing.
     /// </summary>
     public static readonly IReadOnlySet<string> DrawnSections = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -836,6 +935,7 @@ public sealed class ListSettingsViewModel : ObservableObject
         "appearance",
         "defaultTaskSettings",
         "externalSync",
+        "recentlyCompleted",
         "listId",
         "dangerZone",
         "boardColumns",

@@ -72,6 +72,28 @@
                      LostFocus="OnListDescriptionChanged" />
         </StackPanel>
         <!--
+            How long completed tasks stay in the default view and a board's Done column (task
+            abacbc78): the core's recentlyCompleted section, after External sync. The rows are the
+            core's recentlyCompletedPicks; "since a specific date" opens the date picker, which is
+            the one thing the core cannot supply. Worded from the core's catalog in the code-behind.
+        -->
+        <StackPanel x:Name="RecentlyCompletedPanel" Tag="recentlyCompleted" Spacing="{StaticResource AstridSpace8}">
+            <ComboBox x:Name="RecentlyCompletedBox"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Bind Shell.ListSettings.RecentlyCompletedChoices, Mode=OneWay}"
+                      ItemTemplate="{StaticResource DefaultChoiceTemplate}"
+                      SelectedItem="{x:Bind Shell.ListSettings.SelectedRecentlyCompleted, Mode=OneWay}"
+                      SelectionChanged="OnDefaultChosen" />
+            <CalendarDatePicker x:Name="RecentlyCompletedDatePicker"
+                                HorizontalAlignment="Stretch"
+                                Visibility="{x:Bind Shell.ListSettings.HasRecentlyCompletedDate, Mode=OneWay, Converter={StaticResource Visible}}"
+                                DateChanged="OnRecentlyCompletedDateChanged" />
+            <TextBlock x:Name="RecentlyCompletedDescription"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       TextWrapping="Wrap"
+                       Foreground="{ThemeResource AstridTextMuted}" />
+        </StackPanel>
+        <!--
             The list's id, to paste into an agent's config or a support message (task 2f92f769).
             Selectable as well as copyable, the way web draws it.
         -->

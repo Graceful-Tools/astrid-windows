@@ -101,6 +101,21 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// What a list's Recently completed window picker offers, with <paramref name="window"/> ticked
+    /// — the core's <c>recentlyCompletedPicks</c> rule (task abacbc78, astrid-core ADEV-577).
+    /// </summary>
+    /// <remarks>
+    /// Through the stateless door for the same reason as <see cref="ListDefaultPicks"/>. Null is
+    /// the list's legacy 24-hour default; an answer that does not decode is no rows, never null.
+    /// </remarks>
+    public static IReadOnlyList<RecentlyCompletedPick> RecentlyCompletedPicks(RecentlyCompletedWindow? window)
+    {
+        var request = JsonSerializer.Serialize(
+            new RecentlyCompletedPicksRequest { Window = window }, CommandJson.Options);
+        return AstridResponse.Parse(Rule(request)).ValueAs<List<RecentlyCompletedPick>>() ?? [];
+    }
+
+    /// <summary>
     /// A list's settings as the core lays them out — its tabs, sections and rows, in order, and
     /// which show — the <c>listSettings</c> rule (task 79a79fa2, astrid-core ADEV-528).
     /// </summary>
@@ -380,6 +395,16 @@ public sealed class AstridClient : IAstridCore, IDisposable
 
         [System.Text.Json.Serialization.JsonPropertyName("dueTime")]
         public string? DueTime { get; init; }
+    }
+
+    private sealed record RecentlyCompletedPicksRequest
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public string Kind { get; init; } = "recentlyCompletedPicks";
+
+        /// <summary>Dropped when null, which the core reads as the legacy default.</summary>
+        [System.Text.Json.Serialization.JsonPropertyName("window")]
+        public RecentlyCompletedWindow? Window { get; init; }
     }
 
     private sealed record ListSettingsRequest

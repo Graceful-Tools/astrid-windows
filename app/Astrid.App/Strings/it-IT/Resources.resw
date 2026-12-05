@@ -620,13 +620,13 @@
     <value>{0} registrate</value>
   </data>
   <data name="stats_completed" xml:space="preserve">
-    <value>{0} completati</value>
+    <value>{0} completate</value>
   </data>
   <data name="stats_inspired" xml:space="preserve">
-    <value>{0} ispirati</value>
+    <value>{0} ispirate</value>
   </data>
   <data name="stats_supported" xml:space="preserve">
-    <value>{0} supportati</value>
+    <value>{0} supportate</value>
   </data>
   <data name="agents_key_set" xml:space="preserve">
     <value>Configurato</value>
@@ -2778,5 +2778,38 @@
   </data>
   <data name="add_connection.Content" xml:space="preserve">
     <value>Aggiungi</value>
+  </data>
+  <data name="recently_completed_description" xml:space="preserve">
+    <value>Per quanto tempo le attività completate restano visibili nella vista predefinita (e nella colonna Done delle bacheche). Le attività completate meno recenti vengono filtrate; passa la lista a «Completate» o «Tutte» per vederle.</value>
+  </data>
+  <data name="recently_completed_label" xml:space="preserve">
+    <value>Avanzate — Finestra dei completati di recente</value>
+  </data>
+  <data name="recently_completed_preset_default_24h" xml:space="preserve">
+    <value>Ultime 24 ore (predefinito)</value>
+  </data>
+  <data name="recently_completed_preset_last_14_days" xml:space="preserve">
+    <value>Ultimi 14 giorni</value>
+  </data>
+  <data name="recently_completed_preset_last_28_days" xml:space="preserve">
+    <value>Ultimi 28 giorni</value>
+  </data>
+  <data name="recently_completed_preset_last_30_days" xml:space="preserve">
+    <value>Ultimi 30 giorni</value>
+  </data>
+  <data name="recently_completed_preset_last_7_days" xml:space="preserve">
+    <value>Ultimi 7 giorni</value>
+  </data>
+  <data name="recently_completed_preset_since_first_of_month" xml:space="preserve">
+    <value>Dal 1º del mese</value>
+  </data>
+  <data name="recently_completed_preset_since_last_monday" xml:space="preserve">
+    <value>Da lunedì scorso (questa settimana)</value>
+  </data>
+  <data name="recently_completed_preset_since_last_sunday" xml:space="preserve">
+    <value>Da domenica scorsa (questa settimana)</value>
+  </data>
+  <data name="recently_completed_preset_since_specific_date" xml:space="preserve">
+    <value>Da una data specifica…</value>
   </data>
 </root>
