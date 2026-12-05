@@ -491,7 +491,15 @@ public sealed partial class ShellPage : UserControl
         {
             DockDetailPane();
             LayDetailPaneAcross(Shell.ShowsDetailFullScreen);
+            var opening = Shell.Detail.IsOpen && Detail.Visibility == Visibility.Collapsed;
             Detail.Visibility = Shell.Detail.IsOpen ? Visibility.Visible : Visibility.Collapsed;
+            // DS7 (task 0a8efae4): beside the list, the pane grows out of its edge facing the
+            // selected row, the motion the board's callout uses. Only when it opens: moving from
+            // one task to the next keeps the pane where it is. Full screen is not beside a row.
+            if (opening && !Shell.ShowsDetailFullScreen)
+            {
+                PanelReveal.Grow(Detail, opensLeft: false, Detail.ActualWidth, Detail.ActualHeight);
+            }
             if (Shell.ShowsDetailFullScreen)
             {
                 Detail.HideArrow();
