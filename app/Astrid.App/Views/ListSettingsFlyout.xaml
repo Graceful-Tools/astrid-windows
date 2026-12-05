@@ -58,6 +58,30 @@
                      AutomationProperties.Name="List name"
                      Text="{x:Bind Shell.ListSettings.Name, Mode=OneWay}"
                      LostFocus="OnListRenamed" />
+            <!--
+                What the list is for, under its name where the core's layout puts it (task 2f92f769);
+                web had it on its Agents tab as their instructions. Labelled from the core's catalog
+                in the code-behind, as the section titles are.
+            -->
+            <TextBox x:Name="ListDescriptionBox"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     MinHeight="64"
+                     MaxHeight="200"
+                     Text="{x:Bind Shell.ListSettings.Description, Mode=OneWay}"
+                     LostFocus="OnListDescriptionChanged" />
+        </StackPanel>
+        <!--
+            The list's id, to paste into an agent's config or a support message (task 2f92f769).
+            Selectable as well as copyable, the way web draws it.
+        -->
+        <StackPanel x:Name="ListIdPanel" Tag="listId" Orientation="Horizontal"
+                    Spacing="{StaticResource AstridSpace8}">
+            <TextBlock x:Name="ListIdText"
+                       IsTextSelectionEnabled="True"
+                       VerticalAlignment="Center"
+                       Text="{x:Bind Shell.ListSettings.ListId, Mode=OneWay}" />
+            <Button x:Name="CopyListIdButton" Click="OnCopyListId" />
         </StackPanel>
         <StackPanel x:Name="AppearancePanel" Tag="appearance" Spacing="{StaticResource AstridSpace8}">
             <!--

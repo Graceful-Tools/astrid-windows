@@ -1710,6 +1710,11 @@ public sealed record ListSettings
 
     [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
 
+    /// <summary>
+    /// What the list is for, which agents read as their instructions (task 2f92f769); null for none.
+    /// </summary>
+    [JsonPropertyName("description")] public string? Description { get; init; }
+
     [JsonPropertyName("ownerId")] public string? OwnerId { get; init; }
 
     /// <summary>The board this list belongs to, when it belongs to one.</summary>

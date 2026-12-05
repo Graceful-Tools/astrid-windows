@@ -1189,6 +1189,9 @@
   <data name="list_settings_section_list_id" xml:space="preserve">
     <value>List ID</value>
   </data>
+  <data name="actions_copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
   <data name="list_settings_section_name_and_description" xml:space="preserve">
     <value>Name and description</value>
   </data>

@@ -89,11 +89,30 @@ public class ListSettingsLayoutTests
             ["members", "insights", "admin", "projectAgents"],
             drawn.Select(tab => tab.Id));
         Assert.Equal(
-            ["nameAndDescription", "appearance", "defaultTaskSettings", "externalSync", "dangerZone"],
+            ["nameAndDescription", "appearance", "defaultTaskSettings", "externalSync", "listId",
+             "dangerZone"],
             drawn.Single(tab => tab.Id == "admin").Sections.Select(section => section.Id));
         Assert.Equal(
             ["boardColumns", "aiAgent"],
             drawn.Single(tab => tab.Id == "projectAgents").Sections.Select(section => section.Id));
+    }
+
+    /// <summary>
+    /// The list id is drawn, between External sync and the danger zone where the core puts it
+    /// (task 2f92f769): a value somebody pastes into an agent's config or a support message.
+    /// </summary>
+    [Fact]
+    public void The_list_id_section_is_drawn_where_the_core_puts_it_task_2f92f769()
+    {
+        Assert.Contains("listId", ListSettingsViewModel.DrawnSections);
+        var admin = ListSettingsViewModel.Drawable(AstridClient.ListSettings(Editor()))
+            .Single(tab => tab.Id == "admin")
+            .Sections;
+
+        var listId = admin.Single(section => section.Id == "listId");
+        Assert.Equal("list_settings.section.list_id", listId.TitleKey);
+        Assert.Equal("copyValue", listId.Rows.Single().Kind);
+        Assert.Equal("dangerZone", admin[admin.ToList().IndexOf(listId) + 1].Id);
     }
 
     /// <summary>
