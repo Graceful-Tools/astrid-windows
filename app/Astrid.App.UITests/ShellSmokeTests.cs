@@ -333,6 +333,42 @@ public sealed class ShellSmokeTests
     }
 
     /// <summary>
+    /// The same, for one CJK and one Cyrillic language (task b63d8679): the folders copied from
+    /// the core are built into the <c>.pri</c> and reached, and a non-Latin script survives the
+    /// round trip from the quick-add box through the core and back.
+    /// </summary>
+    /// <remarks>
+    /// <c>word</c> is one the app draws from that language's folder. In Japanese it is the date
+    /// chip, so it also proves the core read 明日. In Russian it is the unassigned mark, because
+    /// the shared parser does not read завтра: astrid-core's <c>smart.json</c> locks
+    /// <c>"Task завтра"</c> as a plain title for <c>ru</c>, the same as web.
+    /// </remarks>
+    [Theory]
+    [InlineData("ja-JP", "牛乳を買う 明日", "牛乳を買う", "明日")]
+    [InlineData("ru-RU", "Купить молоко", "Купить молоко", "Н")]
+    public void The_apps_words_come_in_a_non_latin_script_task_b63d8679(
+        string language, string typed, string title, string word)
+    {
+        using var app = AstridApp.Launch(signedIn: true, language: language);
+
+        app.Type("New list", "Liste");
+        app.InvokeById("AddListButton");
+        Assert.True(
+            app.Sees("Liste"),
+            $"the new list never appeared; saw: {string.Join(", ", app.Names())}");
+
+        app.Type("Add a task", typed);
+        InvokeSecondAdd(app);
+        Assert.True(
+            app.Sees(title),
+            $"the new task never appeared; saw: {string.Join(", ", app.Names())}");
+        Assert.True(
+            app.Sees(word),
+            $"\"{word}\" was not drawn, so the {language} folder was not reached; saw: {string.Join(", ", app.Names())}");
+        Assert.False(File.Exists(app.CrashLogPath), Crash(app));
+    }
+
+    /// <summary>
     /// Opening a task shows the panes and the pickers behind them.
     /// </summary>
     /// <remarks>

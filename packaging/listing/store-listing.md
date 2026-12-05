@@ -106,7 +106,7 @@ Tasks, shared with the people you share them with. Lists, boards, reminders and 
 11. Two-way sync with Google Tasks
 12. Mirror a list with GitHub Issues
 13. Native on x64 and ARM64 PCs
-14. In 12 languages, from English and German to Japanese, Korean and Chinese
+14. English and German
 <!-- brand: astrid -->
 <!-- brand: partner -->
 
