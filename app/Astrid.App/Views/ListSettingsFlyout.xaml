@@ -728,6 +728,55 @@
                        Foreground="{ThemeResource AstridTextMuted}"
                        Visibility="{x:Bind Shell.ListSettings.NeedsGithub, Mode=OneWay, Converter={StaticResource Visible}}" />
         </StackPanel>
+        <!--
+            Agent policy (task 995db69f): the core's agentPolicy section, the list's own layer.
+            Read with getListOrchestrationPolicy, written with setListOrchestrationPolicy (core
+            ADEV-593, online only). The Autonomy preset is the core's answer and the core applies
+            one; each of the nine actions follows the layer below or says Allowed / Ask first /
+            Never. Every word is the core catalog's, through Strings.Get and the Words converter.
+            The project's layer, routing and escalation are not drawn yet (docs/PARITY.md).
+        -->
+        <StackPanel x:Name="AgentPolicyPanel" Tag="agentPolicy" Spacing="{StaticResource AstridSpace8}"
+                    Visibility="{x:Bind Shell.ListSettings.AgentPolicy.IsLoaded, Mode=OneWay, Converter={StaticResource Visible}}">
+            <TextBlock x:Name="AgentPolicyHelp"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       TextWrapping="Wrap"
+                       Foreground="{ThemeResource AstridTextMuted}" />
+            <ComboBox x:Name="AgentPresetBox"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Bind Shell.ListSettings.AgentPolicy.PresetChoices, Mode=OneWay}"
+                      ItemTemplate="{StaticResource AgentPolicyChoiceTemplate}"
+                      SelectedItem="{x:Bind Shell.ListSettings.AgentPolicy.SelectedPreset, Mode=OneWay}"
+                      IsEnabled="{x:Bind Shell.ListSettings.AgentPolicy.CanEdit, Mode=OneWay}"
+                      SelectionChanged="OnAgentPolicyChosen" />
+            <TextBlock x:Name="AgentPresetHelp"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       TextWrapping="Wrap"
+                       Foreground="{ThemeResource AstridTextMuted}" />
+            <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.AgentPolicy.Rows, Mode=OneWay}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="{StaticResource AstridSpace8}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="viewmodels:AgentPolicyRow">
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  Header="{x:Bind LabelKey, Converter={StaticResource Words}}"
+                                  AutomationProperties.Name="{x:Bind LabelKey, Converter={StaticResource Words}}"
+                                  ItemsSource="{x:Bind Choices}"
+                                  ItemTemplate="{StaticResource AgentPolicyChoiceTemplate}"
+                                  SelectedItem="{x:Bind Selected}"
+                                  IsEnabled="{x:Bind CanEdit}"
+                                  SelectionChanged="OnAgentPolicyChosen" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                       TextWrapping="Wrap"
+                       Text="{x:Bind Shell.ListSettings.AgentPolicy.ErrorMessage, Mode=OneWay}"
+                       Visibility="{x:Bind Shell.ListSettings.AgentPolicy.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
+        </StackPanel>
             <!--
                 Where this list is mirrored: the core's externalSync section. Google and GitHub
                 work differently and the rows say so, because "linked" means something different

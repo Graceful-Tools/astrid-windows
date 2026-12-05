@@ -96,6 +96,14 @@ fn every_command_the_shell_sends_is_one_the_core_understands() {
 /// the core Windows deliberately leaves alone, so "not needed" is not a reason and will not pass:
 /// say what this shell does instead, or name the task that will bind it.
 const NOT_BOUND: &[(&str, &str)] = &[
+    // ── Agent policy's project layer (core ADEV-593) ──────────────────────────────────────────
+    // Arrived with the pin bump for task 995db69f, which binds setListOrchestrationPolicy.
+    (
+        "setProjectOrchestrationPolicy",
+        "Writes a project's whole agent-policy layer, the \"This project\" half of list settings' \
+         agent policy. This shell draws the list's layer only so far; the project's is task \
+         67378cb6 on the Windows board.",
+    ),
     // ── Goal signals: goal links, estimates, experiments (core ADEV-285, ADEV-328) ───────────
     // Arrived with the pin bump for task b9893539. Web's GoalChips and the Apple apps' goal chips
     // are their consumers; this shell's task detail draws no goal chip, estimate or experiment

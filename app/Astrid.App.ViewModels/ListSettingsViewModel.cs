@@ -48,7 +48,14 @@ public sealed class ListSettingsViewModel : ObservableObject
     {
         _core = core;
         Goals = new GoalsViewModel(core);
+        AgentPolicy = new AgentPolicyViewModel(core);
     }
+
+    /// <summary>
+    /// The list's agent policy (task 995db69f): the core's <c>agentPolicy</c> section, the list's
+    /// own layer, read and written through the core's orchestration-policy commands.
+    /// </summary>
+    public AgentPolicyViewModel AgentPolicy { get; }
 
     /// <summary>
     /// The list's goals and guardrails (task a2174b80): the core's <c>goals</c> section. Read with
@@ -1120,6 +1127,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             await LoadBoardRowsAsync(cancellationToken);
             await Goals.LoadForListAsync(listId, cancellationToken);
             await LoadConnectorsAsync(cancellationToken);
+            await AgentPolicy.LoadForListAsync(listId, cancellationToken);
         }
         finally
         {
@@ -1174,7 +1182,7 @@ public sealed class ListSettingsViewModel : ObservableObject
 
     /// <summary>
     /// The sections this shell has an editor for. Everything else the core lays out — the project
-    /// picker, how ideas are judged, agent policy — is left out until it has one (docs/PARITY.md), rather than drawn as a heading over
+    /// picker, how ideas are judged — is left out until it has one (docs/PARITY.md), rather than drawn as a heading over
     /// nothing.
     /// </summary>
     public static readonly IReadOnlySet<string> DrawnSections = new HashSet<string>(StringComparer.Ordinal)
@@ -1193,6 +1201,7 @@ public sealed class ListSettingsViewModel : ObservableObject
         "goals",
         "connectedServices",
         "aiAgent",
+        "agentPolicy",
     };
 
     /// <summary>The core's tabs and sections, in its order, cut to what this shell can draw.</summary>

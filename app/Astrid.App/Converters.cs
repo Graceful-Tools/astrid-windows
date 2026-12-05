@@ -1008,9 +1008,16 @@ public sealed partial class AttentionLineConverter : IValueConverter
 public sealed partial class ChoiceLabelConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language) =>
-        value is Astrid.App.ViewModels.DefaultChoice choice
-            ? choice.Text ?? (choice.TitleKey is { } key ? Strings.Get(key) : string.Empty)
-            : string.Empty;
+        value switch
+        {
+            Astrid.App.ViewModels.DefaultChoice choice =>
+                choice.Text ?? (choice.TitleKey is { } key ? Strings.Get(key) : string.Empty),
+            // "Inherited (Never)": the value's own word goes into the label's placeholder (task 995db69f).
+            Astrid.App.ViewModels.AgentPolicyChoice policy => policy.ValueKey is { } inner
+                ? Strings.Get(policy.TitleKey, Strings.Get(inner))
+                : Strings.Get(policy.TitleKey),
+            _ => string.Empty,
+        };
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         throw new NotSupportedException("a label is not a value to read back");

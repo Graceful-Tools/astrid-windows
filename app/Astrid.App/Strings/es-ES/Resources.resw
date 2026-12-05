@@ -2806,4 +2806,67 @@
   <data name="settings_agents_test_key" xml:space="preserve">
     <value>Probar</value>
   </data>
+  <data name="list_settings_agent_policy_scope_list_help" xml:space="preserve">
+    <value>Fija un campo aquí para cambiarlo solo en esta lista. Los campos sin fijar siguen al proyecto o al valor predeterminado.</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_label" xml:space="preserve">
+    <value>Autonomía</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_help" xml:space="preserve">
+    <value>Un atajo para los nueve ajustes de abajo. Cambia uno y aquí aparecerá Personalizado. Por su cuenta sigue sin permitir migraciones destructivas ni gastar dinero.</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_person" xml:space="preserve">
+    <value>Lo hace una persona</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_ask" xml:space="preserve">
+    <value>Preguntar primero</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_own" xml:space="preserve">
+    <value>Por su cuenta</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_custom" xml:space="preserve">
+    <value>Personalizado</value>
+  </data>
+  <data name="list_settings_agent_policy_follows_project" xml:space="preserve">
+    <value>Sigue al proyecto</value>
+  </data>
+  <data name="list_settings_agent_policy_inherit" xml:space="preserve">
+    <value>Heredado ({0})</value>
+  </data>
+  <data name="list_settings_agent_policy_autonomy_allowed" xml:space="preserve">
+    <value>Permitido</value>
+  </data>
+  <data name="list_settings_agent_policy_autonomy_ask" xml:space="preserve">
+    <value>Preguntar antes</value>
+  </data>
+  <data name="list_settings_agent_policy_autonomy_never" xml:space="preserve">
+    <value>Nunca (lo hace una persona)</value>
+  </data>
+  <data name="list_settings_agent_policy_action_merge" xml:space="preserve">
+    <value>Fusionar pull requests</value>
+  </data>
+  <data name="list_settings_agent_policy_action_deploy" xml:space="preserve">
+    <value>Desplegar</value>
+  </data>
+  <data name="list_settings_agent_policy_action_migrate_additive" xml:space="preserve">
+    <value>Migraciones aditivas</value>
+  </data>
+  <data name="list_settings_agent_policy_action_migrate_destructive" xml:space="preserve">
+    <value>Migraciones destructivas</value>
+  </data>
+  <data name="list_settings_agent_policy_action_release" xml:space="preserve">
+    <value>Publicaciones en tiendas</value>
+  </data>
+  <data name="list_settings_agent_policy_action_spend" xml:space="preserve">
+    <value>Gastar dinero</value>
+  </data>
+  <data name="list_settings_agent_policy_action_promote_idea" xml:space="preserve">
+    <value>Pasar una idea de hacer ahora a Listo</value>
+  </data>
+  <data name="list_settings_agent_policy_action_experiment_start" xml:space="preserve">
+    <value>Iniciar experimentos</value>
+  </data>
+  <data name="list_settings_agent_policy_action_experiment_stop" xml:space="preserve">
+    <value>Detener experimentos</value>
+  </data>
 </root>

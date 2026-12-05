@@ -93,7 +93,7 @@ public class ListSettingsLayoutTests
              "recentlyCompleted", "listId", "dangerZone"],
             drawn.Single(tab => tab.Id == "admin").Sections.Select(section => section.Id));
         Assert.Equal(
-            ["boardColumns", "boardRows", "goals", "connectedServices", "aiAgent"],
+            ["boardColumns", "boardRows", "goals", "connectedServices", "aiAgent", "agentPolicy"],
             drawn.Single(tab => tab.Id == "projectAgents").Sections.Select(section => section.Id));
     }
 
@@ -248,6 +248,24 @@ public class ListSettingsLayoutTests
 
         var codeBehind = File.ReadAllText(Path.Combine(views, "ListSettingsFlyout.xaml.cs"));
         Assert.All(aiAgent.Rows, row => Assert.Contains($"Strings.Get(\"{row.TitleKey}\")", codeBehind));
+    }
+
+    /// <summary>
+    /// Agent policy is drawn (task 995db69f): the core lays it out on Project &amp; Agents, after
+    /// the aiAgent section, in a project or not, since a list in none has its own layer.
+    /// </summary>
+    [Fact]
+    public void Agent_policy_is_drawn_after_the_ai_agent_section_task_995db69f()
+    {
+        Assert.Contains("agentPolicy", ListSettingsViewModel.DrawnSections);
+        foreach (var inProject in new[] { true, false })
+        {
+            var sections = ListSettingsViewModel.Drawable(
+                    AstridClient.ListSettings(Editor() with { InProject = inProject, HasBoard = inProject }))
+                .Single(tab => tab.Id == "projectAgents").Sections.Select(section => section.Id).ToList();
+            Assert.Equal("agentPolicy", sections[^1]);
+            Assert.Equal("aiAgent", sections[^2]);
+        }
     }
 
     // That every title has a word is crates/astrid-ffi/tests/copy_catalog_contract.rs's question:
