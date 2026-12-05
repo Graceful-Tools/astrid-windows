@@ -94,6 +94,16 @@
   <Resources>
     <Resource Language="en-US" />
     <Resource Language="de-DE" />
+    <Resource Language="es-ES" />
+    <Resource Language="fr-FR" />
+    <Resource Language="it-IT" />
+    <Resource Language="ja-JP" />
+    <Resource Language="ko-KR" />
+    <Resource Language="nl-NL" />
+    <Resource Language="pt-PT" />
+    <Resource Language="ru-RU" />
+    <Resource Language="zh-Hans-CN" />
+    <Resource Language="zh-Hant-TW" />
   </Resources>
 
   <Applications>

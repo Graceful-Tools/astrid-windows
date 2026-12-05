@@ -39,7 +39,7 @@ milestones; this tracks the *product*.
 | Keyboard scheme | ✅ | ✅ | The same table, from one fixture |
 | Offline-first with an Outbox | ✅ | ✅ | |
 | Sign-in through the browser | ✅ | ✅ | |
-| Localisation | ✅ (12 languages) | ✅ (English, German) | Windows ships en-US and de-DE (since a8eb5ad, 2026-09-12); a language is a folder. The other ten are AWTD2-173 |
+| Localisation | ✅ (12 languages) | ✅ (12 languages) | The same twelve since task b63d8679 (AWTD2-173), copied from astrid-core's `strings/generated/windows/` and held to it by `crates/astrid-ffi/tests/windows_strings_contract.rs`; a word is changed in the core, not here |
 | Themes | ✅ | ✅ | Ocean, light, dark and auto — the same four the Apple clients store, chosen per machine. Appearance also carries smart task creation on/off and where subtasks appear — indented in lists, or inside the parent only |
 | Task settings | ✅ | ✅ | The web's Tasks page: Email-to-Task on/off and address, default due date and time for emailed tasks — stored on the server through `/api/v1/users/me/smart-tasks`, shaped and validated in the core |
 | Attachments | ✅ | ✅ | Open, attach from disk, paste from the clipboard; drawn in the comment they arrived on. A picture draws as a thumbnail from bytes already on this machine — the Outbox's own copy for one just posted — rather than being fetched back (AITD-308). Queued offline, with the bytes copied so the original can move away |
