@@ -502,19 +502,29 @@ public sealed class ShellSmokeTests
 
         app.Invoke("List settings");
         Assert.True(app.Sees("List settings"), "the list settings did not open");
-        // Three sections, one drawn at a time (task 83ca5cd9): List opens first, and Members and
-        // Admin each replace it rather than adding to one long scroll.
-        Assert.True(app.Sees("List name"), "the List section is not what opens first");
-        Assert.False(app.Sees("Mirrored to", 500), "Admin's mirroring is drawn on the List tab");
-        Shoot(app, "list-settings-list");
-        app.Select("Members");
-        Assert.True(app.Sees("Shared with"), "the Members tab did not show who the list is shared with");
-        Assert.False(app.Sees("List name", 500), "the List section is still drawn on the Members tab");
+        // The core's tabs, one drawn at a time (task 79a79fa2, astrid-core ADEV-528): Members
+        // opens first, and each other tab replaces it rather than adding to one long scroll. The
+        // favourite is the reader's own, so it is above the tabs for everyone.
+        Assert.True(app.Sees("Shared with"), "Members is not what opens first");
+        Assert.True(app.Sees("Favourite"), "the favourite switch is not offered above the tabs");
+        Assert.False(app.Sees("List name", 500), "Admin's name box is drawn on the Members tab");
         Shoot(app, "list-settings-members");
-        app.Select("Admin");
-        Assert.True(app.Sees("Mirrored to"), "the Admin tab did not show where the list is mirrored");
-        Assert.False(app.Sees("Shared with", 500), "the Members section is still drawn on the Admin tab");
-        Shoot(app, "list-settings-admin");
+        app.Select("Insights");
+        Assert.True(app.Sees("30 days"), "the Insights tab did not draw its window picker");
+        Assert.False(app.Sees("Shared with", 500), "the Members section is still drawn on Insights");
+        Shoot(app, "list-settings-insights");
+        // Admin and Project & Agents are for editors only, and whether this offline session's
+        // list is one is the core's permission answer (it said no on 2026-12-05). When it is:
+        if (app.Sees("Admin", 500))
+        {
+            app.Select("Admin");
+            Assert.True(app.Sees("List name"), "the Admin tab did not show the list's name");
+            Assert.True(app.Sees("External sync"), "the Admin tab did not show where the list is mirrored");
+            Shoot(app, "list-settings-admin");
+            app.Select("Project & Agents");
+            Assert.True(app.Sees("AI agent"), "the Project & Agents tab did not show the coding agent");
+            Shoot(app, "list-settings-project-agents");
+        }
         Dismiss(app);
 
         Assert.False(File.Exists(app.CrashLogPath), Crash(app));

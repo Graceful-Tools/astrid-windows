@@ -1,0 +1,121 @@
+using Astrid.App.ViewModels;
+using Astrid.Core.Bindings;
+using Xunit;
+
+namespace Astrid.App.Tests;
+
+/// <summary>
+/// The list's settings are drawn from the core's one layout (task 79a79fa2, astrid-core ADEV-528).
+/// </summary>
+/// <remarks>
+/// The flyout laid out its own three tabs — List, Members, Admin — while iOS and web each laid out
+/// theirs. The order and the gates are <c>astrid_rules::rows::list_settings</c>, locked by
+/// <c>contracts/fixtures/list-settings.json</c>; these go through the real door, so a pin that moves
+/// a tab fails here rather than in a flyout somebody is looking at.
+/// </remarks>
+public class ListSettingsLayoutTests
+{
+    private static ListSettingsInput Editor() => new()
+    {
+        InProject = true,
+        HasBoard = true,
+        CanEditSettings = true,
+    };
+
+    [Fact]
+    public void An_editor_s_tabs_are_the_core_s_with_project_and_agents_last_task_79a79fa2()
+    {
+        var layout = AstridClient.ListSettings(Editor());
+
+        Assert.Equal(
+            ["members", "insights", "admin", "projectAgents"],
+            layout.Tabs.Select(tab => tab.Id));
+        Assert.Equal(
+            ["list_settings.tab.members", "list_settings.tab.insights", "list_settings.tab.admin",
+             "list_settings.tab.project_agents"],
+            layout.Tabs.Select(tab => tab.TitleKey));
+    }
+
+    [Fact]
+    public void A_reader_sees_members_and_insights_only_task_79a79fa2()
+    {
+        var layout = AstridClient.ListSettings(Editor() with { CanEditSettings = false });
+
+        Assert.Equal(["members", "insights"], layout.Tabs.Select(tab => tab.Id));
+    }
+
+    [Fact]
+    public void Board_columns_need_a_board_task_79a79fa2()
+    {
+        var withBoard = AstridClient.ListSettings(Editor());
+        var projectAgents = withBoard.Tabs.Single(tab => tab.Id == "projectAgents");
+        Assert.Equal(
+            ["project", "boardColumns", "boardRows", "goals", "connectedServices", "ideas", "aiAgent",
+             "agentPolicy"],
+            projectAgents.Sections.Select(section => section.Id));
+        Assert.Equal(
+            ["add", "rename", "reorder", "remove"],
+            projectAgents.Sections[1].Rows[0].Operations);
+
+        var noProject = AstridClient.ListSettings(Editor() with { InProject = false });
+        Assert.Equal(
+            ["project", "goals", "aiAgent", "agentPolicy"],
+            noProject.Tabs.Single(tab => tab.Id == "projectAgents").Sections.Select(s => s.Id));
+    }
+
+    [Fact]
+    public void Admin_sections_come_in_the_core_s_order_task_79a79fa2()
+    {
+        var admin = AstridClient.ListSettings(Editor()).Tabs.Single(tab => tab.Id == "admin");
+
+        Assert.Equal(
+            ["nameAndDescription", "appearance", "defaultTaskSettings", "externalSync",
+             "recentlyCompleted", "listId", "dangerZone"],
+            admin.Sections.Select(section => section.Id));
+        Assert.Equal("list_settings.section.danger_zone", admin.Sections[^1].TitleKey);
+        Assert.Equal("destructiveAction", admin.Sections[^1].Rows[0].Kind);
+    }
+
+    /// <summary>
+    /// The view model draws the core's tabs and sections in the core's order, leaving out only the
+    /// sections this shell has no editor for yet, and a tab with nothing left in it.
+    /// </summary>
+    [Fact]
+    public void The_view_model_draws_the_core_s_order_minus_what_it_cannot_draw_task_79a79fa2()
+    {
+        var drawn = ListSettingsViewModel.Drawable(AstridClient.ListSettings(Editor()));
+
+        Assert.Equal(
+            ["members", "insights", "admin", "projectAgents"],
+            drawn.Select(tab => tab.Id));
+        Assert.Equal(
+            ["nameAndDescription", "appearance", "defaultTaskSettings", "externalSync", "dangerZone"],
+            drawn.Single(tab => tab.Id == "admin").Sections.Select(section => section.Id));
+        Assert.Equal(
+            ["boardColumns", "aiAgent"],
+            drawn.Single(tab => tab.Id == "projectAgents").Sections.Select(section => section.Id));
+    }
+
+    /// <summary>
+    /// The flyout has a panel for every section the view model says it draws, and no other — a
+    /// section listed without a panel would be a title over nothing; a panel not listed, a section
+    /// the core lays out that never shows.
+    /// </summary>
+    [Fact]
+    public void The_flyout_has_a_panel_for_exactly_the_drawn_sections_task_79a79fa2()
+    {
+        System.Xml.Linq.XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var flyout = System.Xml.Linq.XDocument.Load(Path.Combine(
+            LocalisationTests.AppDirectory(), "Views", "ListSettingsFlyout.xaml")).Root!;
+        var parking = flyout.Descendants().Single(e => (string?)e.Attribute(x + "Name") == "Parking");
+        var tags = parking.Elements()
+            .Select(e => (string?)e.Attribute("Tag"))
+            .OfType<string>()
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(ListSettingsViewModel.DrawnSections.Order(StringComparer.Ordinal), tags);
+    }
+
+    // That every title has a word is crates/astrid-ffi/tests/copy_catalog_contract.rs's question:
+    // it reads the resw and Strings.cs against the core's whole catalog, which this project cannot.
+}

@@ -802,8 +802,63 @@ public sealed class ListSettingsViewModel : ObservableObject
             Replace(Members, settings.Members
                 .Select(member => new ListMemberRow(member, settings.CanManageMembers))
                 .ToList());
+            RefreshLayout();
         }
     }
+
+    // ── The layout (task 79a79fa2, astrid-core ADEV-528) ────────────────────────────────────
+    //
+    // Which tabs there are, in what order, which sections each holds and when each shows is the
+    // core's one layout, shared with iOS, the Mac and web. The flyout draws what comes back; the
+    // only thing this side knows is which sections it has an editor for.
+
+    /// <summary>
+    /// The sections this shell has an editor for. Everything else the core lays out — the
+    /// description, recently completed, the list id, the project picker, board rows, goals and
+    /// guardrails, connected services, how ideas are judged, agent policy — is left out until it
+    /// has one (docs/PARITY.md), rather than drawn as a heading over nothing.
+    /// </summary>
+    public static readonly IReadOnlySet<string> DrawnSections = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "members",
+        "insights",
+        "nameAndDescription",
+        "appearance",
+        "defaultTaskSettings",
+        "externalSync",
+        "dangerZone",
+        "boardColumns",
+        "aiAgent",
+    };
+
+    /// <summary>The core's tabs and sections, in its order, cut to what this shell can draw.</summary>
+    public static IReadOnlyList<SettingsTab> Drawable(ListSettingsLayout layout) =>
+        layout.Tabs
+            .Select(tab => tab with { Sections = tab.Sections.Where(s => DrawnSections.Contains(s.Id)).ToList() })
+            .Where(tab => tab.Sections.Count > 0)
+            .ToList();
+
+    private IReadOnlyList<SettingsTab> _tabs = [];
+
+    /// <summary>The flyout's tabs, each with the sections it draws, in the core's order.</summary>
+    public IReadOnlyList<SettingsTab> Tabs
+    {
+        get => _tabs;
+        private set => Set(ref _tabs, value);
+    }
+
+    /// <summary>
+    /// Ask the core for the layout of this list for this reader. A project here always shows a
+    /// board, so "in a project" and "has a board" are one fact on Windows. Filters stay in the
+    /// toolbar, as on web.
+    /// </summary>
+    private void RefreshLayout() =>
+        Tabs = Drawable(AstridClient.ListSettings(new ListSettingsInput
+        {
+            InProject = HasBoard,
+            HasBoard = HasBoard,
+            CanEditSettings = CanManageList,
+        }));
 
     /// <summary>Invite somebody by email.</summary>
     public async Task<bool> InviteAsync(string email, string role = "member",
