@@ -334,9 +334,14 @@
             -->
             <StackPanel x:Name="ConnectedServicesPanel" Tag="connectedServices" Spacing="{StaticResource AstridSpace4}">
                 <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.Connectors, Mode=OneWay}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{StaticResource AstridSpace8}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="bindings:Connector">
-                            <Grid ColumnSpacing="{StaticResource AstridSpace8}" Padding="0,4">
+                            <Grid ColumnSpacing="{StaticResource AstridSpace8}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
