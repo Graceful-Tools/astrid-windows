@@ -1186,6 +1186,9 @@
   <data name="list_settings_section_list_id" xml:space="preserve">
     <value>목록 ID</value>
   </data>
+  <data name="actions_copy" xml:space="preserve">
+    <value>복사</value>
+  </data>
   <data name="list_settings_section_name_and_description" xml:space="preserve">
     <value>이름 및 설명</value>
   </data>

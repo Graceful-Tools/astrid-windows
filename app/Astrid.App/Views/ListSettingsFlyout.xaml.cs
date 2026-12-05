@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Astrid.App.ViewModels;
 using Astrid.Core.Bindings;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -32,6 +33,12 @@ public sealed partial class ListSettingsFlyout : UserControl
     public ListSettingsFlyout()
     {
         InitializeComponent();
+        // Words from the core's catalog rather than x:Uid literals (task 2f92f769): the rows are
+        // the core's, and so are their labels.
+        ListDescriptionBox.Header = Strings.Get("list_settings.row.description");
+        AutomationProperties.SetName(ListDescriptionBox, Strings.Get("list_settings.row.description"));
+        CopyListIdButton.Content = Strings.Get("actions.copy");
+        AutomationProperties.SetName(CopyListIdButton, Strings.Get("actions.copy"));
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -184,6 +191,12 @@ public sealed partial class ListSettingsFlyout : UserControl
         await Shell.ListSettings.RenameAsync(ListNameBox.Text);
         await Shell.Sidebar.LoadAsync();
     }
+
+    private async void OnListDescriptionChanged(object sender, RoutedEventArgs args) =>
+        await Shell.ListSettings.SetDescriptionAsync(ListDescriptionBox.Text);
+
+    private void OnCopyListId(object sender, RoutedEventArgs args) =>
+        ClipboardText.Copy(Shell.ListSettings.ListId);
 
     // ── How the list looks, and who can see it (task 53780e75) ─────────────────────────────
 

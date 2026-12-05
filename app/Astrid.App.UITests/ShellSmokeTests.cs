@@ -520,6 +520,10 @@ public sealed class ShellSmokeTests
             app.Select("Admin");
             Assert.True(app.Sees("List name"), "the Admin tab did not show the list's name");
             Assert.True(app.Sees("External sync"), "the Admin tab did not show where the list is mirrored");
+            // The description row and the list id (task 2f92f769), labelled from the core's catalog.
+            Assert.True(app.Sees("Description"), "the Admin tab did not show the list's description");
+            Assert.True(app.Sees("List ID"), "the Admin tab did not show the list id");
+            Assert.True(app.Sees("Copy"), "the list id has no Copy button");
             Shoot(app, "list-settings-admin");
             app.Select("Project & Agents");
             Assert.True(app.Sees("AI agent"), "the Project & Agents tab did not show the coding agent");

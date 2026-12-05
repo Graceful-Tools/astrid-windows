@@ -725,6 +725,83 @@ public sealed class ListSettingsViewModelTests
         Assert.DoesNotContain("updateList", core.SentKinds());
     }
 
+    // ── The description and the list id (task 2f92f769, astrid-core ADEV-528) ────────────────
+
+    /// <summary>
+    /// The core's layout puts a description row under the name, moved from web's Agents tab. The
+    /// core's <c>listMembers</c> already carries it, so the row reads it from there.
+    /// </summary>
+    [Fact]
+    public async Task The_description_is_read_from_the_list_task_2f92f769()
+    {
+        var core = new FakeCore().AnswerOk("listMembers", new
+        {
+            listId = "l1",
+            name = "Work",
+            description = "What the agents should know",
+            canManageList = true,
+            members = Array.Empty<object>(),
+        });
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("l1");
+
+        Assert.Equal("What the agents should know", view.Description);
+    }
+
+    /// <summary>A changed description is an ordinary list edit, through the Outbox.</summary>
+    [Fact]
+    public async Task A_changed_description_is_written_task_2f92f769()
+    {
+        var core = new FakeCore().AnswerOk("listMembers", Settings()).AnswerOk("updateList");
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("l1");
+
+        Assert.True(await view.SetDescriptionAsync("  Ship the Windows app  "));
+
+        Assert.Contains("\"description\":\"Ship the Windows app\"",
+            core.Sent.First(sent => sent.Contains("updateList")));
+        Assert.Equal("Ship the Windows app", view.Description);
+    }
+
+    /// <summary>
+    /// Leaving the box unchanged writes nothing — it commits on losing focus, which happens every
+    /// time somebody tabs through — but emptying it is a change: a description may be cleared.
+    /// </summary>
+    [Fact]
+    public async Task An_unchanged_description_writes_nothing_and_a_cleared_one_writes_empty_task_2f92f769()
+    {
+        var core = new FakeCore().AnswerOk("listMembers", new
+        {
+            listId = "l1",
+            name = "Work",
+            description = "Old",
+            canManageList = true,
+            members = Array.Empty<object>(),
+        }).AnswerOk("updateList");
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("l1");
+
+        Assert.False(await view.SetDescriptionAsync("Old"));
+        Assert.DoesNotContain("updateList", core.SentKinds());
+
+        Assert.True(await view.SetDescriptionAsync("   "));
+        Assert.Contains("\"description\":\"\"", core.Sent.First(sent => sent.Contains("updateList")));
+        Assert.Equal(string.Empty, view.Description);
+    }
+
+    /// <summary>A list with no description reads as empty, and an empty box is then no change.</summary>
+    [Fact]
+    public async Task No_description_is_empty_and_an_empty_box_is_no_change_task_2f92f769()
+    {
+        var core = new FakeCore().AnswerOk("listMembers", Settings());
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("l1");
+
+        Assert.Equal(string.Empty, view.Description);
+        Assert.False(await view.SetDescriptionAsync(""));
+        Assert.DoesNotContain("updateList", core.SentKinds());
+    }
+
     // ── Handing a list over (web tasks f4b40af3, 359ca48f; Apple AITD-392) ──────────────────
 
     /// <summary>
