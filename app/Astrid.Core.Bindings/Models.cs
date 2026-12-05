@@ -2829,6 +2829,9 @@ public sealed record Goal
 
     /// <summary>Where it is now, e.g. "6.1%".</summary>
     [JsonPropertyName("current")] public string? Current { get; init; }
+
+    /// <summary>The day the target should be hit, <c>YYYY-MM-DD</c> (web ADEV-359, core ADEV-588).</summary>
+    [JsonPropertyName("targetDate")] public string? TargetDate { get; init; }
 }
 
 /// <summary>One guardrail: what must not happen, and whether a person or a program checks it.</summary>
@@ -2840,6 +2843,12 @@ public sealed record Guardrail
 
     /// <summary><c>stated</c> (people and agents judge it) or <c>enforced</c> (a program checks it).</summary>
     [JsonPropertyName("kind")] public string Kind { get; init; } = "stated";
+
+    /// <summary>
+    /// What a program evaluates for an enforced guardrail, kept as the server sent it so a save
+    /// sends it back (task a2174b80).
+    /// </summary>
+    [JsonPropertyName("check")] public JsonElement? Check { get; init; }
 
     [JsonIgnore] public bool IsEnforced => Kind == "enforced";
 }

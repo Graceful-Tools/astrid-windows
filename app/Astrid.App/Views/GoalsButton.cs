@@ -30,6 +30,20 @@ public sealed partial class GoalsButton : ContentControl
         new PropertyMetadata(null, (owner, change) => ((GoalsButton)owner).Watch(
             change.OldValue as GoalsViewModel, change.NewValue as GoalsViewModel)));
 
+    /// <summary>
+    /// Draw the goals, the guardrails and Edit in place rather than behind a button — the list
+    /// settings' goals section (task a2174b80), which is already inside a flyout.
+    /// </summary>
+    public static readonly DependencyProperty InlineProperty = DependencyProperty.Register(
+        nameof(Inline), typeof(bool), typeof(GoalsButton),
+        new PropertyMetadata(false, (owner, _) => ((GoalsButton)owner).Rebuild()));
+
+    public bool Inline
+    {
+        get => (bool)GetValue(InlineProperty);
+        set => SetValue(InlineProperty, value);
+    }
+
     public GoalsButton()
     {
         HorizontalContentAlignment = HorizontalAlignment.Stretch;
@@ -70,6 +84,12 @@ public sealed partial class GoalsButton : ContentControl
         {
             Visibility = Visibility.Collapsed;
             Content = null;
+            return;
+        }
+        if (Inline)
+        {
+            Content = Lists(goals);
+            Visibility = Visibility.Visible;
             return;
         }
         var label = goals.HasAny

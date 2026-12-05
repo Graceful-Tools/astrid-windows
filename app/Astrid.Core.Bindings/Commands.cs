@@ -657,7 +657,7 @@ public static class Commands
     public static object GetProjectGoals(string projectId) =>
         new ProjectGoalsRequest("getProjectGoals", projectId);
 
-    /// <summary>The goals of the board a list is on. Read-only: there is no list write.</summary>
+    /// <summary>The goals of the board a list is on; <see cref="SetListGoals"/> writes them.</summary>
     public static object GetListGoals(string listId) =>
         new ListGoalsRequest("getListGoals", listId);
 
@@ -671,6 +671,18 @@ public static class Commands
     public static object SetProjectGoals(string projectId, IReadOnlyList<GoalDraft> goals,
         IReadOnlyList<GuardrailDraft> guardrails) =>
         new SetProjectGoalsRequest("setProjectGoals", projectId, goals, guardrails);
+
+    /// <summary>
+    /// Replace the goals and guardrails of the project a list is in, from the list (core ADEV-588,
+    /// web ADEV-476, task a2174b80).
+    /// </summary>
+    /// <remarks>
+    /// A list in no project is fine: the server makes its goals-only project on the first save. The
+    /// echo answers for the list. Sent at once, and journalled through the Outbox only when offline.
+    /// </remarks>
+    public static object SetListGoals(string listId, IReadOnlyList<GoalDraft> goals,
+        IReadOnlyList<GuardrailDraft> guardrails) =>
+        new SetListGoalsRequest("setListGoals", listId, goals, guardrails);
 
     public static object SaveProjectBoardRows(string projectId,
         IReadOnlyList<string>? listIds = null, string? addListId = null,
@@ -1632,18 +1644,35 @@ public static class Commands
         [property: JsonPropertyName("projectId")] string ProjectId,
         [property: JsonPropertyName("goals")] IReadOnlyList<GoalDraft> Goals,
         [property: JsonPropertyName("guardrails")] IReadOnlyList<GuardrailDraft> Guardrails);
+
+    private sealed record SetListGoalsRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("listId")] string ListId,
+        [property: JsonPropertyName("goals")] IReadOnlyList<GoalDraft> Goals,
+        [property: JsonPropertyName("guardrails")] IReadOnlyList<GuardrailDraft> Guardrails);
 }
 
 /// <summary>One goal as it is sent: no <c>Id</c> on a new row (core <c>GoalDraft</c>).</summary>
+/// <remarks>
+/// The server replaces goals whole, so <c>targetDate</c> has to be sent back or a save erases a date
+/// set on web (task a2174b80, core ADEV-588). <c>metric</c> is left out: the server keeps the stored
+/// block on omit.
+/// </remarks>
 public sealed record GoalDraft(
     [property: JsonPropertyName("id")] string? Id,
     [property: JsonPropertyName("statement")] string Statement,
     [property: JsonPropertyName("measure")] string? Measure,
     [property: JsonPropertyName("target")] string? Target,
-    [property: JsonPropertyName("current")] string? Current);
+    [property: JsonPropertyName("current")] string? Current,
+    [property: JsonPropertyName("targetDate")] string? TargetDate = null);
 
 /// <summary>One guardrail as it is sent: <c>stated</c> or <c>enforced</c> (core <c>GuardrailDraft</c>).</summary>
+/// <remarks>
+/// <c>check</c> is what a program evaluates for an enforced guardrail. It is sent back as it arrived,
+/// because the replace-whole write would otherwise drop a check set on web (task a2174b80).
+/// </remarks>
 public sealed record GuardrailDraft(
     [property: JsonPropertyName("id")] string? Id,
     [property: JsonPropertyName("statement")] string Statement,
-    [property: JsonPropertyName("kind")] string Kind);
+    [property: JsonPropertyName("kind")] string Kind,
+    [property: JsonPropertyName("check")] JsonElement? Check = null);

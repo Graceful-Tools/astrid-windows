@@ -85,9 +85,40 @@ public sealed class ListSettingsViewModelTests
 
         await view.LoadAsync("l1");
 
-        Assert.Equal(["listMembers", "refreshListMembers"], core.SentKinds());
+        Assert.Equal(["listMembers", "refreshListMembers", "getListGoals"], core.SentKinds());
         Assert.Equal(2, view.Members.Count);
         Assert.Null(view.ErrorMessage);
+    }
+
+    /// <summary>
+    /// The goals section reads the list's goals and saves through the list (task a2174b80), so a
+    /// list in no project is offered the editor and the server makes the project on the first save.
+    /// </summary>
+    [Fact]
+    public async Task The_goals_section_reads_and_writes_through_the_list_task_a2174b80()
+    {
+        var core = new FakeCore()
+            .AnswerOk("listMembers", Settings())
+            .AnswerOk("getListGoals", new
+            {
+                listId = "l1", projectId = (string?)null, projectName = (string?)null,
+                goals = Array.Empty<object>(), guardrails = Array.Empty<object>(), canEdit = true,
+            })
+            .AnswerOk("setListGoals", new
+            {
+                listId = "l1", projectId = "p9", projectName = "Work", canEdit = true,
+                goals = new object[] { new { id = "g1", statement = "Ship it" } },
+                guardrails = Array.Empty<object>(),
+            });
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("l1");
+
+        Assert.True(view.Goals.CanEdit);
+        Assert.False(view.Goals.HasAny);
+
+        Assert.True(await view.Goals.SaveAsync([GoalsViewModel.Draft((Goal?)null, "Ship it", null, null, null)], []));
+        Assert.Contains(core.Sent, json => json.Contains("\"kind\":\"setListGoals\"") && json.Contains("\"listId\":\"l1\""));
+        Assert.Equal("g1", Assert.Single(view.Goals.Goals).Id);
     }
 
     /// <summary>
@@ -473,7 +504,7 @@ public sealed class ListSettingsViewModelTests
         Assert.False(await view.SetFavoriteAsync(true));
         Assert.False(await view.SetPrivacyAsync("PRIVATE"));
 
-        Assert.Equal(["listMembers", "refreshListMembers"], core.SentKinds());
+        Assert.Equal(["listMembers", "refreshListMembers", "getListGoals"], core.SentKinds());
     }
 
     [Fact]
@@ -632,7 +663,8 @@ public sealed class ListSettingsViewModelTests
 
         var invite = core.Sent.First(sent => sent.Contains("inviteToList"));
         Assert.Contains("sam@example.test", invite);
-        Assert.Equal(["listMembers", "refreshListMembers", "inviteToList", "listMembers", "refreshListMembers"], core.SentKinds());
+        Assert.Equal(["listMembers", "refreshListMembers", "getListGoals", "inviteToList", "listMembers",
+            "refreshListMembers", "getListGoals"], core.SentKinds());
     }
 
     /// <summary>A blank box is not an invitation.</summary>
