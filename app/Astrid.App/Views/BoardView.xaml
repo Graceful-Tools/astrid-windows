@@ -130,7 +130,7 @@
                             </Grid>
                         </Grid>
                     </Button>
-                    <StackPanel Grid.Column="1" Spacing="3">
+                    <StackPanel Grid.Column="1" Spacing="{StaticResource AstridSpace4}">
                         <!--
                             The key, muted, above the title (task 99da12e0). This is the one
                             surface where it earns its place: on a board the key is shared
@@ -214,7 +214,7 @@
             there.
         -->
         <StackPanel Grid.Row="0" Grid.RowSpan="2"
-                    Spacing="6"
+                    Spacing="{StaticResource AstridSpace8}"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Visibility="{x:Bind Shell.ShowsNoBoardNotice, Mode=OneWay, Converter={StaticResource Visible}}">
@@ -427,7 +427,7 @@
                                         Padding="10,8"
                                         BorderThickness="0,1,0,0"
                                         BorderBrush="{ThemeResource AstridBorder}">
-                                    <Grid ColumnSpacing="6">
+                                    <Grid ColumnSpacing="{StaticResource AstridSpace8}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
@@ -472,8 +472,8 @@
                                                     a7748274, the same trap the list's field hit).
                                                 -->
                                                 <Flyout x:Name="ColumnAddSettingsFlyout">
-                                                    <StackPanel Spacing="10" MinWidth="220">
-                                                        <StackPanel x:Uid="add_card_priority" Orientation="Horizontal" Spacing="6"
+                                                    <StackPanel Spacing="{StaticResource AstridSpace12}" MinWidth="220">
+                                                        <StackPanel x:Uid="add_card_priority" Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}"
                                                                     AutomationProperties.Name="Priority">
                                                             <Button x:Uid="add_card_priority_none" Tag="0" Content="&#x25CB;"
                                                                     Style="{StaticResource PriorityChoice}"

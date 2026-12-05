@@ -22,8 +22,8 @@ namespace Astrid.App.Tests;
 /// has emitted the space scale as <c>Thickness</c> (<c>AstridInset*</c>) and the <c>layout.*</c>
 /// tokens since ADEV-215; the layout tokens are held by the two task <c>5988cf90</c> tests at the
 /// foot of this file, and moving the remaining uniform paddings onto <c>AstridInset*</c> is
-/// follow-up work. An off-scale literal (a 10, a 14) is left alone here too: snapping it moves
-/// pixels.
+/// follow-up work. Off-scale gaps and radii (a 6, a 10, a 14) were snapped onto the scale by
+/// task <c>4076d1ed</c>, which holds them there.
 /// </para>
 /// <para>
 /// The scales are read from <c>tokens.resolved.json</c>, not typed here, so a re-vendor that adds
@@ -194,6 +194,89 @@ public sealed class DesignLayoutScaleTests
             }
         }
         Assert.True(restated.Count == 0, string.Join(Environment.NewLine, restated));
+    }
+
+    /// <summary>
+    /// The one hand-written radius that is neither a scale step nor a circle, with why.
+    /// </summary>
+    private static readonly Dictionary<string, string> OffScaleRadii = new(StringComparer.Ordinal)
+    {
+        ["SettingsView.xaml: Width=14 Height=14 CornerRadius=3"] =
+            "the Settings brand mark: a 14-pixel square drawn inside the 32-pixel accent tile, art "
+            + "in proportion to its tile (3/14 against the tile's 8/32), not a component corner",
+    };
+
+    /// <summary>
+    /// No gap or radius is off the generated scale (task 4076d1ed). Jon, 2026-11-29: snap every
+    /// off-scale value to the existing scale and take the visual change.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A view writes no gap literal at all: with the 6s, 10s, 3s and 14 snapped, every gap is a
+    /// step, and a step is named, not typed. <c>ShellResources.xaml</c>'s styles resolve before the
+    /// merged dictionaries, so their gaps stay literal, but each must still be a step.
+    /// </para>
+    /// <para>
+    /// A radius literal survives only as a circle: half of an equal width and height on the same
+    /// element or style. That corner is the shape's size, not a scale step, and naming it after
+    /// one would be a lie that the next re-vendor acts on.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void No_gap_or_radius_is_off_the_scale_task_4076d1ed()
+    {
+        var space = SpaceSteps();
+        var off = new List<string>();
+        var shellPath = Path.Combine(LocalisationTests.AppDirectory(), "Views", "ShellResources.xaml");
+
+        foreach (var (file, text) in ViewTexts())
+        {
+            foreach (Match match in Regex.Matches(text, @"\b(?:Spacing|ColumnSpacing|RowSpacing)=""[0-9.]+"""))
+            {
+                off.Add($"{file}: {match.Value} is a gap typed by hand; name its AstridSpace step");
+            }
+        }
+        foreach (Match match in Regex.Matches(File.ReadAllText(shellPath),
+                     @"<Setter Property=""(?:Spacing|ColumnSpacing|RowSpacing)"" Value=""(?<value>[0-9.]+)"""))
+        {
+            if (!space.ContainsKey(match.Groups["value"].Value))
+            {
+                off.Add($"ShellResources.xaml: {match.Value} is off the space scale");
+            }
+        }
+
+        string? Attr(XElement element, string name) =>
+            (string?)element.Attribute(name)
+            ?? element.Elements()
+                .Where(child => child.Name.LocalName == "Setter" && (string?)child.Attribute("Property") == name)
+                .Select(child => (string?)child.Attribute("Value"))
+                .FirstOrDefault();
+
+        var files = DesignMetrics.Views(LocalisationTests.AppDirectory()).Append(shellPath).Distinct();
+        foreach (var path in files)
+        {
+            var file = Path.GetFileName(path);
+            foreach (var element in XDocument.Load(path).Descendants())
+            {
+                var radius = Attr(element, "CornerRadius");
+                if (radius is null || !Regex.IsMatch(radius, @"^[0-9.]+$"))
+                {
+                    continue;
+                }
+                var (width, height) = (Attr(element, "Width"), Attr(element, "Height"));
+                var r = double.Parse(radius, CultureInfo.InvariantCulture);
+                var circle = width is not null && width == height
+                    && double.TryParse(width, NumberStyles.Float, CultureInfo.InvariantCulture, out var side)
+                    && side == 2 * r;
+                var shape = $"{file}: Width={width ?? "-"} Height={height ?? "-"} CornerRadius={radius}";
+                if (!circle && !OffScaleRadii.ContainsKey(shape))
+                {
+                    off.Add($"{shape} is neither a circle nor a named radius step");
+                }
+            }
+        }
+
+        Assert.True(off.Count == 0, string.Join(Environment.NewLine, off));
     }
 
     /// <summary>

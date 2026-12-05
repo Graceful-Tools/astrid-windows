@@ -92,7 +92,7 @@
                                            Foreground="{ThemeResource AstridTextMuted}"
                                            Visibility="{x:Bind IsSystem, Converter={StaticResource Visible}}" />
 
-                                <Border CornerRadius="10"
+                                <Border CornerRadius="{StaticResource AstridRadiusLarge}"
                                         Padding="{StaticResource AstridInset12}"
                                         MaxWidth="240"
                                         Background="{x:Bind IsMine, Converter={StaticResource BubbleBrush}}"
@@ -132,7 +132,7 @@
                            TextWrapping="Wrap"
                            Text="{x:Bind Shell.Chat.ErrorMessage, Mode=OneWay}"
                            Visibility="{x:Bind Shell.Chat.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
-                <Grid ColumnSpacing="6">
+                <Grid ColumnSpacing="{StaticResource AstridSpace8}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />

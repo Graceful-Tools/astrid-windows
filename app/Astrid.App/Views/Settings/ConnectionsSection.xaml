@@ -23,7 +23,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Spacing="{StaticResource AstridSpace2}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
                             <TextBlock Text="{x:Bind Name}"
                                        FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis"
@@ -32,7 +32,7 @@
                                 The heading already names the category;
                                 only an app has an owner left to say.
                             -->
-                            <Border CornerRadius="4" Padding="6,1"
+                            <Border CornerRadius="{StaticResource AstridRadiusSmall}" Padding="6,1"
                                     BorderThickness="1"
                                     BorderBrush="{ThemeResource AstridBorder}"
                                     VerticalAlignment="Center"
@@ -41,7 +41,7 @@
                                            FontSize="10"
                                            Foreground="{ThemeResource AstridTextMuted}" />
                             </Border>
-                            <Border CornerRadius="4" Padding="6,1"
+                            <Border CornerRadius="{StaticResource AstridRadiusSmall}" Padding="6,1"
                                     Background="{ThemeResource AstridBorder}"
                                     VerticalAlignment="Center">
                                 <TextBlock Text="{x:Bind Status, Converter={StaticResource ConnectionStatus}}"
@@ -99,7 +99,7 @@
         unused, which can be edited and what a draft may say
         are the core's answers. This draws them.
     -->
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="{StaticResource AstridSpace12}">
         <!--
             Section 1, continued: the connections filed on an agent's row by the core's
             agentSection rule (task f37ae741). A token working as Claude is shown here, under
@@ -271,7 +271,7 @@
                 Padding="10,8"
                 Background="{ThemeResource AstridSurfaceHover}"
                 Visibility="{x:Bind Shell.Settings.Connections.HasMintedClient, Mode=OneWay, Converter={StaticResource Visible}}">
-            <StackPanel Spacing="6">
+            <StackPanel Spacing="{StaticResource AstridSpace8}">
                 <TextBlock x:Uid="copy_the_secret_now_it_is" Text="Copy the secret now - it is not shown again."
                            FontSize="{StaticResource AstridTypeCompactLabelSize}"
                            Foreground="{ThemeResource AstridTextMuted}" />

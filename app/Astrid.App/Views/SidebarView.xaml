@@ -37,7 +37,7 @@
                 <!-- How many are behind it. The web puts this on every row and it is the one
                      number that makes a sidebar worth reading. -->
                 <Border Grid.Column="2"
-                        CornerRadius="4"
+                        CornerRadius="{StaticResource AstridRadiusSmall}"
                         Padding="6,1"
                         VerticalAlignment="Center"
                         Background="{ThemeResource AstridSurfaceHover}"
@@ -159,7 +159,7 @@
                                             <TextBlock Text="{x:Bind LabelKey, Converter={StaticResource PickTitle}}"
                                                        Style="{ThemeResource CaptionTextBlockStyle}"
                                                        Foreground="{ThemeResource AstridTextSecondary}" />
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
                                                 <TextBlock Text="{x:Bind TaskIdentifier}"
                                                            Style="{ThemeResource CaptionTextBlockStyle}"
                                                            Foreground="{ThemeResource AstridTextMuted}"
@@ -381,16 +381,16 @@
                                                 <!-- Whose, and how much is in it: the numbers wear
                                                      glyphs rather than words, so nothing here needs
                                                      translating. -->
-                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
                                                     <TextBlock Text="{x:Bind OwnerName}" FontSize="{StaticResource AstridTypeCompactLabelSize}"
                                                                Foreground="{ThemeResource AstridTextMuted}" />
-                                                    <StackPanel Orientation="Horizontal" Spacing="3">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace4}">
                                                         <FontIcon Glyph="&#xE73A;" FontSize="10"
                                                                   Foreground="{ThemeResource AstridTextMuted}" />
                                                         <TextBlock Text="{x:Bind TaskCount}" FontSize="{StaticResource AstridTypeCompactLabelSize}"
                                                                    Foreground="{ThemeResource AstridTextMuted}" />
                                                     </StackPanel>
-                                                    <StackPanel Orientation="Horizontal" Spacing="3">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace4}">
                                                         <FontIcon Glyph="&#xE716;" FontSize="10"
                                                                   Foreground="{ThemeResource AstridTextMuted}" />
                                                         <TextBlock Text="{x:Bind MemberCount}" FontSize="{StaticResource AstridTypeCompactLabelSize}"
@@ -457,7 +457,7 @@
                     AutomationProperties.Name="Account"
                     ToolTipService.ToolTip="Account and settings"
                     Click="OnOpenSettings">
-                <Grid ColumnSpacing="10">
+                <Grid ColumnSpacing="{StaticResource AstridSpace8}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />

@@ -16,7 +16,7 @@
         in the evening and a desk under an office light are
         different questions.
     -->
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="{StaticResource AstridSpace12}">
         <ComboBox x:Uid="theme_box" x:Name="ThemeBox"
                   Header="Theme"
                   AutomationProperties.Name="Appearance"

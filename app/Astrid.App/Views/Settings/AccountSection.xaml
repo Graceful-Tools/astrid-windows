@@ -9,7 +9,7 @@
     xmlns:settings="using:Astrid.App.Views.Settings"
     xmlns:viewmodels="using:Astrid.App.ViewModels">
 
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="{StaticResource AstridSpace12}">
         <!--
             Sync and sign out belong to the account, and
             putting them here is what leaves the list's own
@@ -80,7 +80,7 @@
         <TextBlock x:Name="VerificationTitle" Margin="0,10,0,0"
                    FontWeight="SemiBold"
                    Foreground="{ThemeResource AstridTextPrimary}" />
-        <StackPanel Orientation="Horizontal" Spacing="10">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
             <TextBlock x:Uid="verification_state" VerticalAlignment="Center"
                        AutomationProperties.Name="Verification state"
                        Text="{x:Bind Shell.Settings.Account.VerificationKey, Mode=OneWay, Converter={StaticResource Words}}" />

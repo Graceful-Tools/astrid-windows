@@ -28,6 +28,29 @@
     <x:Double x:Key="AstridTypeCompactDetailBodySize">13</x:Double>
     <!-- The one step of the Thickness space scale a style here pads with (task 2bd2ea4f). -->
     <Thickness x:Key="AstridInset12">12</Thickness>
+    <!--
+        The corner-radius scale (task 77d17dc8), in the Mac's values:
+        `radiusSmall/Medium/Large/XLarge` = 6/8/12/16.
+
+        Taken from the Mac deliberately, and it is the ONE axis where that is the right
+        reference. The `Astrid*` brushes above are web's, named after
+        `astrid-web/styles/themes/*.css` so a value can be checked against that file — and on
+        colour it is the Mac that drifted, so moving those toward it would be a regression.
+        Radius is different: Windows had no scale at all, so there was nothing to diverge from,
+        and web's own base radius token is 8px, the middle step here either way.
+
+        Stated here for the same reason as the two DetailField numbers below: the detail pane
+        alone had hard-coded 4, 6, 8, 10 and 12 across fourteen elements, which is how the
+        alignment sum came to be retyped eleven times before anyone wrote it down. It sits at the
+        top of the file because a style can name only a key declared above it, and the styles
+        below now name these steps rather than typing 8 (task 4076d1ed). `DesignRadiusScaleTests`
+        is this one's pin, and it asserts both halves — that the scale exists, and that the
+        pane references it rather than restating a number.
+    -->
+    <CornerRadius x:Key="AstridRadiusSmall">6</CornerRadius>
+    <CornerRadius x:Key="AstridRadiusMedium">8</CornerRadius>
+    <CornerRadius x:Key="AstridRadiusLarge">12</CornerRadius>
+    <CornerRadius x:Key="AstridRadiusXLarge">16</CornerRadius>
     <local:PriorityBrushConverter x:Key="PriorityBrush" />
     <local:DepthIndentConverter x:Key="DepthIndent" />
     <local:BoolToVisibilityConverter x:Key="Visible" />
@@ -123,7 +146,7 @@
         <Setter Property="Width" Value="36" />
         <Setter Property="Height" Value="36" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CornerRadius" Value="{StaticResource AstridRadiusMedium}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -160,7 +183,7 @@
         <Setter Property="Width" Value="32" />
         <Setter Property="Height" Value="32" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="{StaticResource AstridRadiusSmall}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{ThemeResource AstridTextMuted}" />
@@ -198,28 +221,6 @@
     -->
     <x:Double x:Key="DetailFieldIconColumn">32</x:Double>
     <x:Double x:Key="DetailFieldGap">8</x:Double>
-
-    <!--
-        The corner-radius scale (task 77d17dc8), in the Mac's values:
-        `radiusSmall/Medium/Large/XLarge` = 6/8/12/16.
-
-        Taken from the Mac deliberately, and it is the ONE axis where that is the right
-        reference. The `Astrid*` brushes above are web's, named after
-        `astrid-web/styles/themes/*.css` so a value can be checked against that file — and on
-        colour it is the Mac that drifted, so moving those toward it would be a regression.
-        Radius is different: Windows had no scale at all, so there was nothing to diverge from,
-        and web's own base radius token is 8px, the middle step here either way.
-
-        Stated here for the same reason as the two numbers above: the detail pane alone had
-        hard-coded 4, 6, 8, 10 and 12 across fourteen elements, which is how the alignment sum
-        came to be retyped eleven times before anyone wrote it down. `DesignRadiusScaleTests`
-        is this one's pin, and it asserts both halves — that the scale exists, and that the
-        pane references it rather than restating a number.
-    -->
-    <CornerRadius x:Key="AstridRadiusSmall">6</CornerRadius>
-    <CornerRadius x:Key="AstridRadiusMedium">8</CornerRadius>
-    <CornerRadius x:Key="AstridRadiusLarge">12</CornerRadius>
-    <CornerRadius x:Key="AstridRadiusXLarge">16</CornerRadius>
 
     <!--
         How wide a selection outline is (astrid-core DS5, task 787c7aa5).
@@ -272,7 +273,7 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="8,6" />
         <Setter Property="MinHeight" Value="36" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CornerRadius" Value="{StaticResource AstridRadiusMedium}" />
         <Setter Property="Margin" Value="0,0,0,2" />
         <Setter Property="Background" Value="Transparent" />
         <!--
@@ -579,7 +580,7 @@
         offscreen looks like, and the only way to remove a row with a mouse was invisible.
     -->
     <Style x:Key="SwimlaneRowHeadStyle" TargetType="Grid">
-        <Setter Property="ColumnSpacing" Value="6" />
+        <Setter Property="ColumnSpacing" Value="8" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
     <Style x:Key="SwimlaneRowDotStyle" TargetType="Border">
@@ -662,7 +663,7 @@
         <Setter Property="Foreground" Value="{ThemeResource AstridTextPrimary}" />
     </Style>
     <Style x:Key="SidebarProjectRowStyle" TargetType="Grid">
-        <Setter Property="ColumnSpacing" Value="6" />
+        <Setter Property="ColumnSpacing" Value="8" />
         <Setter Property="Margin" Value="0,0,0,2" />
     </Style>
     <!-- The chevron, which only turns: tapping the project's NAME opens its board. -->
@@ -713,7 +714,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style x:Key="SidebarProjectListGridStyle" TargetType="Grid">
-        <Setter Property="ColumnSpacing" Value="6" />
+        <Setter Property="ColumnSpacing" Value="8" />
     </Style>
     <Style x:Key="SidebarProjectListNameStyle" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center" />
