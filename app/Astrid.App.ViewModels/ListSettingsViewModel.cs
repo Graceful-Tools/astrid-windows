@@ -293,6 +293,134 @@ public sealed class ListSettingsViewModel : ObservableObject
         return true;
     }
 
+    // ── The board's rows (task 44e3c6b7) ───────────────────────────────────────────────────
+    //
+    // Which lists this person's board for the project draws as swimlanes. Which lists those are,
+    // what Add offers and whether another fits are the core's (astrid_rules::board_rows, locked
+    // against web by board-rows.json); this asks and draws. The board itself edits the same set
+    // (ProjectBoardViewModel), so both read the one saved answer.
+
+    private ProjectBoardRowsAnswer? _boardRows;
+    private readonly Dictionary<string, ListSummary> _rowLists = new(StringComparer.Ordinal);
+
+    /// <summary>The board's rows, in the core's order.</summary>
+    public ObservableCollection<BoardRowChoice> BoardRows { get; } = [];
+
+    /// <summary>The lists Add offers, in the core's order.</summary>
+    public IReadOnlyList<ListSummary> BoardRowCandidates { get; private set; } = [];
+
+    /// <summary>Whether Add has anything to offer and another row would fit.</summary>
+    public bool CanAddBoardRow => _boardRows?.CanAddRow == true && BoardRowCandidates.Count > 0;
+
+    /// <summary>Add a list as a row, at the end. The core does the arithmetic against its last answer.</summary>
+    public Task<bool> AddBoardRowAsync(string listId, CancellationToken cancellationToken = default) =>
+        SaveBoardRowsAsync(addListId: listId, cancellationToken: cancellationToken);
+
+    /// <summary>Take a row off the board. The list and its tasks are untouched.</summary>
+    public Task<bool> RemoveBoardRowAsync(string listId, CancellationToken cancellationToken = default) =>
+        SaveBoardRowsAsync(removeListId: listId, cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// Move a row one place up (<paramref name="offset"/> −1) or down (+1), saving the whole order.
+    /// A row already at that edge does not move, and nothing is sent.
+    /// </summary>
+    public Task<bool> MoveBoardRowAsync(string listId, int offset, CancellationToken cancellationToken = default)
+    {
+        var order = BoardRows.Select(row => row.ListId).ToList();
+        var from = order.IndexOf(listId);
+        var to = from + Math.Sign(offset);
+        if (from < 0 || to < 0 || to >= order.Count)
+        {
+            return Task.FromResult(false);
+        }
+        (order[from], order[to]) = (order[to], order[from]);
+        return SaveBoardRowsAsync(listIds: order, cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// The rows were dragged into a new order on screen. Saves that order; an order the core
+    /// already holds sends nothing, and a refused save puts the rows back where the core has them.
+    /// </summary>
+    public async Task<bool> ReorderBoardRowsAsync(IReadOnlyList<string> listIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (listIds.SequenceEqual(_boardRows?.RowListIds ?? []))
+        {
+            return false;
+        }
+        if (await SaveBoardRowsAsync(listIds: listIds, cancellationToken: cancellationToken))
+        {
+            return true;
+        }
+        AdoptBoardRows(_boardRows);
+        return false;
+    }
+
+    /// <summary>Read the rows for the list's project, or clear them for a list in none.</summary>
+    private async Task LoadBoardRowsAsync(CancellationToken cancellationToken)
+    {
+        if (ProjectId is not { Length: > 0 } projectId)
+        {
+            AdoptBoardRows(null);
+            return;
+        }
+        var lists = await _core.CallAsync(Commands.Lists(), cancellationToken);
+        _rowLists.Clear();
+        if (lists.Ok)
+        {
+            foreach (var list in lists.ReadArray<ListSummary>())
+            {
+                _rowLists[list.Id] = list;
+            }
+        }
+        var response = await _core.CallAsync(Commands.ProjectBoardRows(projectId), cancellationToken);
+        AdoptBoardRows(response.Ok ? response.Read<ProjectBoardRowsAnswer>() : null);
+    }
+
+    /// <summary>
+    /// Send a rows write and draw what it answers. Online-only in the core, as on web, so a
+    /// refusal is said and the rows stay as they were.
+    /// </summary>
+    private async Task<bool> SaveBoardRowsAsync(IReadOnlyList<string>? listIds = null,
+        string? addListId = null, string? removeListId = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (ProjectId is not { Length: > 0 } projectId)
+        {
+            return false;
+        }
+        var response = await _core.CallAsync(
+            Commands.SaveProjectBoardRows(projectId, listIds, addListId, removeListId), cancellationToken);
+        if (!response.Ok || response.Read<ProjectBoardRowsAnswer>() is not { } answer)
+        {
+            ErrorMessage = response.Error?.Message;
+            return false;
+        }
+        ErrorMessage = null;
+        AdoptBoardRows(answer);
+        return true;
+    }
+
+    private void AdoptBoardRows(ProjectBoardRowsAnswer? answer)
+    {
+        _boardRows = answer;
+        Replace(BoardRows, (answer?.RowListIds ?? [])
+            .Select(id => new BoardRowChoice(id, ListName(id), ListColor(id)))
+            .ToList());
+        BoardRowCandidates = (answer?.CandidateListIds ?? [])
+            .Select(id => _rowLists.TryGetValue(id, out var list) ? list : new ListSummary { Id = id, Name = id })
+            .ToList();
+        Raise(nameof(BoardRowCandidates));
+        Raise(nameof(CanAddBoardRow));
+    }
+
+    /// <summary>A row list's name, or its id when the lists have not caught up with it.</summary>
+    private string ListName(string listId) =>
+        _rowLists.TryGetValue(listId, out var list) && !string.IsNullOrEmpty(list.Name) ? list.Name : listId;
+
+    private string ListColor(string listId) =>
+        _rowLists.TryGetValue(listId, out var list) ? list.DisplayColor : "#3b82f6";
+
     // ── The coding agent (task f44b4a0c) ───────────────────────────────────────────────────
     //
     // The web's admin tab has an AI Agent picker and "Repository the coding agent works in":
@@ -869,6 +997,7 @@ public sealed class ListSettingsViewModel : ObservableObject
                 NeedsSignIn = true;
             }
             await LoadImageAsync(cancellationToken);
+            await LoadBoardRowsAsync(cancellationToken);
         }
         finally
         {
@@ -939,6 +1068,7 @@ public sealed class ListSettingsViewModel : ObservableObject
         "listId",
         "dangerZone",
         "boardColumns",
+        "boardRows",
         "aiAgent",
     };
 
@@ -1142,6 +1272,12 @@ public sealed record ListMemberRow(ListMember Member, bool CanRemove)
 
     public string RoleKey => Member.RoleKey;
 }
+
+/// <summary>
+/// One row of the project's board, as the board rows editor draws it (task 44e3c6b7): which list,
+/// and how it is named and coloured.
+/// </summary>
+public sealed record BoardRowChoice(string ListId, string Name, string Color);
 
 /// <summary>One colour the list could wear, and whether it does.</summary>
 public sealed record ColorSwatch(string Hex, bool IsSelected)

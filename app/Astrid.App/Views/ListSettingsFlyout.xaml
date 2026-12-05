@@ -264,6 +264,57 @@
                 </Grid>
             </StackPanel>
             <!--
+                The board's rows (task 44e3c6b7): the core's boardRows section, after the columns
+                and only on a board. Which lists this person's board draws as swimlanes — add,
+                reorder, remove, as the core lays it out. A row is a list named elsewhere, so there
+                is nothing to rename. Reorder by dragging, or Alt+Up / Alt+Down on the focused row;
+                the words for Add and the cross are the board's own (ProjectBoardView), with the
+                same property sets, so one x:Uid serves both. What Add offers and whether another
+                row fits are the core's.
+            -->
+            <StackPanel x:Name="BoardRowsPanel" Tag="boardRows" Spacing="{StaticResource AstridSpace4}">
+                <ListView x:Name="BoardRowsList"
+                          ItemsSource="{x:Bind Shell.ListSettings.BoardRows, Mode=OneWay}"
+                          SelectionMode="None"
+                          CanReorderItems="True"
+                          AllowDrop="True"
+                          CanDragItems="True"
+                          DragItemsCompleted="OnBoardRowsDragged"
+                          KeyDown="OnBoardRowKeyDown">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodels:BoardRowChoice">
+                            <Grid ColumnSpacing="{StaticResource AstridSpace8}" Tag="{x:Bind ListId}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Ellipse Grid.Column="0" Width="10" Height="10" VerticalAlignment="Center"
+                                         Fill="{x:Bind Color, Converter={StaticResource ChipColour}}" />
+                                <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                                <Button x:Uid="remove_board_row" Grid.Column="2"
+                                        Style="{StaticResource SwimlaneRowRemoveStyle}"
+                                        Content="&#xE711;"
+                                        AutomationProperties.Name="Remove this row"
+                                        ToolTipService.ToolTip="Remove this row"
+                                        Tag="{x:Bind ListId}"
+                                        Click="OnRemoveBoardRow" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <DropDownButton x:Uid="add_board_row"
+                                Content="Add list"
+                                AutomationProperties.Name="Add list"
+                                Visibility="{x:Bind Shell.ListSettings.CanAddBoardRow, Mode=OneWay, Converter={StaticResource Visible}}">
+                    <DropDownButton.Flyout>
+                        <MenuFlyout x:Name="AddBoardRowMenu" Placement="Bottom"
+                                    Opening="OnAddBoardRowMenuOpening" />
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+            </StackPanel>
+            <!--
                 What a task added to this list starts as
                 (task c4102c67): the web's Default Priority, Assignee,
                 Repeating, When and When Time. The core applies them

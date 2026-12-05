@@ -368,6 +368,87 @@ public sealed partial class ListSettingsFlyout : UserControl
         }
     }
 
+    // ── The board's rows (task 44e3c6b7) ─────────────────────────────────────────────────────
+
+    /// <summary>After the rows change, the board on screen — if it is on screen — redraws.</summary>
+    private async Task BoardRowsChangedAsync()
+    {
+        if (Shell.IsProjectBoardView)
+        {
+            await Shell.ProjectBoard.RefreshAsync();
+        }
+    }
+
+    /// <summary>
+    /// Fill Add when it opens, from the candidates the core named, in its order. Built on opening
+    /// rather than bound, as on the board, because the set changes with every row added.
+    /// </summary>
+    private void OnAddBoardRowMenuOpening(object sender, object args)
+    {
+        AddBoardRowMenu.Items.Clear();
+        foreach (var list in Shell.ListSettings.BoardRowCandidates)
+        {
+            var item = new MenuFlyoutItem { Text = list.Name, Tag = list.Id };
+            item.Click += async (_, _) =>
+            {
+                if (await Shell.ListSettings.AddBoardRowAsync(list.Id))
+                {
+                    await BoardRowsChangedAsync();
+                }
+            };
+            AddBoardRowMenu.Items.Add(item);
+        }
+    }
+
+    private async void OnRemoveBoardRow(object sender, RoutedEventArgs args)
+    {
+        if ((sender as FrameworkElement)?.Tag is string listId
+            && await Shell.ListSettings.RemoveBoardRowAsync(listId))
+        {
+            await BoardRowsChangedAsync();
+        }
+    }
+
+    /// <summary>A drag left the rows in a new order on screen; save that order.</summary>
+    private async void OnBoardRowsDragged(ListViewBase sender, DragItemsCompletedEventArgs args)
+    {
+        var order = Shell.ListSettings.BoardRows.Select(row => row.ListId).ToList();
+        if (await Shell.ListSettings.ReorderBoardRowsAsync(order))
+        {
+            await BoardRowsChangedAsync();
+        }
+    }
+
+    /// <summary>
+    /// Alt+Up and Alt+Down move the focused row a place: the keyboard's way to do what a drag does.
+    /// </summary>
+    private async void OnBoardRowKeyDown(object sender, KeyRoutedEventArgs args)
+    {
+        var offset = args.Key switch
+        {
+            VirtualKey.Up => -1,
+            VirtualKey.Down => 1,
+            _ => 0,
+        };
+        var alt = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu)
+            .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+        if (offset == 0 || !alt
+            || (args.OriginalSource as FrameworkElement)?.DataContext is not BoardRowChoice row)
+        {
+            return;
+        }
+        args.Handled = true;
+        if (await Shell.ListSettings.MoveBoardRowAsync(row.ListId, offset))
+        {
+            await BoardRowsChangedAsync();
+            var index = Shell.ListSettings.BoardRows.ToList().FindIndex(r => r.ListId == row.ListId);
+            if (index >= 0 && BoardRowsList.ContainerFromIndex(index) is ListViewItem item)
+            {
+                item.Focus(FocusState.Keyboard);
+            }
+        }
+    }
+
     /// <summary>A default for new tasks was chosen (task c4102c67). The view model writes only a change.</summary>
     private async void OnDefaultChosen(object sender, SelectionChangedEventArgs args)
     {
