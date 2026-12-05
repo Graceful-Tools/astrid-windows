@@ -34,33 +34,12 @@ use serde_json::Value;
 /// Each is a defect in the core's generated Windows resw, filed there; when the fix lands and the
 /// pin follows, [`every_override_still_differs_from_the_core_task_b63d8679`] fails until the row is
 /// deleted here.
-const OVERRIDES: &[(&str, &str, &str)] = &[
-    (
-        "*",
-        "stats_completed",
-        "a count — `{0} finished` under the profile's numbers (Converters.cs StatConverter). The \
-         core's shared `stats.completed` is the bare label `Completed`, and ADEV-554's hoist skips \
-         any Windows name the shared section already generates, so the count was lost. Filed on \
-         the Astrid Web To-do (core) from task b63d8679.",
-    ),
-    (
-        "*",
-        "stats_inspired",
-        "as stats_completed: `{0} inspired`, a count, not the label.",
-    ),
-    (
-        "*",
-        "stats_supported",
-        "as stats_completed: `{0} supported`, a count, not the label.",
-    ),
-    (
-        "de-DE",
-        "repeat_on_month_and_day",
-        "{0} is the month and {1} the ordinal (Converters.cs), and German puts the day first: `am \
-         5. März` is `am {1} {0}`. The core's German comes from web's shared `am {month} \
-         {ordinal}`, which reads `am März 5.`. Same filing as stats_completed.",
-    ),
-];
+///
+/// Empty since task abacbc78: astrid-core ADEV-564 gave the core the counts (`{0} finished`) and
+/// the German day-first order the four rows here kept, so the pin bump took the core's words in
+/// every language — including the few where its translation of a count differs from the one this
+/// shell had, since a word is changed in the core, not here.
+const OVERRIDES: &[(&str, &str, &str)] = &[];
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")

@@ -1749,6 +1749,9 @@ public sealed record ListSettings
     /// <summary>What this list permits, which decides which of the defaults above it is offered (task 897e25c5).</summary>
     [JsonPropertyName("supports")] public ListSupports Supports { get; init; } = new();
 
+    /// <summary>How long completed tasks stay in the default view (task abacbc78); null for the 24-hour default.</summary>
+    [JsonPropertyName("recentlyCompletedWindow")] public RecentlyCompletedWindow? RecentlyCompletedWindow { get; init; }
+
     [JsonPropertyName("canManageMembers")] public bool CanManageMembers { get; init; }
 
     [JsonPropertyName("canManageList")] public bool CanManageList { get; init; }
@@ -1953,6 +1956,50 @@ public sealed record ListDefaultPicks
 
     /// <summary>All day first, then the hours offered, in clock order.</summary>
     [JsonPropertyName("dueTime")] public IReadOnlyList<DefaultPick> DueTime { get; init; } = [];
+}
+
+/// <summary>
+/// How far back a list's "Recently completed" reaches (task abacbc78) — the core's
+/// <c>RecentlyCompletedWindow</c>, one record for its four <c>kind</c>s with the unused fields null.
+/// </summary>
+/// <remarks>
+/// <c>duration</c> carries <see cref="Amount"/> and <see cref="Unit"/>; <c>since-weekday</c>
+/// <see cref="Weekday"/> (0 is Sunday); <c>since-day-of-month</c> <see cref="Day"/>;
+/// <c>since-date</c> <see cref="Date"/>, as <c>YYYY-MM-DD</c>. Null on the list is the legacy
+/// 24-hour default. The nulls are dropped when it is written back (<c>CommandJson.Options</c>).
+/// </remarks>
+public sealed record RecentlyCompletedWindow
+{
+    [JsonPropertyName("kind")] public string Kind { get; init; } = string.Empty;
+
+    [JsonPropertyName("amount")] public long? Amount { get; init; }
+
+    /// <summary><c>hour</c>, <c>day</c>, <c>week</c> or <c>month</c>.</summary>
+    [JsonPropertyName("unit")] public string? Unit { get; init; }
+
+    [JsonPropertyName("weekday")] public long? Weekday { get; init; }
+
+    [JsonPropertyName("day")] public long? Day { get; init; }
+
+    [JsonPropertyName("date")] public string? Date { get; init; }
+}
+
+/// <summary>
+/// One row of a list's Recently completed window picker — the core's <c>recentlyCompletedPicks</c>
+/// rule (task abacbc78, astrid-core ADEV-577), web's presets in web's order.
+/// </summary>
+public sealed record RecentlyCompletedPick
+{
+    /// <summary>The resource key for its label.</summary>
+    [JsonPropertyName("key")] public string Key { get; init; } = string.Empty;
+
+    /// <summary>
+    /// What choosing it stores. Null for the default, which stores no window, and for "since a
+    /// specific date", whose window the shell builds from the date it collects.
+    /// </summary>
+    [JsonPropertyName("window")] public RecentlyCompletedWindow? Window { get; init; }
+
+    [JsonPropertyName("isSelected")] public bool IsSelected { get; init; }
 }
 
 /// <summary>

@@ -89,8 +89,8 @@ public class ListSettingsLayoutTests
             ["members", "insights", "admin", "projectAgents"],
             drawn.Select(tab => tab.Id));
         Assert.Equal(
-            ["nameAndDescription", "appearance", "defaultTaskSettings", "externalSync", "listId",
-             "dangerZone"],
+            ["nameAndDescription", "appearance", "defaultTaskSettings", "externalSync",
+             "recentlyCompleted", "listId", "dangerZone"],
             drawn.Single(tab => tab.Id == "admin").Sections.Select(section => section.Id));
         Assert.Equal(
             ["boardColumns", "aiAgent"],
@@ -113,6 +113,26 @@ public class ListSettingsLayoutTests
         Assert.Equal("list_settings.section.list_id", listId.TitleKey);
         Assert.Equal("copyValue", listId.Rows.Single().Kind);
         Assert.Equal("dangerZone", admin[admin.ToList().IndexOf(listId) + 1].Id);
+    }
+
+    /// <summary>
+    /// The Recently completed window picker is drawn, after External sync where the core puts it,
+    /// and only for an editor (task abacbc78): web returns no picker without canEditSettings.
+    /// </summary>
+    [Fact]
+    public void Recently_completed_is_drawn_for_an_editor_only_task_abacbc78()
+    {
+        Assert.Contains("recentlyCompleted", ListSettingsViewModel.DrawnSections);
+        var admin = ListSettingsViewModel.Drawable(AstridClient.ListSettings(Editor()))
+            .Single(tab => tab.Id == "admin")
+            .Sections;
+        var section = admin.Single(s => s.Id == "recentlyCompleted");
+        Assert.Equal("list_settings.section.recently_completed", section.TitleKey);
+        Assert.Equal("externalSync", admin[admin.ToList().IndexOf(section) - 1].Id);
+
+        var reader = ListSettingsViewModel.Drawable(
+            AstridClient.ListSettings(Editor() with { CanEditSettings = false }));
+        Assert.DoesNotContain(reader.SelectMany(tab => tab.Sections), s => s.Id == "recentlyCompleted");
     }
 
     /// <summary>

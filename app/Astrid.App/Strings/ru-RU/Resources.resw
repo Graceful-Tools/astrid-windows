@@ -620,13 +620,13 @@
     <value>Записано: {0}</value>
   </data>
   <data name="stats_completed" xml:space="preserve">
-    <value>Завершено: {0}</value>
+    <value>{0} завершено</value>
   </data>
   <data name="stats_inspired" xml:space="preserve">
-    <value>Вдохновлено: {0}</value>
+    <value>{0} вдохновлено</value>
   </data>
   <data name="stats_supported" xml:space="preserve">
-    <value>Поддержано: {0}</value>
+    <value>{0} поддержано</value>
   </data>
   <data name="agents_key_set" xml:space="preserve">
     <value>Настроено</value>
@@ -2778,5 +2778,38 @@
   </data>
   <data name="add_connection.Content" xml:space="preserve">
     <value>Добавить</value>
+  </data>
+  <data name="recently_completed_description" xml:space="preserve">
+    <value>Как долго завершённые задачи остаются видимыми в стандартном виде (и в колонке Done на досках). Более старые завершённые задачи скрываются; переключите список на «Завершённые» или «Все», чтобы их увидеть.</value>
+  </data>
+  <data name="recently_completed_label" xml:space="preserve">
+    <value>Дополнительно — период недавно завершённых</value>
+  </data>
+  <data name="recently_completed_preset_default_24h" xml:space="preserve">
+    <value>Последние 24 часа (по умолчанию)</value>
+  </data>
+  <data name="recently_completed_preset_last_14_days" xml:space="preserve">
+    <value>Последние 14 дней</value>
+  </data>
+  <data name="recently_completed_preset_last_28_days" xml:space="preserve">
+    <value>Последние 28 дней</value>
+  </data>
+  <data name="recently_completed_preset_last_30_days" xml:space="preserve">
+    <value>Последние 30 дней</value>
+  </data>
+  <data name="recently_completed_preset_last_7_days" xml:space="preserve">
+    <value>Последние 7 дней</value>
+  </data>
+  <data name="recently_completed_preset_since_first_of_month" xml:space="preserve">
+    <value>С 1-го числа месяца</value>
+  </data>
+  <data name="recently_completed_preset_since_last_monday" xml:space="preserve">
+    <value>С прошлого понедельника (эта неделя)</value>
+  </data>
+  <data name="recently_completed_preset_since_last_sunday" xml:space="preserve">
+    <value>С прошлого воскресенья (эта неделя)</value>
+  </data>
+  <data name="recently_completed_preset_since_specific_date" xml:space="preserve">
+    <value>С определённой даты…</value>
   </data>
 </root>

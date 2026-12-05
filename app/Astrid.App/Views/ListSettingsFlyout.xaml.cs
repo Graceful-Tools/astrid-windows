@@ -39,6 +39,9 @@ public sealed partial class ListSettingsFlyout : UserControl
         AutomationProperties.SetName(ListDescriptionBox, Strings.Get("list_settings.row.description"));
         CopyListIdButton.Content = Strings.Get("actions.copy");
         AutomationProperties.SetName(CopyListIdButton, Strings.Get("actions.copy"));
+        AutomationProperties.SetName(RecentlyCompletedBox, Strings.Get("recently_completed.label"));
+        AutomationProperties.SetName(RecentlyCompletedDatePicker, Strings.Get("recently_completed.preset.since_specific_date"));
+        RecentlyCompletedDescription.Text = Strings.Get("recently_completed.description");
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -61,6 +64,7 @@ public sealed partial class ListSettingsFlyout : UserControl
     {
         Shell.ListSettings.PropertyChanged += OnListSettingsChanged;
         RebuildTabs();
+        ShowRecentlyCompletedDate();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs args) =>
@@ -71,6 +75,33 @@ public sealed partial class ListSettingsFlyout : UserControl
         if (args.PropertyName == nameof(ListSettingsViewModel.Tabs))
         {
             RebuildTabs();
+        }
+        else if (args.PropertyName == nameof(ListSettingsViewModel.RecentlyCompletedDate))
+        {
+            ShowRecentlyCompletedDate();
+        }
+    }
+
+    // ── Recently completed (task abacbc78) ───────────────────────────────────────────────────
+
+    /// <summary>
+    /// The picker shows the stored date. Set here rather than bound, because the view model speaks
+    /// in <see cref="DateOnly"/> and the picker in <see cref="DateTimeOffset"/>.
+    /// </summary>
+    private void ShowRecentlyCompletedDate()
+    {
+        var date = Shell.ListSettings.RecentlyCompletedDate;
+        RecentlyCompletedDatePicker.Date = date is { } day
+            ? new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue))
+            : null;
+    }
+
+    /// <summary>A date was picked. The view model ignores the one already stored.</summary>
+    private async void OnRecentlyCompletedDateChanged(CalendarDatePicker sender, CalendarDatePickerDateChangedEventArgs args)
+    {
+        if (args.NewDate is { } picked)
+        {
+            await Shell.ListSettings.SetRecentlyCompletedDateAsync(DateOnly.FromDateTime(picked.DateTime));
         }
     }
 
