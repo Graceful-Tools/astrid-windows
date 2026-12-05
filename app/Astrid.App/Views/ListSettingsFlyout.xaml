@@ -283,7 +283,7 @@
                           KeyDown="OnBoardRowKeyDown">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="viewmodels:BoardRowChoice">
-                            <Grid ColumnSpacing="{StaticResource AstridSpace8}" Padding="0,1" Tag="{x:Bind ListId}">
+                            <Grid ColumnSpacing="{StaticResource AstridSpace8}" Tag="{x:Bind ListId}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
@@ -293,10 +293,9 @@
                                          Fill="{x:Bind Color, Converter={StaticResource ChipColour}}" />
                                 <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis" />
-                                <Button x:Uid="remove_board_row" Grid.Column="2" Padding="6"
+                                <Button x:Uid="remove_board_row" Grid.Column="2"
+                                        Style="{StaticResource SwimlaneRowRemoveStyle}"
                                         Content="&#xE711;"
-                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                        FontSize="12"
                                         AutomationProperties.Name="Remove this row"
                                         ToolTipService.ToolTip="Remove this row"
                                         Tag="{x:Bind ListId}"
