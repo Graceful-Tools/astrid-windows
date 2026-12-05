@@ -367,6 +367,11 @@
         <TextBlock Text="{x:Bind Converter={StaticResource ChoiceLabel}}" />
     </DataTemplate>
 
+    <!-- An agent-policy choice: its key's word, with the inherited value's word in it (task 995db69f). -->
+    <DataTemplate x:Key="AgentPolicyChoiceTemplate" x:DataType="viewmodels:AgentPolicyChoice">
+        <TextBlock Text="{x:Bind Converter={StaticResource ChoiceLabel}}" />
+    </DataTemplate>
+
     <!--
         The project board's swimlane chrome (task f8b844dd).
 

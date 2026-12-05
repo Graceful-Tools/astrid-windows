@@ -49,6 +49,11 @@ public sealed partial class ListSettingsFlyout : UserControl
         AutomationProperties.SetName(ModelBox, Strings.Get("list_settings.row.model"));
         RepositoryBox.Header = Strings.Get("list_settings.row.repository");
         AutomationProperties.SetName(RepositoryBox, Strings.Get("list_settings.row.repository"));
+        // The agentPolicy section (task 995db69f).
+        AgentPolicyHelp.Text = Strings.Get("list_settings.agent_policy.scope.list_help");
+        AgentPresetBox.Header = Strings.Get("list_settings.agent_policy.preset.label");
+        AutomationProperties.SetName(AgentPresetBox, Strings.Get("list_settings.agent_policy.preset.label"));
+        AgentPresetHelp.Text = Strings.Get("list_settings.agent_policy.preset.help");
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -508,6 +513,26 @@ public sealed partial class ListSettingsFlyout : UserControl
         if (sender is ComboBox { SelectedItem: DefaultChoice choice })
         {
             await Shell.ListSettings.ChooseDefaultAsync(choice);
+        }
+    }
+
+    /// <summary>
+    /// An agent-policy picker moved (task 995db69f). The one already showing is the binding's own
+    /// selection, not the reader's, so it sends nothing.
+    /// </summary>
+    private async void OnAgentPolicyChosen(object sender, SelectionChangedEventArgs args)
+    {
+        if (sender is not ComboBox { SelectedItem: AgentPolicyChoice { IsSelected: false } choice })
+        {
+            return;
+        }
+        if (choice.Field == AgentPolicyViewModel.PresetField && choice.Value is { } preset)
+        {
+            await Shell.ListSettings.AgentPolicy.ChoosePresetAsync(preset);
+        }
+        else
+        {
+            await Shell.ListSettings.AgentPolicy.ChooseAsync(choice.Field, choice.Value);
         }
     }
 

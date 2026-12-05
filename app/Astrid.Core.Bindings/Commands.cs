@@ -732,6 +732,15 @@ public static class Commands
     public static object SetProjectTradeoff(string projectId, JsonElement? tradeoff) =>
         new SetProjectTradeoffRequest("setProjectTradeoff", projectId, tradeoff);
 
+    /// <summary>
+    /// Save a list's own agent-policy override (core ADEV-593, task 995db69f). <paramref name="policy"/>
+    /// replaces the stored override whole — null clears it and the list follows its project.
+    /// <paramref name="preset"/> (<c>person</c>, <c>ask</c> or <c>own</c>) is written over its nine
+    /// autonomy values by the core first. Online only. Answers <see cref="ListOrchestrationPolicy"/>.
+    /// </summary>
+    public static object SetListOrchestrationPolicy(string listId, JsonElement? policy, string? preset = null) =>
+        new SetListOrchestrationPolicyRequest("setListOrchestrationPolicy", listId, policy, preset);
+
     public static object SaveProjectBoardRows(string projectId,
         IReadOnlyList<string>? listIds = null, string? addListId = null,
         string? removeListId = null) =>
@@ -1725,6 +1734,12 @@ public static class Commands
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("projectId")] string ProjectId,
         [property: JsonPropertyName("tradeoff")] JsonElement? Tradeoff);
+
+    private sealed record SetListOrchestrationPolicyRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("listId")] string ListId,
+        [property: JsonPropertyName("policy")] JsonElement? Policy,
+        [property: JsonPropertyName("preset")] string? Preset);
 }
 
 /// <summary>One goal as it is sent: no <c>Id</c> on a new row (core <c>GoalDraft</c>).</summary>

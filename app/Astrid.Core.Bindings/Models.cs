@@ -2948,9 +2948,10 @@ public sealed record ConnectorReading
 /// A list's orchestration policy: both stored layers and the one agents on the list run under.
 /// </summary>
 /// <remarks>
-/// The layers are kept as the server sent them. Their shape is <c>astrid_rules::orchestration</c>'s,
-/// and nothing here reads a threshold yet: the "How ideas are judged" editor that would is waiting
-/// on the core's catalog for its words (task 39457485).
+/// The layers are kept as the server sent them. Their shape is <c>astrid_rules::orchestration</c>'s;
+/// list settings' agent policy reads and edits the <c>autonomy</c> keys of <see cref="List"/> and
+/// <see cref="Effective"/> (task 995db69f). Nothing here reads a threshold yet: that is the
+/// "How ideas are judged" editor (task e45ff066).
 /// </remarks>
 public sealed record ListOrchestrationPolicy
 {
@@ -2967,6 +2968,13 @@ public sealed record ListOrchestrationPolicy
 
     /// <summary>The default, then the project's layer, then the list's — the server's resolution.</summary>
     [JsonPropertyName("effective")] public JsonElement Effective { get; init; }
+
+    /// <summary>
+    /// What the Autonomy control shows for <see cref="Effective"/>: <c>person</c>, <c>ask</c>,
+    /// <c>own</c>, or <c>custom</c> when the nine values match none. Derived by the core
+    /// (<c>preset_of</c>, ADEV-593), never worked out here.
+    /// </summary>
+    [JsonPropertyName("preset")] public string Preset { get; init; } = "custom";
 
     /// <summary>Which engine resolved it on the server.</summary>
     [JsonPropertyName("engine")] public string Engine { get; init; } = string.Empty;
@@ -2999,6 +3007,9 @@ public sealed record ProjectOrchestrationPolicy
     [JsonPropertyName("project")] public JsonElement? Project { get; init; }
 
     [JsonPropertyName("effective")] public JsonElement Effective { get; init; }
+
+    /// <summary>The Autonomy preset <see cref="Effective"/> shows, as the core derives it (ADEV-593).</summary>
+    [JsonPropertyName("preset")] public string Preset { get; init; } = "custom";
 
     [JsonPropertyName("engine")] public string Engine { get; init; } = string.Empty;
 

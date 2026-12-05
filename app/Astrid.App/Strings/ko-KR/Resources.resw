@@ -2806,4 +2806,67 @@
   <data name="settings_agents_test_key" xml:space="preserve">
     <value>테스트</value>
   </data>
+  <data name="list_settings_agent_policy_scope_list_help" xml:space="preserve">
+    <value>여기서 항목을 설정하면 이 목록에만 적용됩니다. 설정하지 않은 항목은 프로젝트나 기본값을 따릅니다.</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_label" xml:space="preserve">
+    <value>자율성</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_help" xml:space="preserve">
+    <value>아래 아홉 가지 설정의 단축 기능입니다. 하나라도 바꾸면 사용자 지정으로 표시됩니다. 자체 실행에서도 파괴적 마이그레이션과 지출은 허용되지 않습니다.</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_person" xml:space="preserve">
+    <value>사람이 처리</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_ask" xml:space="preserve">
+    <value>먼저 묻기</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_own" xml:space="preserve">
+    <value>자체 실행</value>
+  </data>
+  <data name="list_settings_agent_policy_preset_custom" xml:space="preserve">
+    <value>사용자 지정</value>
+  </data>
+  <data name="list_settings_agent_policy_follows_project" xml:space="preserve">
+    <value>프로젝트를 따름</value>
+  </data>
+  <data name="list_settings_agent_policy_inherit" xml:space="preserve">
+    <value>상속됨 ({0})</value>
+  </data>
+  <data name="list_settings_agent_policy_autonomy_allowed" xml:space="preserve">
+    <value>허용</value>
+  </data>
+  <data name="list_settings_agent_policy_autonomy_ask" xml:space="preserve">
+    <value>먼저 묻기</value>
+  </data>
+  <data name="list_settings_agent_policy_autonomy_never" xml:space="preserve">
+    <value>안 함 (사람이 함)</value>
+  </data>
+  <data name="list_settings_agent_policy_action_merge" xml:space="preserve">
+    <value>풀 리퀘스트 병합</value>
+  </data>
+  <data name="list_settings_agent_policy_action_deploy" xml:space="preserve">
+    <value>배포</value>
+  </data>
+  <data name="list_settings_agent_policy_action_migrate_additive" xml:space="preserve">
+    <value>추가형 마이그레이션</value>
+  </data>
+  <data name="list_settings_agent_policy_action_migrate_destructive" xml:space="preserve">
+    <value>파괴적 마이그레이션</value>
+  </data>
+  <data name="list_settings_agent_policy_action_release" xml:space="preserve">
+    <value>스토어 출시</value>
+  </data>
+  <data name="list_settings_agent_policy_action_spend" xml:space="preserve">
+    <value>비용 지출</value>
+  </data>
+  <data name="list_settings_agent_policy_action_promote_idea" xml:space="preserve">
+    <value>'지금 하기' 아이디어를 준비됨으로 이동</value>
+  </data>
+  <data name="list_settings_agent_policy_action_experiment_start" xml:space="preserve">
+    <value>실험 시작</value>
+  </data>
+  <data name="list_settings_agent_policy_action_experiment_stop" xml:space="preserve">
+    <value>실험 중지</value>
+  </data>
 </root>

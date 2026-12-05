@@ -115,6 +115,26 @@ const NOT_SAID: &[(&str, &str)] = &[
         "As `tasks.addNewTask`, and it interpolates a list name — `Add a task to {list}` — which \
          the resw's positional `{0}` would have to be matched to at the same time.",
     ),
+    (
+        "list_settings.agent_policy.",
+        "The agentPolicy editor's words (core ADEV-593). Task 995db69f draws the list's layer and \
+         gave those words their resw and fallback entries: the Autonomy preset, the nine actions, \
+         Follows the project / Inherited and the three answers. The project's layer, routing, \
+         escalation and the in-effect summary are not drawn yet, so their words are not here: \
+         task 67378cb6 on the Windows board.",
+    ),
+    (
+        "list_settings.ideas.",
+        "How ideas are judged (core ADEV-591), the project's trade-off editor in list settings. \
+         Its commands are bound (getListOrchestrationPolicy, setProjectTradeoff), but the panel \
+         is not drawn yet: task e45ff066 on the Windows board copies these words when it draws it.",
+    ),
+    (
+        "list_settings.services.",
+        "Connect's custom endpoint (core ADEV-591): its URL and credential fields in list \
+         settings' connected services. Not offered yet; task e45ff066 on the Windows board draws \
+         it and copies these words.",
+    ),
 ];
 
 /// Whether `key` is in [`NOT_SAID`], either by name or under a family entry ending in a dot.
