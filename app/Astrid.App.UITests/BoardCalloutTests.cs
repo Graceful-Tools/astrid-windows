@@ -129,6 +129,45 @@ public sealed class BoardCalloutTests
         Assert.False(shot.IsBlank(), "the window drew something");
     }
 
+    /// <summary>
+    /// In the callout, the four priority squares stand in one row (task e012526e).
+    /// </summary>
+    /// <remarks>
+    /// The callout is as wide as the room beside the card, and its field column is narrower than
+    /// four 36-pixel squares and their gaps. Task 84f389bc made them wrap rather than clip, which
+    /// put "!!!" alone on a second line under "○". A choice of four reads as one row, so the
+    /// squares now give up width before they give up the row. The floor asserted here is what
+    /// still makes a usable target.
+    /// </remarks>
+    [Fact]
+    public void The_callouts_priority_squares_stand_in_one_row_task_e012526e()
+    {
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.ListWithBoard);
+        Thread.Sleep(1200);
+        OpenTheBoard(app);
+        app.Invoke(CardTitle);
+        Thread.Sleep(1500);
+
+        var callout = Bounds(app, "Open task");
+        var squares = new[] { "No priority", "Low", "Medium", "High" }
+            .Select(name => app.Window.FindAll(TreeScope.Descendants, Condition.TrueCondition)
+                .Cast<AutomationElement>()
+                .Where(element => element.Current.Name == name
+                    && element.Current.ControlType == ControlType.Button)
+                .Select(element => element.Current.BoundingRectangle)
+                .First(rectangle => callout.Contains(rectangle)))
+            .ToList();
+        _output.WriteLine($"callout {callout}; squares {string.Join(" ", squares)}");
+
+        Assert.All(squares, square => Assert.Equal(squares[0].Y, square.Y));
+        Assert.True(squares.Zip(squares.Skip(1)).All(pair => pair.First.Right <= pair.Second.Left),
+            "the squares stand left to right without overlapping");
+        // Physical pixels: the floor is 28 effective pixels at the window's scale.
+        var scale = squares[0].Height / 36;
+        Assert.All(squares, square => Assert.True(square.Width >= 28 * scale,
+            $"a square {square.Width / scale:0.#} wide is too small a target"));
+    }
+
     private static void OpenTheBoard(AstridApp app)
     {
         var walker = TreeWalker.ControlViewWalker;
