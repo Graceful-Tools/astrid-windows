@@ -93,7 +93,7 @@ public class ListSettingsLayoutTests
              "recentlyCompleted", "listId", "dangerZone"],
             drawn.Single(tab => tab.Id == "admin").Sections.Select(section => section.Id));
         Assert.Equal(
-            ["boardColumns", "boardRows", "goals", "connectedServices", "aiAgent", "agentPolicy"],
+            ["project", "boardColumns", "boardRows", "goals", "connectedServices", "aiAgent", "agentPolicy"],
             drawn.Single(tab => tab.Id == "projectAgents").Sections.Select(section => section.Id));
     }
 
@@ -266,6 +266,31 @@ public class ListSettingsLayoutTests
             Assert.Equal("agentPolicy", sections[^1]);
             Assert.Equal("aiAgent", sections[^2]);
         }
+    }
+
+    /// <summary>
+    /// The project section is drawn first on Project &amp; Agents (task 1b37ff8d): in a project its
+    /// picker, board toggle and key; in none, Create a project in their place. Every row's label is
+    /// its catalog key, used in the code-behind.
+    /// </summary>
+    [Fact]
+    public void The_project_section_is_drawn_first_with_the_cores_rows_task_1b37ff8d()
+    {
+        Assert.Contains("project", ListSettingsViewModel.DrawnSections);
+        var inProject = ListSettingsViewModel.Drawable(AstridClient.ListSettings(Editor()))
+            .Single(tab => tab.Id == "projectAgents").Sections;
+        Assert.Equal("project", inProject[0].Id);
+        Assert.Equal(["project", "board", "projectKey"], inProject[0].Rows.Select(row => row.Id));
+
+        var loose = ListSettingsViewModel.Drawable(
+                AstridClient.ListSettings(Editor() with { InProject = false, HasBoard = false }))
+            .Single(tab => tab.Id == "projectAgents").Sections[0];
+        Assert.Equal(["createProject"], loose.Rows.Select(row => row.Id));
+
+        var codeBehind = File.ReadAllText(Path.Combine(
+            LocalisationTests.AppDirectory(), "Views", "ListSettingsFlyout.xaml.cs"));
+        Assert.All(inProject[0].Rows.Concat(loose.Rows),
+            row => Assert.Contains($"Strings.Get(\"{row.TitleKey}\")", codeBehind));
     }
 
     // That every title has a word is crates/astrid-ffi/tests/copy_catalog_contract.rs's question:

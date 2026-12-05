@@ -105,6 +105,32 @@
                        Text="{x:Bind Shell.ListSettings.ListId, Mode=OneWay}" />
             <Button x:Name="CopyListIdButton" Click="OnCopyListId" />
         </StackPanel>
+        <!--
+            The project section (task 1b37ff8d), first on Project & Agents. In a project: the
+            picker (the core's listProjectMoves, named from projects; a move is setListProject
+            through the Outbox), the board toggle and the project key (updateProject, online only).
+            No core command hides a project's board, and a project here always shows one, so the
+            toggle is drawn on and disabled. In no project: Create a project (createBoardForList).
+            Labelled from the rows' catalog keys in the code-behind.
+        -->
+        <StackPanel x:Name="ProjectPanel" Tag="project" Spacing="{StaticResource AstridSpace8}">
+            <StackPanel Spacing="{StaticResource AstridSpace8}"
+                        Visibility="{x:Bind Shell.ListSettings.HasBoard, Mode=OneWay, Converter={StaticResource Visible}}">
+                <ComboBox x:Name="ProjectBox"
+                          HorizontalAlignment="Stretch"
+                          ItemsSource="{x:Bind Shell.ListSettings.ProjectChoices, Mode=OneWay}"
+                          ItemTemplate="{StaticResource DefaultChoiceTemplate}"
+                          SelectedItem="{x:Bind Shell.ListSettings.SelectedProject, Mode=OneWay}"
+                          SelectionChanged="OnDefaultChosen" />
+                <ToggleSwitch x:Name="BoardToggle" IsOn="True" IsEnabled="False" />
+                <TextBox x:Name="ProjectKeyBox"
+                         Text="{x:Bind Shell.ListSettings.ProjectKey, Mode=OneWay}"
+                         LostFocus="OnProjectKeyChanged" />
+            </StackPanel>
+            <Button x:Name="CreateProjectButton"
+                    Click="OnCreateProject"
+                    Visibility="{x:Bind Shell.ListSettings.CanCreateProject, Mode=OneWay, Converter={StaticResource Visible}}" />
+        </StackPanel>
         <StackPanel x:Name="AppearancePanel" Tag="appearance" Spacing="{StaticResource AstridSpace8}">
             <!--
                 The list's picture (task 3a913e52). The web's admin tab shows it and opens a picker

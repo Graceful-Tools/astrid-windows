@@ -1020,6 +1020,153 @@ public sealed class ListSettingsViewModelTests
         Assert.Equal(new DateOnly(2026, 11, 1), view.RecentlyCompletedDate);
     }
 
+    // ── The project section (task 1b37ff8d) ──────────────────────────────────────────────────
+
+    private static object[] CachedProjects() =>
+    [
+        new { id = "p1", name = "Alpha", key = "ALP" },
+        new { id = "p2", name = "Beta" },
+        new { id = "p3", name = "Gamma", key = "GAM" },
+    ];
+
+    private static object Moves(bool canLeave, params string[] destinations) =>
+        new { canLeave, destinations, creatableIn = destinations };
+
+    private static async Task<(ListSettingsViewModel View, FakeCore Core)> ProjectView(
+        bool canLeave = true, params string[] destinations)
+    {
+        var core = new FakeCore()
+            .AnswerOk("listMembers", BoardSettings())
+            .AnswerOk("projects", CachedProjects())
+            .AnswerOk("listProjectMoves", Moves(canLeave, destinations));
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("web");
+        return (view, core);
+    }
+
+    /// <summary>
+    /// In a project the picker offers the project it is in, where the core says it may move, and
+    /// None when it may leave — named from the cached projects, and nothing decided here.
+    /// </summary>
+    [Fact]
+    public async Task A_list_in_a_project_offers_the_cores_moves_task_1b37ff8d()
+    {
+        var (view, core) = await ProjectView(true, "p2");
+
+        Assert.Contains(core.Sent, json => json.Contains("\"listProjectMoves\"") && json.Contains("\"web\""));
+        Assert.Equal(["Alpha", "Beta", null], view.ProjectChoices.Select(choice => choice.Text));
+        Assert.Equal(["p1", "p2", null], view.ProjectChoices.Select(choice => choice.Value));
+        Assert.Equal("p1", view.SelectedProject?.Value);
+        Assert.True(view.ProjectChoices[0].IsSelected);
+        Assert.Equal("defaults.no_repository", view.ProjectChoices[2].TitleKey);
+        Assert.Equal("ALP", view.ProjectKey);
+        Assert.False(view.CanCreateProject);
+    }
+
+    /// <summary>A list that may not leave is offered no None, and the core's order is kept.</summary>
+    [Fact]
+    public async Task A_list_that_may_not_leave_is_offered_no_none_task_1b37ff8d()
+    {
+        var (view, _) = await ProjectView(false, "p3", "p2");
+
+        Assert.Equal(["p1", "p3", "p2"], view.ProjectChoices.Select(choice => choice.Value));
+    }
+
+    /// <summary>Choosing a project sends setListProject; choosing None sends no project at all.</summary>
+    [Fact]
+    public async Task Choosing_a_project_moves_the_list_through_the_core_task_1b37ff8d()
+    {
+        var (view, core) = await ProjectView(true, "p2");
+        core.AnswerOk("setListProject", new { id = "web", name = "Web", projectId = "p2" });
+
+        Assert.True(await view.ChooseDefaultAsync(view.ProjectChoices[1]));
+        var moved = core.Sent.Last(json => json.Contains("\"setListProject\""));
+        Assert.Contains("\"listId\":\"web\"", moved);
+        Assert.Contains("\"projectId\":\"p2\"", moved);
+        Assert.Contains("listMembers", core.SentKinds().Skip(3));
+
+        core.AnswerOk("setListProject", new { id = "web", name = "Web" });
+        var none = view.ProjectChoices.Last();
+        Assert.True(await view.ChooseDefaultAsync(none with { IsSelected = false }));
+        var left = core.Sent.Last(json => json.Contains("\"setListProject\""));
+        Assert.DoesNotContain("projectId", left);
+    }
+
+    /// <summary>The project already showing sends nothing.</summary>
+    [Fact]
+    public async Task Choosing_the_current_project_sends_nothing_task_1b37ff8d()
+    {
+        var (view, core) = await ProjectView(true, "p2");
+
+        Assert.False(await view.ChooseDefaultAsync(view.ProjectChoices[0]));
+        Assert.DoesNotContain(core.Sent, json => json.Contains("\"setListProject\""));
+    }
+
+    /// <summary>A move D68 refuses is said, and the list stays in its project.</summary>
+    [Fact]
+    public async Task A_refused_move_is_said_and_the_list_stays_task_1b37ff8d()
+    {
+        var (view, core) = await ProjectView(true, "p2");
+        core.AnswerFailure("setListProject", AstridFailureKind.Refused, "not yours");
+
+        Assert.False(await view.ChooseDefaultAsync(view.ProjectChoices[1]));
+        Assert.Equal("not yours", view.ErrorMessage);
+        Assert.Equal("p1", view.ProjectId);
+        Assert.Equal("p1", view.SelectedProject?.Value);
+    }
+
+    /// <summary>In no project, Create a project turns the list into a board in one request.</summary>
+    [Fact]
+    public async Task A_list_in_no_project_creates_one_through_the_core_task_1b37ff8d()
+    {
+        var core = new FakeCore()
+            .AnswerOk("listMembers", new { listId = "l1", name = "Loose", canManageList = true, members = Array.Empty<object>() })
+            .AnswerOk("createBoardForList", new { id = "p9", name = "Loose" });
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("l1");
+
+        Assert.True(view.CanCreateProject);
+        Assert.DoesNotContain(core.Sent, json => json.Contains("\"listProjectMoves\""));
+        Assert.True(await view.CreateProjectAsync());
+        Assert.Contains(core.Sent, json => json.Contains("\"createBoardForList\"") && json.Contains("\"l1\""));
+    }
+
+    /// <summary>Creating offline fails in the core; that is said, not swallowed.</summary>
+    [Fact]
+    public async Task Creating_a_project_offline_is_said_task_1b37ff8d()
+    {
+        var core = new FakeCore()
+            .AnswerOk("listMembers", new { listId = "l1", name = "Loose", canManageList = true, members = Array.Empty<object>() })
+            .AnswerFailure("createBoardForList", AstridFailureKind.Offline, "no network");
+        var view = new ListSettingsViewModel(core);
+        await view.LoadAsync("l1");
+
+        Assert.False(await view.CreateProjectAsync());
+        Assert.Equal("no network", view.ErrorMessage);
+    }
+
+    /// <summary>The key is written alone through updateProject; a refusal puts the old key back.</summary>
+    [Fact]
+    public async Task The_project_key_is_written_through_the_core_task_1b37ff8d()
+    {
+        var (view, core) = await ProjectView(true, "p2");
+        core.AnswerOk("updateProject", new { id = "p1", name = "Alpha", key = "NEW" });
+
+        Assert.True(await view.SetProjectKeyAsync(" NEW "));
+        var sent = core.Sent.Last(json => json.Contains("\"updateProject\""));
+        Assert.Contains("\"projectId\":\"p1\"", sent);
+        Assert.Contains("\"key\":\"NEW\"", sent);
+        Assert.DoesNotContain("\"name\"", sent);
+        Assert.Equal("NEW", view.ProjectKey);
+
+        Assert.False(await view.SetProjectKeyAsync("NEW"));
+
+        core.AnswerFailure("updateProject", AstridFailureKind.Refused, "taken");
+        Assert.False(await view.SetProjectKeyAsync("GAM"));
+        Assert.Equal("taken", view.ErrorMessage);
+        Assert.Equal("NEW", view.ProjectKey);
+    }
+
     // ── The board's rows (task 44e3c6b7) ─────────────────────────────────────────────────────
 
     private static object BoardSettings() => new
