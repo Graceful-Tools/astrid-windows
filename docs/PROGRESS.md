@@ -47,7 +47,7 @@ accessibility tree by `npm run predeploy:full`.
 | Due-date quick picks | `astrid_core::rows::due_picks` → shell | done |
 | Virtual lists (Today, Not in a List, I've Assigned) | `astrid_core::filters` → shell | done |
 | Background sync and live updates | `astrid_core::app::background` | done — and since 2026-09-11 a pass that changes the cache tells the shell, and a journalled write goes out at once rather than on the next tick |
-| Localisation (`.resw`) | `app/Astrid.App/Strings/` | done — English and German (`de-DE`, task b9dd4a25); a language is a folder, and German proved it. Every literal in the window's XAML (`ShellPage.xaml` and `Views/`) carries an `x:Uid` with a resource behind it, `LocalisationTests` keeps it so, and holds every folder to the English key set |
+| Localisation (`.resw`) | `app/Astrid.App/Strings/` | done — twelve languages, the web's and iOS's set (task b63d8679), copied from astrid-core's generated Windows resw and held to it word for word by `windows_strings_contract.rs`; German (task b9dd4a25) proved that a language is a folder. Every literal in the window's XAML (`ShellPage.xaml` and `Views/`) carries an `x:Uid` with a resource behind it, `LocalisationTests` keeps it so, and holds every folder to the English key set |
 | UI smoke tests | `app/Astrid.App.UITests/` | done — eight, in `npm run predeploy:full`; one drives the app's words in German |
 | Assignee picker | `astrid_core::rows::assignee` → shell | done |
 | Repeat editor | `astrid_core::rows::repeat` → shell | done |
@@ -235,12 +235,11 @@ scope reconciliation, Core Web Vitals, cache metrics, tombstone pruning), toolin
   settings page, under `app/Astrid.App.ViewModels/Settings/`, sharing a `SettingsSession` for
   the account answer and the flyout's one error line.)
 - No drift test on response shapes (`Models.cs` against the Rust `Response`s).
-- Two languages. German proved the mechanism (task b9dd4a25); the web's other ten are folders
-  nobody has written, and the wording to write them from is in `astrid-web/lib/i18n/locales/`.
+- The ten languages beyond English and German (task b63d8679) carry agent translations for the
+  words no other client had, awaiting a native speaker's spot-check: astrid-core
+  `strings/windows/review.json`.
 
 **Still open — features the web has**
-
-Ten more languages (the web's; English and German are here).
 
 Not gaps, because the web has none either: multi-select, undo, calendar view. Task blocking
 dependencies are a web spec (AWTD-1002) with no route yet; they become a gap the day the route

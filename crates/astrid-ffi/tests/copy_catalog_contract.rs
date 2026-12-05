@@ -115,7 +115,27 @@ const NOT_SAID: &[(&str, &str)] = &[
         "As `tasks.addNewTask`, and it interpolates a list name — `Add a task to {list}` — which \
          the resw's positional `{0}` would have to be matched to at the same time.",
     ),
+    (
+        "list_settings.",
+        "A FAMILY (the trailing dot): every tab, section and row name of the core's one \
+         list-settings layout, `astrid_rules::rows::list_settings` behind the `listSettings` rules \
+         door (astrid-core ADEV-528). This shell's `ListSettingsFlyout` lays out its own sections and \
+         never asks the core for that layout, so none of the 31 can reach the window. Drawing the \
+         flyout from the core's layout is filed on the Astrid Windows To-do from task b63d8679; that \
+         task gives these their words and deletes this row.",
+    ),
 ];
+
+/// Whether `key` is in [`NOT_SAID`], either by name or under a family entry ending in a dot.
+fn not_said(key: &str) -> bool {
+    NOT_SAID.iter().any(|(entry, _)| {
+        if entry.ends_with('.') {
+            key.starts_with(entry)
+        } else {
+            key == *entry
+        }
+    })
+}
 
 /// The key or keys a shell must actually hold a word for.
 ///
@@ -151,11 +171,9 @@ fn wanted(key: &str) -> Vec<String> {
 fn every_copy_key_has_a_word_task_b63d8679() {
     let resources = resource_names();
     let fallback = fallback_keys();
-    let registered: BTreeSet<&str> = NOT_SAID.iter().map(|(key, _)| *key).collect();
-
     let silent: Vec<String> = astrid_core::copy_keys()
         .into_iter()
-        .filter(|key| !registered.contains(key.as_str()))
+        .filter(|key| !not_said(key))
         .flat_map(|key| wanted(&key))
         .filter(|key| !resources.contains(&flatten(key)) || !fallback.contains(key))
         .flat_map(|key| {
@@ -190,11 +208,30 @@ fn the_not_said_register_is_current_task_b63d8679() {
     let stale: Vec<String> = NOT_SAID
         .iter()
         .flat_map(|(key, _)| {
+            // A family stands for every emitted key under it; it is stale when none is emitted, or
+            // when every one has been given its word.
+            let members: Vec<&str> = if key.ends_with('.') {
+                emitted
+                    .iter()
+                    .map(String::as_str)
+                    .filter(|k| k.starts_with(key))
+                    .collect()
+            } else {
+                emitted
+                    .iter()
+                    .map(String::as_str)
+                    .filter(|k| k == key)
+                    .collect()
+            };
             [
-                (!emitted.contains(*key))
+                members
+                    .is_empty()
                     .then(|| format!("{key} — the pinned core no longer emits it")),
-                (resources.contains(&flatten(key)) && fallback.contains(*key))
-                    .then(|| format!("{key} — it has a word now, so drop it from the register")),
+                (!members.is_empty()
+                    && members
+                        .iter()
+                        .all(|k| resources.contains(&flatten(k)) && fallback.contains(*k)))
+                .then(|| format!("{key} — it has a word now, so drop it from the register")),
             ]
             .into_iter()
             .flatten()
