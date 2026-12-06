@@ -1,6 +1,15 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Astrid.Core.Bindings;
 
 namespace Astrid.App.ViewModels;
+
+/// <summary>
+/// An enforced guardrail's limit as the goals editor holds it (task c77aec67): where the number is
+/// read from, <c>&lt;=</c> (at most) or <c>&gt;=</c> (at least), and the threshold.
+/// </summary>
+public sealed record MetricLimit(MetricSource? Source, string Op, double? Threshold);
 
 /// <summary>
 /// A board's goals and guardrails, for the compact control above a board (task ec11e539).
@@ -86,7 +95,52 @@ public sealed class GoalsViewModel : ObservableObject
     /// left out is a target date erased. A new row (<paramref name="from"/> null) carries nothing.
     /// </summary>
     public static GoalDraft Draft(Goal? from, string statement, string? measure, string? target, string? current) =>
-        new(from?.Id, statement, measure, target, current, from?.TargetDate);
+        Draft(from, statement, measure, target, current, from?.TargetDate, from?.Metric?.Source);
+
+    /// <summary>
+    /// A goal as the editor sends it once it draws the target date and the metric source too (task
+    /// c77aec67, core ADEV-595 — web's <c>ProjectGoalsEditor</c>).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A plain-number target also sets the metric's target, and which way is better is the core's
+    /// answer from the target against the reading — never asked, never worked out here. Words stay
+    /// prose. A target left as it arrived leaves the metric as the server sent it, so a number set on
+    /// web is not cleared by a save from here.
+    /// </para>
+    /// <para>
+    /// A source with only one half typed is left out until both are there, as web's editor does.
+    /// </para>
+    /// </remarks>
+    public static GoalDraft Draft(Goal? from, string statement, string? measure, string? target, string? current,
+        string? targetDate, MetricSource? source)
+    {
+        var metric = from?.Metric;
+        if (target != from?.Target)
+        {
+            if (Number(target) is { } number)
+            {
+                metric = (metric ?? new GoalMetric()) with
+                {
+                    Target = number,
+                    Direction = AstridClient.GoalDirection(number, metric?.Current, metric?.Direction),
+                };
+            }
+            else if (metric?.Target is not null)
+            {
+                metric = metric with { Target = null };
+            }
+        }
+        var complete = Complete(source);
+        if (complete != metric?.Source)
+        {
+            metric = complete is not null
+                ? (metric ?? new GoalMetric()) with { Source = complete }
+                : metric is null ? null : metric with { Source = null };
+        }
+        return new GoalDraft(from?.Id, statement, measure, target, current,
+            string.IsNullOrWhiteSpace(targetDate) ? null : targetDate, metric);
+    }
 
     /// <summary>
     /// A guardrail as the editor sends it, keeping the program check it does not show while the
@@ -94,6 +148,118 @@ public sealed class GoalsViewModel : ObservableObject
     /// </summary>
     public static GuardrailDraft Draft(Guardrail? from, string statement, string kind) =>
         new(from?.Id, statement, kind, kind == "enforced" ? from?.Check : null);
+
+    /// <summary>
+    /// A guardrail with its limit drawn (task c77aec67): enforced and linked to a source, its check
+    /// is a metric check — the source, at most or at least, and the threshold. What the editor does
+    /// not show of an existing metric check (its unit, the server's reading) rides along.
+    /// </summary>
+    /// <remarks>
+    /// A limit is both halves or neither, as web's parser has it: no threshold sends no operator, for
+    /// a source that answers a state. With no complete source a policy check is kept, and a metric
+    /// check goes, since a metric check with no source is one the server refuses.
+    /// </remarks>
+    public static GuardrailDraft Draft(Guardrail? from, string statement, string kind, MetricLimit limit)
+    {
+        if (kind != "enforced")
+        {
+            return Draft(from, statement, kind);
+        }
+        var existing = from?.Check is { ValueKind: JsonValueKind.Object } check ? check : (JsonElement?)null;
+        var isMetric = existing is { } value && TypeOf(value) == "metric";
+        if (Complete(limit.Source) is not { } source)
+        {
+            return new(from?.Id, statement, kind, isMetric ? null : existing);
+        }
+        var node = isMetric && JsonNode.Parse(existing!.Value.GetRawText()) is JsonObject kept ? kept : new JsonObject();
+        node["type"] = "metric";
+        node["source"] = new JsonObject { ["connectorId"] = source.ConnectorId, ["metricKey"] = source.MetricKey };
+        if (limit.Threshold is { } threshold)
+        {
+            node["op"] = limit.Op;
+            node["threshold"] = threshold;
+        }
+        else
+        {
+            node.Remove("op");
+            node.Remove("threshold");
+        }
+        return new(from?.Id, statement, kind, JsonSerializer.SerializeToElement(node));
+    }
+
+    /// <summary>An enforced guardrail's metric limit as the editor draws it; null for any other check.</summary>
+    public static MetricLimit? LimitOf(Guardrail guardrail)
+    {
+        if (guardrail.Check is not { ValueKind: JsonValueKind.Object } check || TypeOf(check) != "metric")
+        {
+            return null;
+        }
+        MetricSource? source = null;
+        if (check.TryGetProperty("source", out var raw) && raw.ValueKind == JsonValueKind.Object)
+        {
+            source = new MetricSource(Text(raw, "connectorId") ?? string.Empty, Text(raw, "metricKey") ?? string.Empty);
+        }
+        double? threshold = check.TryGetProperty("threshold", out var t) && t.ValueKind == JsonValueKind.Number
+            ? t.GetDouble()
+            : null;
+        return new MetricLimit(source, Text(check, "op") ?? "<=", threshold);
+    }
+
+    /// <summary>The target-date picker's value for a stored <c>YYYY-MM-DD</c>; null for none or anything else.</summary>
+    public static DateTimeOffset? DateOf(string? targetDate) =>
+        DateOnly.TryParseExact(targetDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            ? new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)
+            : null;
+
+    /// <summary>The picked day as the server stores it, <c>YYYY-MM-DD</c>, in the day the person picked.</summary>
+    public static string? DateText(DateTimeOffset? picked) =>
+        picked?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>The project's metric connectors, which a goal or a guardrail limit is read from.</summary>
+    public IReadOnlyList<Connector> MetricConnectors
+    {
+        get => _metricConnectors;
+        private set => Set(ref _metricConnectors, value);
+    }
+
+    private IReadOnlyList<Connector> _metricConnectors = [];
+
+    /// <summary>
+    /// Read what a source can be picked from, when the editor opens (task c77aec67). A list in no
+    /// project has nothing to read; a refused read offers nothing. Connecting a new service is list
+    /// settings' Connected services, not this editor.
+    /// </summary>
+    public async Task LoadSourcesAsync(CancellationToken cancellationToken = default)
+    {
+        if (_value.ProjectId is not { } projectId)
+        {
+            MetricConnectors = [];
+            return;
+        }
+        var response = await _core.CallAsync(Commands.GetProjectConnectors(projectId), cancellationToken);
+        MetricConnectors = (response.Ok ? response.Read<ProjectConnectors>()?.Connectors : null)?
+            .Where(connector => connector.Kind == "metric")
+            .ToList() ?? [];
+    }
+
+    /// <summary>A plain number, as web's <c>Number(raw)</c> reads one; null for words or nothing.</summary>
+    private static double? Number(string? raw) =>
+        !string.IsNullOrWhiteSpace(raw)
+        && double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var n)
+        && double.IsFinite(n)
+            ? n
+            : null;
+
+    /// <summary>A source with both halves typed, trimmed; null otherwise.</summary>
+    private static MetricSource? Complete(MetricSource? source) =>
+        source is { } s && !string.IsNullOrWhiteSpace(s.ConnectorId) && !string.IsNullOrWhiteSpace(s.MetricKey)
+            ? new MetricSource(s.ConnectorId.Trim(), s.MetricKey.Trim())
+            : null;
+
+    private static string? TypeOf(JsonElement check) => Text(check, "type");
+
+    private static string? Text(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     /// <summary>
     /// Replace the board's goals and guardrails with these, and draw what the server echoes.
