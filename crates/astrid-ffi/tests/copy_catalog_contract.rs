@@ -124,16 +124,10 @@ const NOT_SAID: &[(&str, &str)] = &[
          task 67378cb6 on the Windows board.",
     ),
     (
-        "list_settings.ideas.",
-        "How ideas are judged (core ADEV-591), the project's trade-off editor in list settings. \
-         Its commands are bound (getListOrchestrationPolicy, setProjectTradeoff), but the panel \
-         is not drawn yet: task e45ff066 on the Windows board copies these words when it draws it.",
-    ),
-    (
-        "list_settings.services.",
-        "Connect's custom endpoint (core ADEV-591): its URL and credential fields in list \
-         settings' connected services. Not offered yet; task e45ff066 on the Windows board draws \
-         it and copies these words.",
+        "list_settings.ideas.inherited",
+        "How ideas are judged's 'Inherited (…)', for a LIST's own trade-off layer, which web's list \
+         scope edits. Task e45ff066 draws the project's layer only, whose unset fields say \
+         'Default (…)'; the word is in every resw, but nothing here asks for it.",
     ),
 ];
 

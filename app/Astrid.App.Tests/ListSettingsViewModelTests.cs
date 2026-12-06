@@ -1364,9 +1364,67 @@ public sealed class ListSettingsViewModelTests
         Assert.True(connector.IsOk);
         Assert.Equal(
             [("metric", "posthog"), ("experiment", "growthbook"), ("estimator", "lab")],
-            view.ConnectChoices.Select(choice => (choice.Kind, choice.ServiceKey)));
-        Assert.Equal(["PostHog", "GrowthBook", "Lab"], view.ConnectChoices.Select(choice => choice.Name));
+            view.ConnectChoices.Where(choice => !choice.IsCustom).Select(choice => (choice.Kind, choice.ServiceKey)));
+        Assert.Equal(["PostHog", "GrowthBook", "Lab"],
+            view.ConnectChoices.Where(choice => !choice.IsCustom).Select(choice => choice.Name));
         Assert.True(view.CanConnect);
+    }
+
+    /// <summary>
+    /// Where the server allows custom endpoints, Connect offers one after each kind's services for
+    /// metrics and experiments, as web's metric picker and judging sources do. Choosing it asks for
+    /// what the rules door's <c>projectSourceConnectFields</c> says: a URL that must be filled, and
+    /// a key that may be left empty and is sent once.
+    /// </summary>
+    [Fact]
+    public async Task Connect_offers_a_custom_endpoint_and_sends_its_url_and_key_task_e45ff066()
+    {
+        var (view, core) = await ConnectorsView();
+
+        Assert.Equal(
+            [("metric", "posthog"), ("metric", "custom"), ("experiment", "growthbook"), ("experiment", "custom"),
+             ("estimator", "lab")],
+            view.ConnectChoices.Select(choice => (choice.Kind, choice.ServiceKey)));
+        var custom = view.ConnectChoices[3];
+        Assert.True(custom.IsCustom);
+        Assert.False(view.ConnectChoices[2].IsCustom);
+
+        view.BeginCustomEndpoint(custom);
+        Assert.True(view.ShowsCustomEndpoint);
+        Assert.True(view.CustomEndpointTakesCredential);
+
+        var before = core.Sent.Count;
+        Assert.False(await view.ConnectCustomEndpointAsync("   ", "secret"));
+        Assert.Equal(before, core.Sent.Count);
+        Assert.True(view.ShowsCustomEndpoint);
+
+        core.AnswerOk("connectProjectSource", ConnectorJson("c9", "Lab endpoint"));
+        Assert.True(await view.ConnectCustomEndpointAsync(" https://lab.example/estimate ", ""));
+        var sent = core.Sent.Last(json => json.Contains("\"connectProjectSource\""));
+        Assert.Contains("\"sourceKind\":\"experiment\"", sent, StringComparison.Ordinal);
+        Assert.Contains("\"serviceKey\":\"custom\"", sent, StringComparison.Ordinal);
+        Assert.Contains("\"endpointUrl\":\"https://lab.example/estimate\"", sent, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"credential\"", sent, StringComparison.Ordinal);
+        Assert.False(view.ShowsCustomEndpoint);
+        Assert.Equal("c9", Assert.Single(view.Connectors).Id);
+    }
+
+    /// <summary>A refused custom connect is said, and the fields stay open to try again.</summary>
+    [Fact]
+    public async Task A_refused_custom_endpoint_keeps_its_fields_open_task_e45ff066()
+    {
+        var (view, core) = await ConnectorsView();
+        view.BeginCustomEndpoint(view.ConnectChoices.First(choice => choice.IsCustom));
+        core.AnswerFailure("connectProjectSource", AstridFailureKind.Offline, "no network");
+
+        Assert.False(await view.ConnectCustomEndpointAsync("https://x.example", "k"));
+        Assert.Equal("no network", view.ErrorMessage);
+        Assert.True(view.ShowsCustomEndpoint);
+        var sent = core.Sent.Last(json => json.Contains("\"connectProjectSource\""));
+        Assert.Contains("\"credential\":\"k\"", sent, StringComparison.Ordinal);
+
+        view.CancelCustomEndpoint();
+        Assert.False(view.ShowsCustomEndpoint);
     }
 
     /// <summary>A list in no project has no connectors to read, and nothing is asked.</summary>
@@ -1414,7 +1472,7 @@ public sealed class ListSettingsViewModelTests
         var (view, core) = await ConnectorsView();
 
         core.AnswerOk("connectProjectSource", ConnectorJson("c2", "GrowthBook"));
-        Assert.True(await view.ConnectSourceAsync(view.ConnectChoices[1]));
+        Assert.True(await view.ConnectSourceAsync(view.ConnectChoices.First(choice => choice.ServiceKey == "growthbook")));
         var connect = core.Sent.Last(json => json.Contains("\"connectProjectSource\""));
         Assert.Contains("\"sourceKind\":\"experiment\"", connect, StringComparison.Ordinal);
         Assert.Contains("\"serviceKey\":\"growthbook\"", connect, StringComparison.Ordinal);

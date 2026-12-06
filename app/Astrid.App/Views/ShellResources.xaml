@@ -372,6 +372,11 @@
         <TextBlock Text="{x:Bind Converter={StaticResource ChoiceLabel}}" />
     </DataTemplate>
 
+    <!-- A trade-off threshold's choice: a level, a percentage, or Default with its value (task e45ff066). -->
+    <DataTemplate x:Key="IdeasChoiceTemplate" x:DataType="viewmodels:IdeasChoice">
+        <TextBlock Text="{x:Bind Converter={StaticResource ChoiceLabel}}" />
+    </DataTemplate>
+
     <!--
         The project board's swimlane chrome (task f8b844dd).
 

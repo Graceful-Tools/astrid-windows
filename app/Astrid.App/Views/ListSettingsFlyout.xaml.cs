@@ -62,6 +62,19 @@ public sealed partial class ListSettingsFlyout : UserControl
         AgentPresetBox.Header = Strings.Get("list_settings.agent_policy.preset.label");
         AutomationProperties.SetName(AgentPresetBox, Strings.Get("list_settings.agent_policy.preset.label"));
         AgentPresetHelp.Text = Strings.Get("list_settings.agent_policy.preset.help");
+        // How ideas are judged and a custom endpoint (task e45ff066).
+        IdeasSwitch.Header = Strings.Get("list_settings.ideas.switch");
+        AutomationProperties.SetName(IdeasSwitch, Strings.Get("list_settings.ideas.switch"));
+        IdeasHelp.Text = Strings.Get("list_settings.ideas.help");
+        IdeasGoalOrderTitle.Text = Strings.Get("list_settings.ideas.goal_order");
+        IdeasGoalOrderHelp.Text = Strings.Get("list_settings.ideas.goal_order_help");
+        IdeasGoalOrderReset.Content = Strings.Get("list_settings.ideas.goal_order_reset");
+        CustomEndpointUrlBox.Header = Strings.Get("list_settings.services.endpoint_url");
+        AutomationProperties.SetName(CustomEndpointUrlBox, Strings.Get("list_settings.services.endpoint_url"));
+        CustomEndpointKeyBox.Header = Strings.Get("list_settings.services.credential");
+        AutomationProperties.SetName(CustomEndpointKeyBox, Strings.Get("list_settings.services.credential"));
+        CustomEndpointConnectButton.Content = Strings.Get("agents.connect");
+        CustomEndpointCancelButton.Content = Strings.Get("common.cancel");
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -452,16 +465,102 @@ public sealed partial class ListSettingsFlyout : UserControl
         _ => string.Empty,
     };
 
+    /// <summary>
+    /// Connect's menu: one sub-menu per kind of source, worded from the catalog, holding that
+    /// kind's services and, where offered, a custom endpoint (task e45ff066).
+    /// </summary>
     private void OnConnectSourceMenuOpening(object sender, object args)
     {
         ConnectSourceMenu.Items.Clear();
-        foreach (var choice in Shell.ListSettings.ConnectChoices)
+        foreach (var kind in Shell.ListSettings.ConnectChoices.GroupBy(choice => choice.Kind))
         {
-            var item = new MenuFlyoutItem { Text = choice.Name };
-            item.Click += async (_, _) => await Shell.ListSettings.ConnectSourceAsync(choice);
-            ConnectSourceMenu.Items.Add(item);
+            var group = new MenuFlyoutSubItem { Text = Strings.Get($"list_settings.services.kind.{kind.Key}") };
+            foreach (var choice in kind)
+            {
+                var item = new MenuFlyoutItem
+                {
+                    Text = choice.IsCustom ? Strings.Get("list_settings.services.custom") : choice.Name,
+                };
+                item.Click += async (_, _) =>
+                {
+                    if (choice.IsCustom)
+                    {
+                        CustomEndpointUrlBox.Text = string.Empty;
+                        CustomEndpointKeyBox.Password = string.Empty;
+                        Shell.ListSettings.BeginCustomEndpoint(choice);
+                        CustomEndpointUrlBox.Focus(FocusState.Programmatic);
+                    }
+                    else
+                    {
+                        await Shell.ListSettings.ConnectSourceAsync(choice);
+                    }
+                };
+                group.Items.Add(item);
+            }
+            ConnectSourceMenu.Items.Add(group);
         }
     }
+
+    private async void OnConnectCustomEndpoint(object sender, RoutedEventArgs args)
+    {
+        if (await Shell.ListSettings.ConnectCustomEndpointAsync(CustomEndpointUrlBox.Text, CustomEndpointKeyBox.Password))
+        {
+            // The key is sent once and never kept on screen.
+            CustomEndpointKeyBox.Password = string.Empty;
+        }
+    }
+
+    private void OnCancelCustomEndpoint(object sender, RoutedEventArgs args)
+    {
+        CustomEndpointKeyBox.Password = string.Empty;
+        Shell.ListSettings.CancelCustomEndpoint();
+    }
+
+    /// <summary>A goal in the priority order: its place, then its statement.</summary>
+    public static string GoalLine(int position, string statement) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0}. {1}", position, statement);
+
+    public static string MoveGoalUpLabel(string statement) => Strings.Get("list_settings.ideas.move_up", statement);
+
+    public static string MoveGoalDownLabel(string statement) => Strings.Get("list_settings.ideas.move_down", statement);
+
+    private async void OnIdeasToggled(object sender, RoutedEventArgs args)
+    {
+        if (sender is ToggleSwitch toggle && toggle.IsOn != Shell.ListSettings.Ideas.IsStated)
+        {
+            if (!await Shell.ListSettings.Ideas.SetStatedAsync(toggle.IsOn))
+            {
+                toggle.IsOn = Shell.ListSettings.Ideas.IsStated;
+            }
+        }
+    }
+
+    private async void OnIdeasChosen(object sender, SelectionChangedEventArgs args)
+    {
+        if (sender is ComboBox { SelectedItem: IdeasChoice { IsSelected: false } choice })
+        {
+            await Shell.ListSettings.Ideas.ChooseAsync(choice.Field, choice.Value);
+        }
+    }
+
+    private async void OnIdeasGoalUp(object sender, RoutedEventArgs args)
+    {
+        if ((sender as FrameworkElement)?.Tag is string goalId)
+        {
+            await Shell.ListSettings.Ideas.MoveGoalAsync(goalId, -1);
+        }
+    }
+
+    private async void OnIdeasGoalDown(object sender, RoutedEventArgs args)
+    {
+        if ((sender as FrameworkElement)?.Tag is string goalId)
+        {
+            await Shell.ListSettings.Ideas.MoveGoalAsync(goalId, 1);
+        }
+    }
+
+    private async void OnIdeasGoalOrderReset(object sender, RoutedEventArgs args) =>
+        await Shell.ListSettings.Ideas.ResetGoalOrderAsync();
 
     private async void OnTestConnector(object sender, RoutedEventArgs args)
     {

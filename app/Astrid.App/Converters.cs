@@ -1016,6 +1016,13 @@ public sealed partial class ChoiceLabelConverter : IValueConverter
             Astrid.App.ViewModels.AgentPolicyChoice policy => policy.ValueKey is { } inner
                 ? Strings.Get(policy.TitleKey, Strings.Get(inner))
                 : Strings.Get(policy.TitleKey),
+            // "Default (Medium)", "Default (10%)", a level's own word, or a percentage (task e45ff066).
+            // A Default whose value the server did not resolve says so with a dash, not a guess.
+            Astrid.App.ViewModels.IdeasChoice ideas =>
+                (ideas.ValueKey is { } word ? Strings.Get(word) : ideas.ValueText) is var inner
+                && ideas.TitleKey is { } title
+                    ? Strings.Get(title, inner ?? "—")
+                    : inner ?? string.Empty,
             _ => string.Empty,
         };
 

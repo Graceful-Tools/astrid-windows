@@ -93,20 +93,39 @@ public class ListSettingsLayoutTests
              "recentlyCompleted", "listId", "dangerZone"],
             drawn.Single(tab => tab.Id == "admin").Sections.Select(section => section.Id));
         Assert.Equal(
-            ["project", "boardColumns", "boardRows", "goals", "connectedServices", "aiAgent", "agentPolicy"],
+            ["project", "boardColumns", "boardRows", "goals", "connectedServices", "ideas", "aiAgent",
+             "agentPolicy"],
             drawn.Single(tab => tab.Id == "projectAgents").Sections.Select(section => section.Id));
     }
 
     /// <summary>
+    /// "How ideas are judged" is drawn now that the core's catalog has its words (task e45ff066):
+    /// inside a project only, after connected services, as the core lays it out.
+    /// </summary>
+    [Fact]
+    public void How_ideas_are_judged_is_drawn_inside_a_project_task_e45ff066()
+    {
+        Assert.Contains("ideas", ListSettingsViewModel.DrawnSections);
+
+        var ideas = ListSettingsViewModel.Drawable(AstridClient.ListSettings(Editor()))
+            .SelectMany(tab => tab.Sections)
+            .Single(section => section.Id == "ideas");
+        Assert.Equal("list_settings.section.ideas", ideas.TitleKey);
+
+        Assert.DoesNotContain(
+            ListSettingsViewModel.Drawable(AstridClient.ListSettings(Editor() with { InProject = false, HasBoard = false }))
+                .SelectMany(tab => tab.Sections),
+            section => section.Id == "ideas");
+    }
+
+    /// <summary>
     /// Connected services are drawn inside a project only (task 39457485): they read the project's
-    /// connectors. The core lays out one editor offering connect, test and remove. "How ideas are
-    /// judged" is still left out — the core's catalog has none of its words yet.
+    /// connectors. The core lays out one editor offering connect, test and remove.
     /// </summary>
     [Fact]
     public void Connected_services_are_drawn_only_inside_a_project_task_39457485()
     {
         Assert.Contains("connectedServices", ListSettingsViewModel.DrawnSections);
-        Assert.DoesNotContain("ideas", ListSettingsViewModel.DrawnSections);
 
         var services = ListSettingsViewModel.Drawable(AstridClient.ListSettings(Editor()))
             .SelectMany(tab => tab.Sections)
