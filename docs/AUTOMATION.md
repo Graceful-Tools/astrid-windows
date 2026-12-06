@@ -101,12 +101,29 @@ all:
    See [waking for replies](#waking-for-replies) for the two-phase acknowledgement this guard is
    half of.
 
-### One task per tick
+### One task per run, and runs chain within a tick
 
-A tick takes **one** Ready task. `ASTRID_FIXALL_MAX_TASKS`, which the loop exports as `1`, is the
+A **run** takes **one** Ready task. `ASTRID_FIXALL_MAX_TASKS`, which the loop exports as `1`, is the
 shared contract (`astrid-web/docs/FIXALL_WORKFLOW.md` → *One task per scheduled run*): stop after
 that many, push, report, end the run. `RECHECK` / `REVIEW` do not count. An interactive `/fixall`
 leaves it unset and drives the queue to empty.
+
+A **tick** may hold several runs (task `2d92bb93`). When a run ends `RESULT: OK` (or `PARTIAL`),
+the loop re-reads the queue through the same preflight, spill flags included, and if it offers
+another **Ready** task it starts the next run at once instead of idling until the next `:10`/`:40`.
+That is the cloud's chaining (`agent-run.yml`, `ASTRID_AGENT_MAX_CHAIN`), and its rule: only Ready
+work chains, never an inbox item alone. Each run keeps its own watchdog, budget cap and LONG-RUN
+plan, and the tick keeps the working-tree and machine locks between runs, so a tick that fires
+mid-chain stands down as it would behind one long run.
+
+The chain stops on the first of: a run ending `FAILED` or `SKIPPED`; the cap, `FIXALL_MAX_CHAIN`
+(default `8`; `1` turns chaining off); a guard between runs — disk under the floor, an interactive
+session or `npm run fixall:pause`, a dirty checkout; a queue that is unreadable or holds no Ready
+task; or a next run whose watchdog would not fit before Task Scheduler's deadline (that deadline
+is sized for one long run, not eight ordinary ones). Every run's `RESULT:` line carries
+`CHAIN: n/max`, a `CHAIN: stopped after …` line says why it ended, and the tick still ends on exactly
+one `RESULT:` line. The decision is `scripts/lib/fixall-chain.ps1`, tested by
+`scripts/tests/fixall-chain.Tests.ps1`.
 
 ### A task that will not fit one tick
 

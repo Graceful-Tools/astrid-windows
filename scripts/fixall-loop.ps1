@@ -155,6 +155,9 @@ if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Forc
 # Other boards' work when this one is idle (astrid-web ADEV-452), only once the machine is dev-only.
 # Task fe3e13a9.
 . (Join-Path $PSScriptRoot 'lib\fixall-spill.ps1')
+# More than one run per tick while Ready work is queued, as the cloud chains its runs. Task 2d92bb93;
+# the library's header has what ends a chain and why.
+. (Join-Path $PSScriptRoot 'lib\fixall-chain.ps1')
 
 # WHERE THE STATE A LATER TICK READS LIVES. Under %LOCALAPPDATA%, beside the log, and NOT in %TEMP%:
 # the wake journal, the task record and the claims record are each read by a LATER tick - that is
@@ -190,6 +193,9 @@ function Finish([string]$Result) {
 }
 
 Say "-------- fixall loop (windows) $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') --------"
+# When the tick began, which is what Task Scheduler's deadline counts from - a chained run must fit
+# inside what is left of it (task 2d92bb93).
+$TickStarted = Get-Date
 
 # ── The tools this needs, and where they are ──────────────────────────────────────────────────
 $Tsx = Join-Path $WebRepo 'node_modules\.bin\tsx.cmd'
@@ -636,8 +642,12 @@ try {
     $env:ASTRID_FIXALL_SPILL_BOARDS = $spill.Boards
 
     $wake = $null
+    # CAPTURED as it is handed over, so a chained run re-reads the queue through exactly this call
+    # (task 2d92bb93). A second copy of these arguments is where the spill flags would drift apart,
+    # and the gate's AST tests expect ONE board preflight in this script.
+    $queuePreflight = $null
     if (-not $IgnoreQueue) {
-        $wake = Get-WakeVerdict -ArtifactPath $WakeArtifact -Preflight {
+        $wake = Get-WakeVerdict -ArtifactPath $WakeArtifact -Preflight ($queuePreflight = {
             param($ArtifactPath)
             # The same call also PLANS this tick's length (task 0216d83c). The plan is applied to
             # the queue before the verdict is taken, so a queue holding nothing but a task deferred
@@ -650,7 +660,7 @@ try {
                 '--long-run-window', $LongRunWindow,
                 '--default-minutes', [string]$MaxMinutes, '--max-tasks', [string]$MaxTasks) + $spill.Args)
             return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $out }
-        }
+        })
         Say "  QUEUE: $($wake.Reason)"
         # A queue nobody can see is a reason to RUN and let the agent report, never a reason to go
         # quiet - that confusion is how a loop spends weeks looking like a quiet board.
@@ -665,26 +675,6 @@ try {
             Say "  WAKE: $(@($wake.WakeKeys).Count) key(s) journalled, to be acknowledged by this run's outcome"
         }
     }
-
-    # ── Size the run (task 0216d83c) ──────────────────────────────────────────────────────────
-    # 75 minutes and $10 fit one ordinary task. A task flagged LONG-RUN asks for up to eight hours,
-    # and the preflight above has already decided whether this tick may start it. Apply that answer:
-    # the watchdog and the cap for the task it chose, and the two ids /fixall needs - it takes
-    # NEXT_TASK first and never takes a deferred one, because a deferred long task picked up under a
-    # 75-minute watchdog is exactly the kill this exists to prevent.
-    #
-    # BEFORE the run, necessarily: a watchdog resized after Start-Process is inert, and inertness
-    # here looks precisely like a working fix. A missing or malformed plan leaves both bounds alone.
-    $plan = Get-RunPlan -PreflightOutput $(if ($wake) { $wake.Output } else { @() }) `
-        -DefaultMinutes $MaxMinutes -DefaultMaxUsd $MaxUsd -LongMaxUsd $LongMaxUsd
-    foreach ($note in $plan.Notes) { Say "  RUN: $note" }
-    if ($plan.MaxMinutes -ne $MaxMinutes) {
-        Say "  LONG-RUN: watchdog ${MaxMinutes}m -> $($plan.MaxMinutes)m, cap `$$MaxUsd -> `$$($plan.MaxUsd)"
-    }
-    $MaxMinutes = $plan.MaxMinutes
-    $MaxUsd = $plan.MaxUsd
-    $env:ASTRID_FIXALL_NEXT_TASK = $plan.NextTask
-    $env:ASTRID_FIXALL_DEFER_TASKS = $plan.DeferTasks
 
     # ── Can this machine CALL the board, and PUBLISH what it finishes? ────────────────────────
     # WARNS, never skips. A missing mcp__astrid__* grant leaves the run working - it falls back to
@@ -705,6 +695,53 @@ try {
     }
 
     if ($DryRun) { Finish 'RESULT: SKIPPED - dry run, every guard passed and Claude was not started' }
+
+    # ── The chain (task 2d92bb93) ─────────────────────────────────────────────────────────────
+    # Everything from here to `Invoke-FixallChain` below is ONE run, held in $runOnce and called once
+    # per run: its own plan, task record, watchdog, save, Doing release and wake acknowledgement. It
+    # RETURNS its RESULT line rather than calling Finish, because Finish exits the script and a chain
+    # decides after each run whether there is another. What ends a chain is the library's header.
+    #
+    # Without a queue (-IgnoreQueue) there is nothing to re-read, so there is one run, as before.
+    $MaxChain = if ($queuePreflight) { Get-FixallMaxChain $env:FIXALL_MAX_CHAIN } else { 1 }
+    $heartbeatOut = Join-Path $env:TEMP "astrid-fixall-windows-heartbeat-$PID.out"
+    $heartbeatErr = Join-Path $env:TEMP "astrid-fixall-windows-heartbeat-$PID.err"
+    $heartbeat = $null
+
+    $runOnce = {
+    param($RunNumber, $Queue)
+    # Each run starts from a clean record. A task file left by the run before would have a died run
+    # reported on the PREVIOUS run's task, which is worse than no report; and a claims file whose
+    # release got through has been dealt with, while one whose release failed is kept so this run's
+    # release retries it.
+    if ($RunNumber -gt 1) {
+        Remove-Item $taskFile -Force -ErrorAction SilentlyContinue
+        if ($script:claimsReleased) { Remove-Item $claimsFile -Force -ErrorAction SilentlyContinue }
+        $script:claimsReleased = $false
+    }
+
+    # ── Size the run (task 0216d83c) ──────────────────────────────────────────────────────────
+    # 75 minutes and $10 fit one ordinary task. A task flagged LONG-RUN asks for up to eight hours,
+    # and the preflight above has already decided whether this tick may start it. Apply that answer:
+    # the watchdog and the cap for the task it chose, and the two ids /fixall needs - it takes
+    # NEXT_TASK first and never takes a deferred one, because a deferred long task picked up under a
+    # 75-minute watchdog is exactly the kill this exists to prevent.
+    #
+    # BEFORE the run, necessarily: a watchdog resized after Start-Process is inert, and inertness
+    # here looks precisely like a working fix. A missing or malformed plan leaves both bounds alone.
+    # PER RUN, from the queue read that started it: a chained run's task is not the first run's.
+    # $MaxMinutes and $MaxUsd assigned here are this block's own, so each run starts from the tick's
+    # bounds rather than the previous run's plan.
+    $plan = Get-RunPlan -PreflightOutput $(if ($Queue) { $Queue.Output } else { @() }) `
+        -DefaultMinutes $MaxMinutes -DefaultMaxUsd $MaxUsd -LongMaxUsd $LongMaxUsd
+    foreach ($note in $plan.Notes) { Say "  RUN: $note" }
+    if ($plan.MaxMinutes -ne $MaxMinutes) {
+        Say "  LONG-RUN: watchdog ${MaxMinutes}m -> $($plan.MaxMinutes)m, cap `$$MaxUsd -> `$$($plan.MaxUsd)"
+    }
+    $MaxMinutes = $plan.MaxMinutes
+    $MaxUsd = $plan.MaxUsd
+    $env:ASTRID_FIXALL_NEXT_TASK = $plan.NextTask
+    $env:ASTRID_FIXALL_DEFER_TASKS = $plan.DeferTasks
 
     # ── The run ──────────────────────────────────────────────────────────────────────────────
     # --add-dir is what makes the board reachable. Where no astrid MCP server is registered - the
@@ -748,11 +785,13 @@ try {
     # child's claims after it, then exits - and a hard-killed loop stops the sidecar with it, so the
     # task returns to Ready by lease expiry. The board id is the one the preflight resolved by name;
     # without one (-IgnoreQueue) there is no sidecar, and the after-run release still runs.
-    $heartbeatOut = Join-Path $env:TEMP "astrid-fixall-windows-heartbeat-$PID.out"
-    $heartbeatErr = Join-Path $env:TEMP "astrid-fixall-windows-heartbeat-$PID.err"
-    $heartbeat = Start-FixallHeartbeat -Tsx $Tsx -WebRepo $WebRepo -ListId $(if ($wake) { [string]$wake.ListId } else { '' }) `
-        -UntilPid $PID -OutFile $heartbeatOut -ErrFile $heartbeatErr
-    Say "  $($heartbeat.Note)"
+    # ONCE per tick, on the first run: it watches this loop's pid, so it lives through the whole chain
+    # and renews every run's leases. Script scope, because the `finally` stops it.
+    if (-not $script:heartbeat) {
+        $script:heartbeat = Start-FixallHeartbeat -Tsx $Tsx -WebRepo $WebRepo -ListId $(if ($wake) { [string]$wake.ListId } else { '' }) `
+            -UntilPid $PID -OutFile $heartbeatOut -ErrFile $heartbeatErr
+        Say "  $($script:heartbeat.Note)"
+    }
 
     $proc = Start-Process -FilePath $ClaudeCmd -ArgumentList $claudeArgs `
         -WorkingDirectory $RepoRoot -NoNewWindow -PassThru `
@@ -823,7 +862,7 @@ try {
     # AND BEFORE THE WATCHDOG BRANCH BELOW, which ends the tick: a killed run is the likeliest way a
     # claim is abandoned, so a release placed after that Finish would never run in the case it exists
     # for. Both failure paths below reach this line.
-    $claimsReleased = Invoke-DoingRelease -ClaimsFile $claimsFile
+    $script:claimsReleased = Invoke-DoingRelease -ClaimsFile $claimsFile
 
     # ── And what woke this tick is acknowledged by how it ended ──────────────────────────────
     # Phase two. BEFORE every Finish below, because a run that died is the case this exists for: a
@@ -839,7 +878,7 @@ try {
     if ($killed) {
         $reason = "killed after the ${MaxMinutes}m watchdog timeout"
         Send-DiedRunNote -TaskFile $taskFile -Reason $reason -Saved $saved
-        Finish "RESULT: FAILED - $reason; $(Format-SavedNote $saved)"
+        return "RESULT: FAILED - $reason; $(Format-SavedNote $saved)"
     }
 
     # A run whose grants were ignored EXITS ZERO. It reads the board, decides it can change nothing,
@@ -852,10 +891,10 @@ try {
     if ($untrusted.Count -gt 0) {
         Say '  the CLI said:'
         $untrusted | Select-Object -First 2 | ForEach-Object { Say "     $_" }
-        Finish 'RESULT: FAILED - this workspace is not trusted, so .claude/settings.json was ignored and the run could change nothing; run claude interactively here once and accept the trust dialog, or set projects[<this repo>].hasTrustDialogAccepted = true in ~/.claude.json'
+        return 'RESULT: FAILED - this workspace is not trusted, so .claude/settings.json was ignored and the run could change nothing; run claude interactively here once and accept the trust dialog, or set projects[<this repo>].hasTrustDialogAccepted = true in ~/.claude.json'
     }
 
-    if ($status -eq 0) { Finish 'RESULT: OK - run finished (see the tasks for what changed)' }
+    if ($status -eq 0) { return 'RESULT: OK - run finished (see the tasks for what changed)' }
 
     # A run that died cannot write its own completion comment, and this is precisely the outcome
     # worth hearing about, so the wrapper says it on the task itself.
@@ -873,7 +912,54 @@ try {
             Select-Object -First 2 | ForEach-Object { Say "     $_" }
     }
     Send-DiedRunNote -TaskFile $taskFile -Reason $verdict.Reason -Saved $saved
-    Finish "RESULT: FAILED - $($verdict.Reason); $(Format-SavedNote $saved)"
+    return "RESULT: FAILED - $($verdict.Reason); $(Format-SavedNote $saved)"
+    }
+
+    # The deadline a chained run has to fit inside: the registered one when this tick is the
+    # scheduler's, else what the installer would register - which is also the right bound for a
+    # tick started by hand, since it is the one the next scheduled tick will run under.
+    $registration = Read-FixallScheduleRegistration
+    $tickDeadline = if ($registration.Found -and [int]$registration.DeadlineMinutes -gt 0) { [int]$registration.DeadlineMinutes } else { Get-FixallScheduleDeadlineMinutes }
+
+    $chain = Invoke-FixallChain -MaxChain $MaxChain -FirstQueue $wake -Run $runOnce -Guard {
+        # The tick's own guards, asked again: an hour may have passed since the first run started.
+        # Disk (guard 1c) - a run's predeploy is exactly what fills it.
+        $chainDisk = Get-DiskSpaceVerdict -FreeBytes (Get-FreeSpaceBytes -Path $RepoRoot)
+        if (-not $chainDisk.Ok) { return [pscustomobject]@{ Ok = $false; Reason = $chainDisk.Reason } }
+        # Somebody working the machine (guard 1b): an interactive session that started mid-chain,
+        # or `npm run fixall:pause`. Unreadable runs on, as guard 1b does.
+        $chainYield = Invoke-WebTool @('scripts/fixall-pause.ts', 'yield', '--self-pid', $PID)
+        if ($LASTEXITCODE -eq 2) {
+            $chainWhy = ((($chainYield | Out-String) -replace '\s+', ' ')).Trim()
+            if (-not $chainWhy) { $chainWhy = 'something is working this machine' }
+            return [pscustomobject]@{ Ok = $false; Reason = $chainWhy }
+        }
+        # A checkout the run did not leave clean (guard 2) - the next run would build on it.
+        if (-not $Force) {
+            $chainTree = Get-CheckoutGuardVerdict -Checkouts $Checkouts
+            if (-not $chainTree.Ok) { return [pscustomobject]@{ Ok = $false; Reason = $chainTree.Reason } }
+        }
+        return [pscustomobject]@{ Ok = $true; Reason = '' }
+    } -NextQueue {
+        $chainWake = Get-WakeVerdict -ArtifactPath $WakeArtifact -Preflight $queuePreflight
+        Say "  QUEUE: $($chainWake.Reason)"
+        # Journalled like the first run's, so the run's outcome acknowledges them - UNLESS the last
+        # run's acknowledgement failed and left its journal behind: that journal is the next tick's
+        # retry, and overwriting it would mute what it holds unseen. These keys then simply go
+        # unacknowledged and wake the next tick, which is the safe direction.
+        if ($chainWake.Known -and [int]$chainWake.QueueCount -gt 0 -and -not (Test-Path $WakeJournal)) {
+            $null = Save-WakeJournal -JournalPath $WakeJournal -OwnerPid $PID -ListId $chainWake.ListId -WakeKeys $chainWake.WakeKeys
+        }
+        return $chainWake
+    } -Fits {
+        param($Queue)
+        $chainPlan = Get-RunPlan -PreflightOutput $Queue.Output -DefaultMinutes $MaxMinutes -DefaultMaxUsd $MaxUsd -LongMaxUsd $LongMaxUsd
+        return (Test-FixallChainRunFits -ElapsedMinutes ((Get-Date) - $TickStarted).TotalMinutes `
+                -NextRunMinutes $chainPlan.MaxMinutes -DeadlineMinutes $tickDeadline `
+                -RecoveryMinutes (Get-FixallScheduleDefault -Name 'Recovery'))
+    } -Log { param($Line) Say $Line }
+
+    Finish $chain.Result
 }
 finally {
     # The lease heartbeat stops with the tick, however it ended (task cbab533d). Its output goes in

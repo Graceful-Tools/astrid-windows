@@ -296,7 +296,9 @@ Invoke-Case 'the plan is read from the preflight the loop already ran' {
     Assert-True 'Get-RunPlan is called' ($null -ne $cmd)
     if (-not $cmd) { return }
     $text = $cmd.Extent.Text
-    Assert-Match 'it reads the preflight output rather than calling the board again' '\$wake\.Output' $text
+    # $Queue since task 2d92bb93: each run of a chain plans from the queue read that started it -
+    # guard 3's for the first, the chain's re-read for the next - and neither calls the board again.
+    Assert-Match 'it reads the preflight output rather than calling the board again' '\$Queue\.Output' $text
     Assert-Match 'the long cap is handed in' '\$LongMaxUsd' $text
 }
 

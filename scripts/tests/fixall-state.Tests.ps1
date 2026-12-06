@@ -584,11 +584,15 @@ Invoke-Case 'nothing else in the loop moved' {
 Invoke-Case 'a claims record is still only deleted once its release got through' {
     # The rule this change must not break: a record whose release FAILED is the only evidence of
     # which tasks are sitting in Doing, so the next tick is the retry.
+    # TWO since task 2d92bb93: the `finally`, and between the runs of a chain, where a record whose
+    # release got through is cleared so the next run starts its own. Each is guarded by its own
+    # CONDITION, not merely by sitting somewhere inside a block that mentions the flag.
     $guards = @($Ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.IfStatementAst] }, $true)) |
-        Where-Object { $_.Extent.Text -match 'claimsReleased' -and $_.Extent.Text -match 'Remove-Item' }
-    Assert-Equal 'the deletion is guarded' 1 @($guards).Count
-    if (@($guards).Count -ne 1) { return }
-    Assert-Match 'by whether the release succeeded' '\$claimsReleased' @($guards)[0].Extent.Text
+        Where-Object { $_.Clauses[0].Item1.Extent.Text -match 'claimsReleased' -and
+            $_.Clauses[0].Item2.Extent.Text -match 'Remove-Item\s+\$claimsFile' }
+    Assert-Equal 'each deletion after a release is guarded' 2 @($guards).Count
+    if (@($guards).Count -ne 2) { return }
+    Assert-Match 'by whether the release succeeded' '\$(script:)?claimsReleased' @($guards)[0].Clauses[0].Item1.Extent.Text
 }
 
 Invoke-Case 'AUTOMATION.md says where the state lives now' {
