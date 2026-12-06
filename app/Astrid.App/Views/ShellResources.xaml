@@ -521,6 +521,20 @@
         <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
     <!--
+        The add field's leading control (DS40, task 1769ce91): the same slot as the header's
+        symbol, because the footer pads 10 and spaces its columns 8 as the header does. It starts
+        at the cards' control column, is their 32 wide, and puts the text box on their text column.
+    -->
+    <Style x:Key="BoardAddControlStyle" TargetType="Button">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="{StaticResource AstridBoardColumnSymbolSlotMargin}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!--
         An empty board column (astrid-core DS36, task e0692268): the art beside a speech bubble
         whose tail points at it, as iOS and the Mac draw it since ADEV-166 and web's
         AstridEmptyState. The art is `layout.compact.empty-art` (this shell takes the compact steps,

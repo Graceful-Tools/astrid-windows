@@ -478,22 +478,23 @@
                                             card born here look like", asked again after every
                                             pick, so the mark shows the card it is about to make
                                             rather than the pick in isolation.
+
+                                            DS40 (task 1769ce91): it is the cards' control - their
+                                            32, at their column, its marks at their sizes - so the
+                                            header's symbol, the cards' controls and this stand in
+                                            one column, and the box starts on the cards' text.
                                         -->
                                         <Button x:Uid="add_card_settings" Grid.Column="0"
-                                                Background="Transparent"
-                                                BorderThickness="0"
-                                                Padding="0"
-                                                Width="28" Height="28"
-                                                VerticalAlignment="Center"
+                                                Style="{StaticResource BoardAddControlStyle}"
                                                 Tag="{x:Bind Id}"
                                                 Loaded="OnColumnAddSettingsLoaded"
                                                 Click="OnColumnAddSettingsOpened"
                                                 AutomationProperties.Name="Card settings">
-                                            <Grid Width="28" Height="28">
+                                            <Grid Width="32" Height="32">
                                                 <local:PriorityMark Priority="{x:Bind QuickAddPriority, Mode=OneWay}"
-                                                                    Width="28" Height="28"
+                                                                    Width="32" Height="32"
                                                                     Visibility="{x:Bind QuickAddIsCheckbox, Mode=OneWay, Converter={StaticResource Visible}}" />
-                                                <Border Width="22" Height="22"
+                                                <Border Width="24" Height="24"
                                                         CornerRadius="{ThemeResource AstridRadiusSmall}"
                                                         BorderThickness="2"
                                                         local:PriorityOutline.Priority="{x:Bind QuickAddPriority, Mode=OneWay}"
