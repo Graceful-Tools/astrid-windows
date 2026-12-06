@@ -13,9 +13,11 @@
       * The loop asks with `--spill-board web --capabilities windows,node,cargo`. The board is named,
         never carried as an id (astrid-web d24d236b added the flag). Core work never spills onto or
         off the Windows board; the server enforces that, so nothing here re-implements it.
-      * Spill is OFF while astrid-web's `.env.local` holds a production key. A spilled Web task is
-        worked in that checkout, unattended, and an unattended run beside production credentials is
-        what ADEV-382 exists to prevent. Names only: no value is read or logged.
+      * Spill is OFF while astrid-web's `.env.local` holds a production key or any other server
+        secret (*_SECRET, *_TOKEN, *_API_KEY, ENCRYPTION_KEY, a non-local DATABASE_URL*; task
+        fa8fcd84), the board login excepted. A spilled Web task is worked in that checkout,
+        unattended, and an unattended run beside production credentials is what ADEV-382 exists to
+        prevent. Names only: no value is read or logged.
       * Spill is OFF while the astrid-web checkout predates `--spill-board`. Its CLI refuses an
         unknown option, and the preflight would then read "could not tell" on every tick.
       * `ASTRID_FIXALL_SPILL=0` turns it off.
@@ -153,6 +155,33 @@ Invoke-Case '43a4856c: a database URL on this machine (localhost, 127.0.0.1) is 
         try { Assert-Equal "off for a remote $($line.Split('=')[0])" 0 @((Get-FixallSpill -WebRepo $web -Setting '').Args).Count }
         finally { Remove-Item $web -Recurse -Force -ErrorAction SilentlyContinue }
     }
+}
+
+Invoke-Case 'fa8fcd84: any server secret counts, not only the production-named families' {
+    # What this PC's .env.local actually held on 2026-12-06 with spill reading "on": none of these
+    # matched the _PROD / VERCEL_ / PRIVATE_KEY families, and every one reaches a live service.
+    foreach ($line in @('ENCRYPTION_KEY=x', 'NEXTAUTH_SECRET=x', 'GITHUB_CLIENT_SECRET=x', 'GITHUB_WEBHOOK_SECRET=x',
+            'CLAUDE_REMOTE_WEBHOOK_SECRET=x', 'BLOB_READ_WRITE_TOKEN=x', 'UPSTASH_REDIS_REST_TOKEN=x', 'NPM_TOKEN=x',
+            'GITHUB_TOKEN=x', 'ANTHROPIC_API_KEY=x', 'OPENAI_API_KEY=x', 'GEMINI_API_KEY=x', 'RESEND_API_KEY=x',
+            'DATABASE_URL_STAGING=postgres://u:p@ep-x.neon.tech/db', 'DATABASE_URL=postgres://u:p@ep-x.neon.tech/db')) {
+        $web = New-WebCheckout $true ($Dev + @($line))
+        try {
+            $spill = Get-FixallSpill -WebRepo $web -Setting ''
+            Assert-Equal "off for $($line.Split('=')[0])" 0 @($spill.Args).Count
+            Assert-Match "names $($line.Split('=')[0])" ([regex]::Escape($line.Split('=')[0])) $spill.Note
+        }
+        finally { Remove-Item $web -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+Invoke-Case 'fa8fcd84: what a dev-only machine keeps is not a secret' {
+    # The board login, public ids, and local URLs: the dev-only .env.local this PC was left with.
+    $kept = $Dev + @('ASTRID_AGENT_ID_CLAUDE=u', 'ASTRID_OAUTH_LIST_ID=l', 'GOOGLE_CLIENT_ID=g', 'GITHUB_APP_ID=1',
+        'GITHUB_CLIENT_ID=c', 'NEXT_PUBLIC_POSTHOG_KEY=phc_x', 'VAPID_PUBLIC_KEY=v', 'REDIS_URL=', 'UPSTASH_REDIS_REST_URL=',
+        'DATABASE_URL_DIRECT=postgresql://u:p@localhost:5432/astrid', 'NEXTAUTH_URL=http://localhost:3000', 'NODE_ENV=development')
+    $web = New-WebCheckout $true $kept
+    try { Assert-Match 'still on' '^on' (Get-FixallSpill -WebRepo $web -Setting '').Note }
+    finally { Remove-Item $web -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 Invoke-Case 'a production key left empty is not a key' {

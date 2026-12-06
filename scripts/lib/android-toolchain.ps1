@@ -62,6 +62,24 @@ function Get-AndroidToolchainJava([string]$Root) {
     return $javas | Where-Object { (Get-PeMachine $_) -eq 0x8664 } | Select-Object -First 1
 }
 
+function Get-AndroidToolchainEnv([string]$Root) {
+    # The variables a spilled Android session needs for astrid-android's gate (task c2b5fa83).
+    # -Install deliberately touches no PATH or registry, so nothing points at the toolchain until
+    # the loop hands these to the session it starts. JAVA_HOME is left out when there is no x64 JDK:
+    # an arm64 one fails 125 of the 501 unit tests, so falling back to whatever Java is on PATH is
+    # better than naming the wrong one here.
+    $sdk = Join-Path $Root 'sdk'
+    $vars = [ordered]@{}
+    $java = Get-AndroidToolchainJava $Root
+    if ($java) { $vars['JAVA_HOME'] = Split-Path -Parent (Split-Path -Parent $java) }
+    $vars['ANDROID_HOME'] = $sdk
+    $vars['ANDROID_SDK_ROOT'] = $sdk
+    $vars['ANDROID_NDK_HOME'] = Join-Path $sdk 'ndk\27.2.12479018'
+    # The spike's warm cache, so a spilled run does not download every dependency again.
+    $vars['GRADLE_USER_HOME'] = Join-Path $Root 'gradle-home'
+    return $vars
+}
+
 function Get-PeMachine([string]$Path) {
     # The COFF machine field of a PE file: 0x8664 x64, 0xAA64 ARM64, 0x14C x86. 0 if unreadable.
     try {

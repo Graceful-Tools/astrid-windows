@@ -383,6 +383,23 @@ Invoke-Case '-Install -DryRun names the steps and downloads nothing; -Install on
     finally { Remove-Item $fake.Base -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+Invoke-Case 'c2b5fa83: the toolchain environment points a spilled session at the x64 JDK, the SDK, the NDK and the warm Gradle cache' {
+    $fake = New-FakeToolchain
+    try {
+        $env = Get-AndroidToolchainEnv -Root $fake.Root
+        Assert-Equal 'JAVA_HOME is the x64 JDK, one folder down as Temurin unpacks' (Join-Path $fake.Root 'jdk-x64\jdk-21.0.13.1+2') $env['JAVA_HOME']
+        Assert-Equal 'ANDROID_HOME' (Join-Path $fake.Root 'sdk') $env['ANDROID_HOME']
+        Assert-Equal 'ANDROID_SDK_ROOT, for tools that still read it' (Join-Path $fake.Root 'sdk') $env['ANDROID_SDK_ROOT']
+        Assert-Equal 'ANDROID_NDK_HOME is the pinned NDK' (Join-Path $fake.Root 'sdk\ndk\27.2.12479018') $env['ANDROID_NDK_HOME']
+        Assert-Equal 'GRADLE_USER_HOME is the warm cache' (Join-Path $fake.Root 'gradle-home') $env['GRADLE_USER_HOME']
+    }
+    finally { Remove-Item $fake.Base -Recurse -Force -ErrorAction SilentlyContinue }
+    # An arm64 JDK is not JAVA_HOME: Robolectric would fail 125 tests on it.
+    $arm = New-FakeToolchain -JdkMachine 0xAA64
+    try { Assert-False 'no JAVA_HOME from an arm64 JDK' ((Get-AndroidToolchainEnv -Root $arm.Root).Contains('JAVA_HOME')) }
+    finally { Remove-Item $arm.Base -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 # The loop's wiring, over its parsed AST: the loop cannot run inside the gate.
 $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($LoopPath, [ref]$tokens, [ref]$errors)
@@ -394,6 +411,11 @@ Invoke-Case 'the loop checks the toolchain once per tick, passes it to the spill
     Assert-Match 'reads the status from them' '\$android = Get-AndroidToolchainStatus @androidPaths' $loopText
     Assert-Match 'hands it to the spill' 'Get-FixallSpill -WebRepo \$WebRepo -Setting \$env:ASTRID_FIXALL_SPILL -Android \$android' $loopText
     Assert-Match 'add-dir on the checkout only when it exists' "(?s)if \(Test-Path \`$android\.AndroidRepo\) \{\s*\`$claudeArgs \+= @\('--add-dir', \`$android\.AndroidRepo\)" $loopText
+}
+
+Invoke-Case 'c2b5fa83: the loop hands the session the toolchain only when Android spill is on' {
+    Assert-Match 'gated on the Android board being spilled' "(?s)if \(\`$spill\.Boards -match 'android'\) \{\s*\`$androidEnv = Get-AndroidToolchainEnv -Root \`$android\.Root" $loopText
+    Assert-Match 'sets each variable for the child' "(?s)foreach \(\`$kv in \`$androidEnv\.GetEnumerator\(\)\) \{\s*Set-Item -Path \(`"env:`" \+ \`$kv\.Key\) -Value \`$kv\.Value" $loopText
 }
 
 Write-Host ''

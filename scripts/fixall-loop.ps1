@@ -778,6 +778,15 @@ try {
     if (Test-Path $android.AndroidRepo) {
         $claudeArgs += @('--add-dir', $android.AndroidRepo)
     }
+    # ...and the toolchain it needs to gate there (task c2b5fa83). -Install touches no PATH, so the
+    # session would otherwise find no Android SDK and only the arm64 JDK, on which Robolectric fails.
+    # This process's environment, which the child inherits; nothing is written to the machine.
+    if ($spill.Boards -match 'android') {
+        $androidEnv = Get-AndroidToolchainEnv -Root $android.Root
+        foreach ($kv in $androidEnv.GetEnumerator()) {
+            Set-Item -Path ("env:" + $kv.Key) -Value $kv.Value
+        }
+    }
     if ($MaxUsd) { $claudeArgs += @('--max-budget-usd', $MaxUsd) }
     $runLine = '-> /fixall (' + $Model + ', watchdog ' + $MaxMinutes + 'm'
     if ($MaxUsd) { $runLine += ', cap $' + $MaxUsd }

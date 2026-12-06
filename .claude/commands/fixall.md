@@ -123,7 +123,7 @@ and stop until he has authorised — do not fall back to the database.
 ## Work from other boards when this one is idle (spill)
 
 **When `ASTRID_FIXALL_SPILL_BOARDS` is set** (the scheduled loop sets it, to `web`, once this machine
-is dev-only; task fe3e13a9), read the queue the way the loop's preflight did, so you see what woke
+is dev-only, and to `web,android` once the Android toolchain is here; tasks fe3e13a9, c2b5fa83), read the queue the way the loop's preflight did, so you see what woke
 you:
 
 ```
@@ -141,6 +141,28 @@ the task has waited. An item whose `board.home` is **false** is astrid-web's wor
   `git worktree add ../astrid-web-wt-<id> -b agent/claude/<id> origin/main`. The loop runs that
   checkout's scripts while you work, so moving its HEAD breaks the tick you are part of.
 - The report, completion and `ASTRID_FIXALL_TASK_FILE` rules are the same as for a Windows task.
+
+**When `ASTRID_FIXALL_SPILL_BOARDS` includes `android`** (the loop adds it once
+`scripts/android-toolchain.ps1 -Status` passes; task c2b5fa83), the preflight also passed
+`--spill-board android` and `android` in `--capabilities`. An item from the **Astrid Android To-do**
+is astrid-android's work:
+
+- **Work it by astrid-android's own workflow** (its `CLAUDE.md` and `.claude/commands/fixall.md`).
+  Two lists share that name, so claim by id: `npx tsx scripts/claim-fixall-task.ts <id> ready
+  --agent claude --list 85eef4ce-3d4d-4072-9ca7-bd631ca815b1` (from `../astrid-web`).
+- **In a worktree of `../astrid-android`, never the checkout itself:** `git -C ../astrid-android
+  worktree add ../astrid-android-wt-<id> -b agent/claude/<identifier>-<slug> origin/main`. The clone
+  has `core.autocrlf=false` (no `.gitattributes` yet; CRLF breaks `wire_schema.rs` and the `.sh`
+  scripts), and the worktree inherits it.
+- **The gate is `bash scripts/predeploy.sh`**, from that worktree. The loop has already set
+  `JAVA_HOME` (the **x64** JDK: Robolectric has no Windows-ARM64 runtime), `ANDROID_HOME`,
+  `ANDROID_NDK_HOME` and `GRADLE_USER_HOME` for this session; do not point them anywhere else.
+  Until Android task `392f1505` is Done, `origin/main` itself fails 6 of 501 unit tests here, so run
+  the gate on `origin/main` first and count only failures that are not in that baseline as yours.
+  Say so in the report.
+- **Push a branch and open a PR; never merge it.** astrid-android's `main` is behind the same
+  `socket_gate` ruleset as this repo's.
+- New work found there is filed Ready on the **Android** board, not this one.
 
 When the variable is empty, spill is off for a stated reason (the tick's log has a `SPILL:` line),
 and only the Windows board is yours.

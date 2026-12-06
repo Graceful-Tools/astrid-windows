@@ -459,11 +459,15 @@ off the Windows board.
 
 The loop asks only when all three hold, and logs a `SPILL:` line each tick saying which one does not:
 
-- astrid-web's `.env.local` holds **no production key** (`*_PROD`, `DATABASE_URL_DIRECT*`,
-  `VERCEL_*`, `NEON_API_KEY`, `*PRIVATE_KEY`; names only, values are never read into the log). A
-  spilled Web task is worked unattended in that checkout, and an unattended run beside production
-  credentials is what astrid-web ADEV-382 exists to prevent. Removing them is task 43a4856c, the
-  person's half of making this device an unattended worker.
+- astrid-web's `.env.local` holds **no server secret**: no `*_PROD`, `VERCEL_*`, `NEON_API_KEY` or
+  `*PRIVATE_KEY`, and also no `*_SECRET`, `*_TOKEN`, `*_API_KEY`, `ENCRYPTION_KEY`, or any
+  `DATABASE_URL*` whose host is not this machine. Names only; values are never read into the log.
+  The one secret allowed is the board login, `ASTRID_OAUTH_CLIENT_SECRET`. A spilled Web task is
+  worked unattended in that checkout, and an unattended run beside production credentials is what
+  astrid-web ADEV-382 exists to prevent. The guard used to check only the production-named families.
+  On 2026-12-06 it read "dev-only" while the file still held an encryption key, a blob-store write
+  token, an npm publish token, model API keys and the hosted staging database (task fa8fcd84).
+  Those were removed that day. The file now holds the board login, public ids and localhost URLs.
 - that checkout knows `--spill-board` (astrid-web d24d236b). Its CLI refuses an unknown option,
   which the preflight would read as "could not tell" on every tick.
 - `ASTRID_FIXALL_SPILL` is not `0`.
@@ -495,7 +499,12 @@ changing anything. The emulator and its system image are not in it; they belong 
 instrumented tests.
 
 A spilled Android task is worked in a worktree of that checkout by astrid-android's own workflow,
-with a branch named after the task's identifier and a PR that is never merged by the loop.
+with a branch named after the task's identifier and a PR that is never merged by the loop. Because
+`-Install` touches no PATH, the loop hands that session `JAVA_HOME` (the x64 JDK), `ANDROID_HOME`,
+`ANDROID_SDK_ROOT`, `ANDROID_NDK_HOME` and `GRADLE_USER_HOME` (`Get-AndroidToolchainEnv`) in its
+own environment when Android spill is on. `.claude/commands/fixall.md` tells the session the rest:
+claim on the Android list by id, run the gate with `bash scripts/predeploy.sh`, and compare against
+`origin/main`'s 6 known failures until `392f1505` lands.
 
 ### No self-hosted runner, by decision
 

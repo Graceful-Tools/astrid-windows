@@ -6,9 +6,13 @@
 # off the Windows board) is astrid-web's and the server applies it. What is decided here is only
 # whether this machine should ask at all.
 
-# Production keys by NAME, the families astrid-web's bootstrap flags on a dev-only machine. A key
-# that is present but empty does not count. Values are never read into anything that is logged.
-$script:FixallProductionKey = '^(DATABASE_URL_DIRECT\w*|\w+_PROD(_\w+)?|VERCEL_\w+|NEON_API_KEY|\w*PRIVATE_KEY)=.'
+# Server secrets by NAME. A key that is present but empty does not count. Values are never read
+# into anything that is logged. This started as the production families astrid-web's bootstrap
+# flags (_PROD, VERCEL_, PRIVATE_KEY), but on 2026-12-06 this PC read "dev-only" while holding an
+# encryption key, a blob-store write token, an npm publish token, three model API keys and a hosted
+# staging database (task fa8fcd84). So any *_SECRET, *_TOKEN, *_API_KEY and any database URL counts
+# too. The one secret a dev-only machine keeps is the board login, ASTRID_OAUTH_CLIENT_SECRET.
+$script:FixallProductionKey = '^(?!ASTRID_OAUTH_CLIENT_SECRET=)(DATABASE_URL\w*|\w+_PROD(_\w+)?|VERCEL_\w+|NEON_API_KEY|\w*PRIVATE_KEY|\w+_SECRET|\w+_TOKEN|\w+_API_KEY|ENCRYPTION_KEY)=.'
 
 # A connection string whose HOST is this machine is a dev database, whatever the key is called:
 # astrid-web's own setup puts the local Postgres in DATABASE_URL_DIRECT (task 43a4856c). The host is
@@ -50,8 +54,8 @@ function Get-FixallSpill {
                 Where-Object { $_.Line -notmatch $script:FixallLocalDatabaseUrl } |
                 ForEach-Object { $_.Line.Split('=')[0] } | Select-Object -Unique)
         if ($keys.Count -gt 0) {
-            return & $off ("astrid-web/.env.local holds production keys ($($keys -join ', ')), so this " +
-                'machine is not dev-only yet; remove them (task 43a4856c)')
+            return & $off ("astrid-web/.env.local holds server secrets ($($keys -join ', ')), so this " +
+                'machine is not dev-only yet; remove them (tasks 43a4856c, fa8fcd84)')
         }
     }
 
