@@ -36,12 +36,15 @@ public sealed class TaskRowsAlignmentTests
     internal static double Left(string? thickness)
     {
         Assert.False(string.IsNullOrWhiteSpace(thickness));
-        // A {StaticResource} names a generated Thickness, as the row padding does (task 5988cf90).
+        // A {StaticResource} names a generated Thickness, as the row padding does (task 5988cf90),
+        // or one of the shell's own, as the task column's margin does (task 6e0bf660).
         var reference = System.Text.RegularExpressions.Regex.Match(thickness!, @"^\{StaticResource (?<key>\w+)\}$");
         if (reference.Success)
         {
+            var shell = XDocument.Load(Path.Combine(LocalisationTests.AppDirectory(), "Views", "ShellResources.xaml")).Root!;
             thickness = XDocument.Load(DesignTokenTests.TokenDictionaryPath()).Root!
                 .Elements()
+                .Concat(shell.Elements())
                 .Single(e => (string?)e.Attribute(Xaml + "Key") == reference.Groups["key"].Value)
                 .Value;
         }

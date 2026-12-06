@@ -246,7 +246,7 @@
                   DragItemsCompleted="OnRowDragCompleted"
                   ItemClick="OnRowClicked"
                   PointerPressed="OnRowsPointerPressed"
-                  Margin="12,4,12,0"
+                  Margin="{StaticResource TaskColumnMargin}"
                   Padding="0,0,0,12"
                   ItemsSource="{x:Bind Shell.Tasks.Rows, Mode=OneWay}"
                   SelectedItem="{x:Bind Shell.Tasks.Selected, Mode=TwoWay}"
@@ -385,7 +385,7 @@
                                 Background="Transparent"
                                 BorderThickness="0"
                                 Padding="0"
-                                Width="32" Height="32"
+                                Width="{StaticResource RowLeadingColumn}" Height="32"
                                 VerticalAlignment="Top"
                                 AutomationProperties.Name="{x:Bind LeadingActionName}"
                                 Tag="{x:Bind Id}"
@@ -484,7 +484,13 @@
                         </Button>
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource AstridSpace4}">
-                            <Grid ColumnSpacing="{StaticResource AstridSpace8}">
+                            <!--
+                                No ColumnSpacing: a Grid pays it beside a collapsed column too, so
+                                the hidden identifier pushed every title 8px right of its own
+                                metadata line (DS39, task 6e0bf660). The gap is the identifier's
+                                own margin now, and goes when it does.
+                            -->
+                            <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
@@ -498,7 +504,7 @@
                                 -->
                                 <TextBlock Grid.Column="0"
                                            Text="{x:Bind Identifier}"
-                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Style="{StaticResource RowIdentifierStyle}"
                                            VerticalAlignment="Center"
                                            Foreground="{ThemeResource AstridTextMuted}"
                                            Visibility="{x:Bind ShowsIdentifier, Converter={StaticResource Visible}}" />

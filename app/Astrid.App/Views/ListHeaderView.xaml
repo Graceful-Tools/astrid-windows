@@ -37,7 +37,14 @@
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
-    <Grid Margin="20,16,20,8" ColumnSpacing="{StaticResource AstridSpace12}">
+    <!--
+        Framed like a row card, so the list name starts in the rows' text column (DS39, task
+        6e0bf660): the rows' outer margin, a row card's border and padding, then the leading
+        column and the row gap. ShellResources.xaml states the terms; ListHeaderAlignmentTests
+        sums both sides.
+    -->
+    <Border Style="{StaticResource ListHeaderFrame}">
+    <Grid ColumnSpacing="{StaticResource AstridSpace12}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
@@ -52,9 +59,9 @@
             lets the list name truncate, which is the thing on that row that can afford
             to.
         -->
-        <Grid Grid.Column="0" ColumnSpacing="{StaticResource AstridSpace12}" VerticalAlignment="Center">
+        <Grid Grid.Column="0" ColumnSpacing="{StaticResource AstridRowGap}" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" MinWidth="{StaticResource RowLeadingColumn}" />
                 <ColumnDefinition Width="*" MinWidth="0" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
@@ -62,8 +69,15 @@
                 The list's picture beside its name, as the web draws it over the list
                 (task 3a913e52). Only when the list has one: the web draws a hashed default
                 icon otherwise, which this shell does not (CONTRACTS.md D14).
+
+                It sits in the leading control's column, centred over the row marks (DS39), and
+                the column keeps its width when there is no picture, so the name does not move
+                between lists that have one and lists that do not.
             -->
-            <Border Grid.Column="0" Width="36" Height="36" CornerRadius="{StaticResource AstridRadiusMedium}"
+            <Border Grid.Column="0"
+                    Width="{StaticResource RowLeadingColumn}" Height="{StaticResource RowLeadingColumn}"
+                    CornerRadius="{StaticResource AstridRadiusMedium}"
+                    HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Visibility="{x:Bind Shell.HasListImage, Mode=OneWay, Converter={StaticResource Visible}}">
                 <Image x:Uid="list_image" Stretch="UniformToFill"
@@ -292,4 +306,5 @@
             they went with the last control rather than being left behind as dead width.
         -->
     </Grid>
+    </Border>
 </UserControl>
