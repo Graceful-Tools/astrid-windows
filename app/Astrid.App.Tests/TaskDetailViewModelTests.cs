@@ -11,7 +11,8 @@ public sealed class TaskDetailViewModelTests
         string[]? comments = null,
         bool isCanceled = false, object? boardState = null, object? blockers = null,
         string? identifier = null, bool showsIdentifier = false,
-        bool offersCopyIdentifier = false, object? supports = null) => new
+        bool offersCopyIdentifier = false, object? supports = null,
+        object? assignee = null, string? assigneeInitials = null) => new
         {
             task = new { id = "t1", title, description = "two weeks", priority, completed, identifier },
             isCanceled,
@@ -28,7 +29,8 @@ public sealed class TaskDetailViewModelTests
             due = new { key = "today" },
             isOverdue = false,
             listChips = new[] { new { id = "l1", name = "Home", color = "#3b82f6" } },
-            assignee = (object?)null,
+            assignee,
+            assigneeInitials,
             comments = (comments ?? []).Select((content, index) => new
             {
                 id = $"c{index}",
@@ -94,6 +96,31 @@ public sealed class TaskDetailViewModelTests
 
         Assert.False(await view.SuggestCommentAsync("hey @[Dana](dana) ", 18), "nothing at the caret");
         Assert.Empty(view.CommentSuggestions);
+    }
+
+    /// <summary>
+    /// DS38 (task 5375ed43): the assignee chip draws the person's initials on the accent, not a
+    /// line-art person glyph — and the initials are the core's (<c>assigneeInitials</c>), so this
+    /// app never words its own. Nobody assigned keeps the glyph.
+    /// </summary>
+    [Fact]
+    public async Task The_assignee_chip_reads_the_cores_initials_task_5375ed43()
+    {
+        var core = new FakeCore()
+            .AnswerOk("taskDetail", Detail(
+                assignee: new { id = "dana", name = "Dana Ames" }, assigneeInitials: "DA"))
+            .AnswerOk("dueDateOptions", NoDuePicks())
+            .AnswerOk("taskDetail", Detail())
+            .AnswerOk("dueDateOptions", NoDuePicks());
+        var view = new TaskDetailViewModel(core);
+
+        await view.OpenAsync("t1");
+        Assert.Equal("DA", view.AssigneeInitials);
+        Assert.True(view.HasAssigneeInitials);
+
+        await view.ReloadAsync();
+        Assert.Equal(string.Empty, view.AssigneeInitials);
+        Assert.False(view.HasAssigneeInitials);
     }
 
     /// <summary>

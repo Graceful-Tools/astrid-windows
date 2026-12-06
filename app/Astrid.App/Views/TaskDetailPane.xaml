@@ -354,11 +354,23 @@
                             Background="{ThemeResource AstridSurface}"
                             VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
+                            <!--
+                                The person's initials on the accent (DS38, task 5375ed43), the
+                                core's; the person glyph is left for nobody assigned.
+                            -->
+                            <Border Style="{StaticResource InitialsFillStyle}"
+                                    Width="18" Height="18" CornerRadius="{StaticResource AstridRadiusXLarge}"
+                                    VerticalAlignment="Center"
+                                    Visibility="{x:Bind Shell.Detail.HasAssigneeInitials, Mode=OneWay, Converter={StaticResource Visible}}">
+                                <TextBlock Style="{StaticResource InitialsSmallTextStyle}"
+                                           Text="{x:Bind Shell.Detail.AssigneeInitials, Mode=OneWay}" />
+                            </Border>
                             <TextBlock Text="&#xE77B;"
                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
                                        FontSize="13"
                                        VerticalAlignment="Center"
-                                       Foreground="{ThemeResource AstridTextSecondary}" />
+                                       Foreground="{ThemeResource AstridTextSecondary}"
+                                       Visibility="{x:Bind Shell.Detail.HasAssigneeInitials, Mode=OneWay, Converter={StaticResource NotVisible}}" />
                             <TextBlock Text="{x:Bind Shell.Detail.Assignee, Mode=OneWay, Converter={StaticResource AssigneeText}}"
                                        VerticalAlignment="Center" />
                             <TextBlock Text="&#xE70D;"

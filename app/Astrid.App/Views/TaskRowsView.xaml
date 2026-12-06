@@ -416,6 +416,17 @@
                                               Foreground="{ThemeResource AstridTextSecondary}"
                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
+                                <!--
+                                    Somebody else's: their initials on the accent (DS38, task
+                                    5375ed43), filling the inside of the priority square drawn
+                                    over it — the square's 2px line stays (DS31).
+                                -->
+                                <Border Style="{StaticResource InitialsFillStyle}"
+                                        Width="20" Height="20" CornerRadius="{StaticResource AstridRadiusSmall}"
+                                        Visibility="{x:Bind LeadingIsPlainAvatar, Converter={StaticResource Visible}}">
+                                    <TextBlock Style="{StaticResource InitialsTextStyle}"
+                                               Text="{x:Bind AvatarInitials}" />
+                                </Border>
                                 <Border Width="24" Height="24" CornerRadius="{StaticResource AstridRadiusSmall}"
                                         BorderThickness="2"
                                         local:PriorityOutline.Priority="{x:Bind Priority}"
@@ -423,7 +434,8 @@
                                     <TextBlock Text="{x:Bind (bindings:TaskRow), Converter={StaticResource LeadingMark}}"
                                                FontSize="12" FontWeight="SemiBold"
                                                local:PriorityOutline.Priority="{x:Bind Priority}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Visibility="{x:Bind LeadingIsAvatar, Converter={StaticResource NotVisible}}" />
                                 </Border>
                                 <!--
                                     ...and when that task repeats, the arrows are its border
@@ -450,10 +462,22 @@
                                     <Border Width="14" Height="14" CornerRadius="7"
                                             Background="{ThemeResource AstridBorderHover}"
                                             HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <TextBlock Text="{x:Bind (bindings:TaskRow), Converter={StaticResource LeadingMark}}"
-                                                   FontSize="9" FontWeight="SemiBold"
-                                                   Foreground="{ThemeResource AstridTextSecondary}"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Grid>
+                                            <TextBlock Text="{x:Bind (bindings:TaskRow), Converter={StaticResource LeadingMark}}"
+                                                       FontSize="9" FontWeight="SemiBold"
+                                                       Foreground="{ThemeResource AstridTextSecondary}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Visibility="{x:Bind LeadingIsAvatar, Converter={StaticResource NotVisible}}" />
+                                            <!--
+                                                Somebody else's: their initials on the accent
+                                                (DS38), clipped to the disc by the border around.
+                                            -->
+                                            <Border Style="{StaticResource InitialsFillStyle}"
+                                                    Visibility="{x:Bind LeadingIsAvatar, Converter={StaticResource Visible}}">
+                                                <TextBlock Style="{StaticResource InitialsSmallTextStyle}"
+                                                           Text="{x:Bind AvatarInitials}" />
+                                            </Border>
+                                        </Grid>
                                     </Border>
                                 </Grid>
                             </Grid>

@@ -463,13 +463,22 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
+                    <!--
+                        With no photo, the person's initials on the accent (DS38, task 5375ed43)
+                        rather than an empty grey circle. The photo is drawn over them, so they
+                        show while it loads and whenever there is none.
+                    -->
                     <Border Grid.Column="0" Width="28" Height="28" CornerRadius="14"
                             VerticalAlignment="Center"
-                            Background="{ThemeResource AstridBorder}">
-                        <Image x:Uid="profile_photo"
-                               Source="{x:Bind Shell.Settings.Account.PhotoUrl, Mode=OneWay, Converter={StaticResource RemoteImage}}"
-                               Stretch="UniformToFill"
-                               AutomationProperties.Name="Profile photo" />
+                            Style="{StaticResource InitialsFillStyle}">
+                        <Grid>
+                            <TextBlock Style="{StaticResource InitialsTextStyle}"
+                                       Text="{x:Bind Shell.Settings.Account.Initials, Mode=OneWay}" />
+                            <Image x:Uid="profile_photo"
+                                   Source="{x:Bind Shell.Settings.Account.PhotoUrl, Mode=OneWay, Converter={StaticResource RemoteImage}}"
+                                   Stretch="UniformToFill"
+                                   AutomationProperties.Name="Profile photo" />
+                        </Grid>
                     </Border>
                     <TextBlock Grid.Column="1"
                                Text="{x:Bind Shell.Settings.Account.DisplayName, Mode=OneWay}"

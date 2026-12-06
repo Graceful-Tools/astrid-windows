@@ -30,12 +30,27 @@ public sealed class AccountSettingsViewModel : ObservableObject
     private string? _passkeysUnavailable;
     private bool _passkeysLoaded;
     private bool _isAddingPasskey;
+    private string _initials = string.Empty;
 
     public AccountSettingsViewModel(SettingsSession session, IPasskeyCeremony? ceremony = null)
     {
         _session = session;
         _ceremony = ceremony ?? NoPasskeyCeremony.Instance;
-        _session.AccountRead += account => User = account.User;
+        _session.AccountRead += account =>
+        {
+            User = account.User;
+            Initials = account.Initials ?? string.Empty;
+        };
+    }
+
+    /// <summary>
+    /// The person's initials, drawn on the accent under the photo so they show whenever there is
+    /// none (DS38, task 5375ed43). The core's, never worked out here.
+    /// </summary>
+    public string Initials
+    {
+        get => _initials;
+        private set => Set(ref _initials, value);
     }
 
     public UserSummary? User

@@ -35,6 +35,7 @@ public sealed class TaskDetailViewModel : ObservableObject
     private string? _errorMessage;
     private DueLabel _due = new();
     private UserSummary? _assignee;
+    private string _assigneeInitials = string.Empty;
     private string _commentDraft = string.Empty;
     private bool _repeatsFromDueDate;
     private bool _hasReminder;
@@ -689,6 +690,24 @@ public sealed class TaskDetailViewModel : ObservableObject
         get => _assignee;
         private set => Set(ref _assignee, value);
     }
+
+    /// <summary>
+    /// The assignee's initials, drawn on the accent in their chip (DS38, task 5375ed43). The core's
+    /// <c>assigneeInitials</c>; empty with nobody assigned, where the chip keeps its person glyph.
+    /// </summary>
+    public string AssigneeInitials
+    {
+        get => _assigneeInitials;
+        private set
+        {
+            if (Set(ref _assigneeInitials, value))
+            {
+                Raise(nameof(HasAssigneeInitials));
+            }
+        }
+    }
+
+    public bool HasAssigneeInitials => AssigneeInitials.Length > 0;
 
     public string? ErrorMessage
     {
@@ -2239,6 +2258,10 @@ public sealed class TaskDetailViewModel : ObservableObject
                    && assignee.ValueKind != JsonValueKind.Null
             ? assignee.Deserialize<UserSummary>(CommandJson.Options)
             : null;
+        AssigneeInitials = value.TryGetProperty("assigneeInitials", out var initials)
+                           && initials.ValueKind == JsonValueKind.String
+            ? initials.GetString() ?? string.Empty
+            : string.Empty;
 
         ReplaceStrings(FieldOrder, Read<string>(value, "fieldOrder"));
         Replace(ListChips, Read<ListChip>(value, "listChips"));
