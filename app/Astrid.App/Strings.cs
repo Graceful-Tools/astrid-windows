@@ -383,6 +383,13 @@ internal static class Strings
         ["list_settings.agent_policy.action.promote_idea"] = "Moving a do-now idea to Ready",
         ["list_settings.agent_policy.action.experiment_start"] = "Starting experiments",
         ["list_settings.agent_policy.action.experiment_stop"] = "Stopping experiments",
+        ["list_settings.agent_policy.routing.label"] = "Unassigned Ready tasks go to",
+        ["list_settings.agent_policy.routing.any_agent"] = "Any agent (first claim wins)",
+        ["list_settings.agent_policy.escalation.label"] = "Questions go to",
+        ["list_settings.agent_policy.escalation.list_owner"] = "The list owner",
+        ["list_settings.agent_policy.escalation.task_creator"] = "Whoever created the task",
+        ["list_settings.agent_policy.effective"] = "In effect on this list",
+        ["list_settings.agent_policy.line"] = "{0}: {1}",
         // How ideas are judged and a custom connector (task e45ff066, astrid-core ADEV-591).
         ["list_settings.ideas.switch"] = "State a trade-off policy",
         ["list_settings.ideas.help"] = "Labels each estimated idea (do now, experiment first, needs review, don't) and orders the Policy sort. With none stated, nothing is labelled and there is no Policy sort.",

@@ -2872,6 +2872,27 @@
   <data name="list_settings_agent_policy_action_experiment_stop" xml:space="preserve">
     <value>Stopping experiments</value>
   </data>
+  <data name="list_settings_agent_policy_routing_label" xml:space="preserve">
+    <value>Unassigned Ready tasks go to</value>
+  </data>
+  <data name="list_settings_agent_policy_routing_any_agent" xml:space="preserve">
+    <value>Any agent (first claim wins)</value>
+  </data>
+  <data name="list_settings_agent_policy_escalation_label" xml:space="preserve">
+    <value>Questions go to</value>
+  </data>
+  <data name="list_settings_agent_policy_escalation_list_owner" xml:space="preserve">
+    <value>The list owner</value>
+  </data>
+  <data name="list_settings_agent_policy_escalation_task_creator" xml:space="preserve">
+    <value>Whoever created the task</value>
+  </data>
+  <data name="list_settings_agent_policy_effective" xml:space="preserve">
+    <value>In effect on this list</value>
+  </data>
+  <data name="list_settings_agent_policy_line" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
   <data name="none" xml:space="preserve">
     <value>None</value>
   </data>

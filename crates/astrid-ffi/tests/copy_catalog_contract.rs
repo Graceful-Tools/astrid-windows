@@ -115,13 +115,47 @@ const NOT_SAID: &[(&str, &str)] = &[
         "As `tasks.addNewTask`, and it interpolates a list name — `Add a task to {list}` — which \
          the resw's positional `{0}` would have to be matched to at the same time.",
     ),
+    // The agentPolicy editor (core ADEV-593). Tasks 995db69f and 67378cb6 draw the list's layer —
+    // the Autonomy preset, the nine actions, routing, escalation and "In effect on this list" — and
+    // gave those words their resw and fallback entries. What follows is what they do not draw.
     (
-        "list_settings.agent_policy.",
-        "The agentPolicy editor's words (core ADEV-593). Task 995db69f draws the list's layer and \
-         gave those words their resw and fallback entries: the Autonomy preset, the nine actions, \
-         Follows the project / Inherited and the three answers. The project's layer, routing, \
-         escalation and the in-effect summary are not drawn yet, so their words are not here: \
-         task 67378cb6 on the Windows board.",
+        "list_settings.agent_policy.scope.project",
+        "'This project', the heading of the project's own layer. That layer is not drawn: which \
+         preset it shows and what its unset fields fall back to are core answers \
+         getListOrchestrationPolicy does not carry yet (filed from task 67378cb6).",
+    ),
+    (
+        "list_settings.agent_policy.scope.project_help",
+        "As `scope.project`: the help under the project layer's heading.",
+    ),
+    (
+        "list_settings.agent_policy.default",
+        "As `scope.project`: 'Default (…)' is what the project layer's unset fields say, and \
+         the default each would show is the core's answer.",
+    ),
+    (
+        "list_settings.agent_policy.scope.list",
+        "'This list' heads the list's layer only when the project's layer is drawn beside it; \
+         alone, the section's own title says it, as web's project screen does.",
+    ),
+    (
+        "list_settings.agent_policy.help",
+        "The section's help. Windows draws the list layer's own help (`scope.list_help`) under \
+         the section title instead; the two together repeat each other with one layer drawn.",
+    ),
+    (
+        "list_settings.agent_policy.save_failed",
+        "A save that fails says the core's own message (`AgentPolicyViewModel.ErrorMessage`), \
+         which names the reason; web falls back to this only when its fetch has no message.",
+    ),
+    (
+        "list_settings.agent_policy.changed_for_list",
+        "Not in web's list settings layout today (its OrchestrationPolicySection draws neither), \
+         so there is no place it is said.",
+    ),
+    (
+        "list_settings.agent_policy.change_for_list",
+        "As `changed_for_list`: not drawn by web's layout either.",
     ),
     (
         "list_settings.ideas.inherited",

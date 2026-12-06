@@ -22,6 +22,12 @@ namespace Astrid.App.ViewModels;
 /// does set offers "Follows the project" without a value: what the field would fall back to is the
 /// project's layer over the default, and resolving that is the core's rule, not this side's.
 /// </para>
+/// <para>
+/// Task 67378cb6 adds the list layer's routing ("Unassigned Ready tasks go to", the core's
+/// <c>agentRows</c> for the agents offered) and escalation ("Questions go to"), and the "In effect
+/// on this list" summary of the effective policy. The project's own layer is not drawn: which
+/// preset it shows and what its unset fields fall back to are core answers the read does not carry.
+/// </para>
 /// </remarks>
 public sealed class AgentPolicyViewModel : ObservableObject
 {
@@ -53,6 +59,24 @@ public sealed class AgentPolicyViewModel : ObservableObject
     /// <summary>The <see cref="AgentPolicyChoice.Field"/> of the Autonomy picker's choices.</summary>
     public const string PresetField = "preset";
 
+    /// <summary>The <see cref="AgentPolicyChoice.Field"/> of "Unassigned Ready tasks go to" (task 67378cb6).</summary>
+    public const string RoutingField = "routing";
+
+    /// <summary>The <see cref="AgentPolicyChoice.Field"/> of "Questions go to" (task 67378cb6).</summary>
+    public const string EscalationField = "escalation";
+
+    /// <summary>
+    /// Routing's "Any agent": <c>assignTo: null</c> on the wire, a value that overrides what the
+    /// project says. Only an absent key inherits, which is a choice's <c>null</c>.
+    /// </summary>
+    public const string AnyAgent = "*";
+
+    /// <summary>
+    /// An escalation to named people, which this side shows (by name) when the list stores one but
+    /// does not offer: web offers each member, and the member list here does not say who is an agent.
+    /// </summary>
+    public const string People = "people";
+
     private readonly IAstridCore _core;
     private ListOrchestrationPolicy? _policy;
     private string? _listId;
@@ -77,6 +101,24 @@ public sealed class AgentPolicyViewModel : ObservableObject
 
     /// <summary>The nine actions, each with its choices and the one showing.</summary>
     public IReadOnlyList<AgentPolicyRow> Rows { get; private set; } = [];
+
+    /// <summary>"Unassigned Ready tasks go to": the list layer's <c>routing.assignTo</c> (task 67378cb6).</summary>
+    public AgentPolicyRow? Routing { get; private set; }
+
+    /// <summary>"Questions go to": the list layer's <c>escalation</c> (task 67378cb6).</summary>
+    public AgentPolicyRow? Escalation { get; private set; }
+
+    /// <summary>
+    /// "In effect on this list" (task 67378cb6): routing, the nine actions and escalation, as the
+    /// server resolved them, in web's order.
+    /// </summary>
+    public IReadOnlyList<AgentPolicyLine> EffectiveLines { get; private set; } = [];
+
+    /// <summary>
+    /// The list's members' names by user id, so a people escalation is said by name. Set by list
+    /// settings before the policy is read.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> MemberNames { get; set; } = new Dictionary<string, string>();
 
     /// <summary>Why the last save did not land, in the core's words; null when it did.</summary>
     public string? ErrorMessage
@@ -105,18 +147,38 @@ public sealed class AgentPolicyViewModel : ObservableObject
                 cancellationToken);
 
     /// <summary>
-    /// Set one action on the list's layer, or (<paramref name="value"/> null) let it follow the
-    /// project again. Every other key of the override goes back as it was.
+    /// Set one field on the list's layer — an action, <see cref="RoutingField"/> or
+    /// <see cref="EscalationField"/> — or (<paramref name="value"/> null) let it follow the project
+    /// again. Every other key of the override goes back as it was.
     /// </summary>
-    public Task<bool> ChooseAsync(string actionId, string? value, CancellationToken cancellationToken = default)
+    public Task<bool> ChooseAsync(string field, string? value, CancellationToken cancellationToken = default)
     {
-        if (_policy is { } current && Read(current.List, actionId) == value)
+        if (_policy is { } current && Current(current.List, field) == value)
         {
             return Task.FromResult(true);
         }
         return SaveAsync(policy => Commands.SetListOrchestrationPolicy(
-            policy.ListId, Override(Edited(policy.List, actionId, value))), cancellationToken);
+            policy.ListId, Override(Edit(policy.List, field, value))), cancellationToken);
     }
+
+    /// <summary>What a field's picker shows as chosen on a layer: null where the layer does not say.</summary>
+    private static string? Current(JsonElement? layer, string field) => field switch
+    {
+        RoutingField => ReadRouting(layer) is (true, var assignTo) ? assignTo ?? AnyAgent : null,
+        EscalationField => ReadEscalation(layer)?.To,
+        _ => Read(layer, field),
+    };
+
+    /// <summary>The list's override with one field set, or removed when <paramref name="value"/> is null.</summary>
+    private static JsonObject Edit(JsonElement? layer, string field, string? value) => field switch
+    {
+        RoutingField => Edited(layer, ["routing", "assignTo"], value is null,
+            value is null or AnyAgent ? null : JsonValue.Create(value)),
+        EscalationField => Edited(layer, ["escalation"], value is null,
+            value is null ? null : new JsonObject { ["to"] = value }),
+        _ => Edited(layer, ["autonomy", .. PathOf(field)], value is null,
+            value is null ? null : JsonValue.Create(value)),
+    };
 
     private async Task<bool> SaveAsync(Func<ListOrchestrationPolicy, object> command, CancellationToken cancellationToken)
     {
@@ -155,6 +217,9 @@ public sealed class AgentPolicyViewModel : ObservableObject
             PresetChoices = [];
             SelectedPreset = null;
             Rows = [];
+            Routing = null;
+            Escalation = null;
+            EffectiveLines = [];
         }
         else
         {
@@ -165,12 +230,146 @@ public sealed class AgentPolicyViewModel : ObservableObject
                 .ToList();
             SelectedPreset = PresetChoices.First(choice => choice.IsSelected);
             Rows = Actions.Select(action => RowFor(policy, action.Id, action.LabelKey)).ToList();
+            var agents = AgentMailboxes();
+            Routing = RoutingRow(policy, agents);
+            Escalation = EscalationRow(policy);
+            EffectiveLines = LinesFor(policy, agents);
         }
         Raise(nameof(IsLoaded));
         Raise(nameof(CanEdit));
         Raise(nameof(PresetChoices));
         Raise(nameof(SelectedPreset));
         Raise(nameof(Rows));
+        Raise(nameof(Routing));
+        Raise(nameof(Escalation));
+        Raise(nameof(EffectiveLines));
+    }
+
+    private const string RoutingLabel = "list_settings.agent_policy.routing.label";
+    private const string AnyAgentKey = "list_settings.agent_policy.routing.any_agent";
+    private const string EscalationLabel = "list_settings.agent_policy.escalation.label";
+
+    /// <summary>
+    /// The account's agents, by the mailbox the queue answers to, with each one's name: the core's
+    /// <c>agentRows</c> (the Agents &amp; Connections rows), so this side keeps no list of agents.
+    /// </summary>
+    private static IReadOnlyList<(string Mailbox, string Label)> AgentMailboxes() =>
+        AstridClient.AgentRows()
+            .Where(row => row.PollMailbox.Length > 0)
+            .Select(row => (row.PollMailbox, row.Label.Length > 0 ? row.Label : row.PollMailbox))
+            .DistinctBy(agent => agent.PollMailbox)
+            .ToList();
+
+    private static string AgentLabel(IReadOnlyList<(string Mailbox, string Label)> agents, string mailbox) =>
+        agents.Where(agent => agent.Mailbox == mailbox).Select(agent => agent.Label).FirstOrDefault() ?? mailbox;
+
+    private static AgentPolicyRow RoutingRow(ListOrchestrationPolicy policy,
+        IReadOnlyList<(string Mailbox, string Label)> agents)
+    {
+        var own = Current(policy.List, RoutingField);
+        var inherited = ReadRouting(policy.Effective).AssignTo;
+        var choices = new List<AgentPolicyChoice>
+        {
+            own is null
+                ? new AgentPolicyChoice(RoutingField, null, "list_settings.agent_policy.inherit",
+                    inherited is null ? AnyAgentKey : null, true, inherited is null ? null : AgentLabel(agents, inherited))
+                : new AgentPolicyChoice(RoutingField, null, "list_settings.agent_policy.follows_project", null, false),
+            new AgentPolicyChoice(RoutingField, AnyAgent, AnyAgentKey, null, own == AnyAgent),
+        };
+        var offered = agents.Select(agent => agent.Mailbox).ToList();
+        if (own is { } stored && stored != AnyAgent && !offered.Contains(stored))
+        {
+            offered.Add(stored);
+        }
+        choices.AddRange(offered.Select(mailbox =>
+            new AgentPolicyChoice(RoutingField, mailbox, string.Empty, null, mailbox == own, AgentLabel(agents, mailbox))));
+        return new AgentPolicyRow(RoutingField, RoutingLabel, choices, choices.First(choice => choice.IsSelected), policy.CanEdit.List);
+    }
+
+    private AgentPolicyRow EscalationRow(ListOrchestrationPolicy policy)
+    {
+        var own = ReadEscalation(policy.List);
+        var inherited = ReadEscalation(policy.Effective);
+        var choices = new List<AgentPolicyChoice>
+        {
+            own is null
+                ? new AgentPolicyChoice(EscalationField, null, "list_settings.agent_policy.inherit",
+                    EscalationKey(inherited?.To), true, PeopleText(inherited))
+                : new AgentPolicyChoice(EscalationField, null, "list_settings.agent_policy.follows_project", null, false),
+            new AgentPolicyChoice(EscalationField, "listOwner", EscalationKey("listOwner")!, null, own?.To == "listOwner"),
+            new AgentPolicyChoice(EscalationField, "taskCreator", EscalationKey("taskCreator")!, null, own?.To == "taskCreator"),
+        };
+        if (own?.To == People)
+        {
+            choices.Add(new AgentPolicyChoice(EscalationField, People, string.Empty, null, true, PeopleText(own)));
+        }
+        var selected = choices.FirstOrDefault(choice => choice.IsSelected) ?? choices[0];
+        return new AgentPolicyRow(EscalationField, EscalationLabel, choices, selected, policy.CanEdit.List);
+    }
+
+    private IReadOnlyList<AgentPolicyLine> LinesFor(ListOrchestrationPolicy policy,
+        IReadOnlyList<(string Mailbox, string Label)> agents)
+    {
+        var assignTo = ReadRouting(policy.Effective).AssignTo;
+        var escalation = ReadEscalation(policy.Effective);
+        var lines = new List<AgentPolicyLine>
+        {
+            assignTo is null
+                ? new AgentPolicyLine(RoutingLabel, AnyAgentKey, null)
+                : new AgentPolicyLine(RoutingLabel, null, AgentLabel(agents, assignTo)),
+        };
+        lines.AddRange(Actions.Select(action =>
+            new AgentPolicyLine(action.LabelKey, Read(policy.Effective, action.Id) is { } answer ? AnswerKey(answer) : null, null)));
+        lines.Add(new AgentPolicyLine(EscalationLabel, EscalationKey(escalation?.To), PeopleText(escalation)));
+        return lines;
+    }
+
+    /// <summary>A people escalation's names; null for any other, whose word is a key.</summary>
+    private string? PeopleText((string To, IReadOnlyList<string> UserIds)? escalation) =>
+        escalation is { To: People } people ? Names(people.UserIds) : null;
+
+    private static string? EscalationKey(string? to) => to switch
+    {
+        "listOwner" => "list_settings.agent_policy.escalation.list_owner",
+        "taskCreator" => "list_settings.agent_policy.escalation.task_creator",
+        _ => null,
+    };
+
+    /// <summary>People by name, in their order; an id the member list does not hold is said as it is.</summary>
+    private string Names(IReadOnlyList<string> userIds) =>
+        string.Join(", ", userIds.Select(id => MemberNames.TryGetValue(id, out var name) ? name : id));
+
+    /// <summary>
+    /// A layer's <c>routing.assignTo</c>: whether the key is there at all (absent inherits), and
+    /// its value (null is any agent).
+    /// </summary>
+    private static (bool Present, string? AssignTo) ReadRouting(JsonElement? layer)
+    {
+        if (layer is not { ValueKind: JsonValueKind.Object } node
+            || !node.TryGetProperty("routing", out var routing)
+            || routing.ValueKind != JsonValueKind.Object
+            || !routing.TryGetProperty("assignTo", out var assignTo))
+        {
+            return (false, null);
+        }
+        return (true, assignTo.ValueKind == JsonValueKind.String ? assignTo.GetString() : null);
+    }
+
+    /// <summary>A layer's <c>escalation</c>: who, and for <c>people</c> their ids; null where it does not say.</summary>
+    private static (string To, IReadOnlyList<string> UserIds)? ReadEscalation(JsonElement? layer)
+    {
+        if (layer is not { ValueKind: JsonValueKind.Object } node
+            || !node.TryGetProperty("escalation", out var escalation)
+            || escalation.ValueKind != JsonValueKind.Object
+            || !escalation.TryGetProperty("to", out var to)
+            || to.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+        var ids = escalation.TryGetProperty("userIds", out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Where(id => id.ValueKind == JsonValueKind.String).Select(id => id.GetString()!).ToList()
+            : [];
+        return (to.GetString()!, ids);
     }
 
     private static AgentPolicyRow RowFor(ListOrchestrationPolicy policy, string id, string labelKey)
@@ -213,18 +412,19 @@ public sealed class AgentPolicyViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The list's override with one action set, or removed when <paramref name="value"/> is null.
-    /// An object left empty by a removal is dropped, so a field that follows is simply not there.
+    /// The list's override with the key at <paramref name="path"/> set to <paramref name="value"/>
+    /// (which may be JSON null: routing's "any agent"), or removed. An object left empty by a
+    /// removal is dropped, so a field that follows is simply not there.
     /// </summary>
-    private static JsonObject Edited(JsonElement? layer, string actionId, string? value)
+    private static JsonObject Edited(JsonElement? layer, string[] path, bool remove, JsonNode? value)
     {
         var root = layer is { ValueKind: JsonValueKind.Object } element
             ? JsonNode.Parse(element.GetRawText())!.AsObject()
             : new JsonObject();
-        var path = PathOf(actionId);
         var parents = new List<JsonObject> { root };
         var at = root;
-        foreach (var step in new[] { "autonomy" }.Concat(path[..^1]))
+        var keys = path[..^1];
+        foreach (var step in keys)
         {
             if (at[step] is not JsonObject next)
             {
@@ -234,7 +434,7 @@ public sealed class AgentPolicyViewModel : ObservableObject
             at = next;
             parents.Add(at);
         }
-        if (value is null)
+        if (remove)
         {
             at.Remove(path[^1]);
         }
@@ -242,7 +442,6 @@ public sealed class AgentPolicyViewModel : ObservableObject
         {
             at[path[^1]] = value;
         }
-        var keys = new[] { "autonomy" }.Concat(path[..^1]).ToArray();
         for (var depth = keys.Length - 1; depth >= 0; depth--)
         {
             if (parents[depth + 1].Count == 0)
@@ -264,9 +463,18 @@ public sealed class AgentPolicyViewModel : ObservableObject
 /// <summary>
 /// One choice in an agent-policy picker. <see cref="TitleKey"/> is the label's catalog key;
 /// <see cref="ValueKey"/>, when present, is the key of the word that fills its placeholder
-/// ("Inherited (Never)"). <see cref="Value"/> null is "follow the layer below".
+/// ("Inherited (Never)"). <see cref="Value"/> null is "follow the layer below". <see cref="ValueText"/>
+/// is a name rather than a word — an agent, or people — said as it is, inside the label when there
+/// is one ("Inherited (Claude)") and alone when <see cref="TitleKey"/> is empty (task 67378cb6).
 /// </summary>
-public sealed record AgentPolicyChoice(string Field, string? Value, string TitleKey, string? ValueKey, bool IsSelected);
+public sealed record AgentPolicyChoice(string Field, string? Value, string TitleKey, string? ValueKey, bool IsSelected,
+    string? ValueText = null);
+
+/// <summary>
+/// One line of "In effect on this list" (task 67378cb6): a label's key and its value, as a key
+/// (<see cref="ValueKey"/>) or a name (<see cref="ValueText"/>). Drawn as <c>line</c>, "{label}: {value}".
+/// </summary>
+public sealed record AgentPolicyLine(string LabelKey, string? ValueKey, string? ValueText);
 
 /// <summary>
 /// One of the nine actions, its choices, the one showing, and whether the list's layer may be

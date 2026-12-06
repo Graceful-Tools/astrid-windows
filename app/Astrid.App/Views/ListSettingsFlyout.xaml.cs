@@ -62,6 +62,12 @@ public sealed partial class ListSettingsFlyout : UserControl
         AgentPresetBox.Header = Strings.Get("list_settings.agent_policy.preset.label");
         AutomationProperties.SetName(AgentPresetBox, Strings.Get("list_settings.agent_policy.preset.label"));
         AgentPresetHelp.Text = Strings.Get("list_settings.agent_policy.preset.help");
+        // Routing, escalation and the in-effect summary (task 67378cb6).
+        AgentRoutingBox.Header = Strings.Get("list_settings.agent_policy.routing.label");
+        AutomationProperties.SetName(AgentRoutingBox, Strings.Get("list_settings.agent_policy.routing.label"));
+        AgentEscalationBox.Header = Strings.Get("list_settings.agent_policy.escalation.label");
+        AutomationProperties.SetName(AgentEscalationBox, Strings.Get("list_settings.agent_policy.escalation.label"));
+        AgentEffectiveTitle.Text = Strings.Get("list_settings.agent_policy.effective");
         // How ideas are judged and a custom endpoint (task e45ff066).
         IdeasSwitch.Header = Strings.Get("list_settings.ideas.switch");
         AutomationProperties.SetName(IdeasSwitch, Strings.Get("list_settings.ideas.switch"));

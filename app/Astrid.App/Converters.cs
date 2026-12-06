@@ -1013,9 +1013,15 @@ public sealed partial class ChoiceLabelConverter : IValueConverter
             Astrid.App.ViewModels.DefaultChoice choice =>
                 choice.Text ?? (choice.TitleKey is { } key ? Strings.Get(key) : string.Empty),
             // "Inherited (Never)": the value's own word goes into the label's placeholder (task 995db69f).
-            Astrid.App.ViewModels.AgentPolicyChoice policy => policy.ValueKey is { } inner
-                ? Strings.Get(policy.TitleKey, Strings.Get(inner))
-                : Strings.Get(policy.TitleKey),
+            // An agent or people by name: alone, or in the label's placeholder (task 67378cb6).
+            Astrid.App.ViewModels.AgentPolicyChoice policy =>
+                (policy.ValueKey is { } inner ? Strings.Get(inner) : policy.ValueText) is { } said
+                    ? policy.TitleKey.Length == 0 ? said : Strings.Get(policy.TitleKey, said)
+                    : Strings.Get(policy.TitleKey),
+            // "Merge pull requests: Allowed" (task 67378cb6).
+            Astrid.App.ViewModels.AgentPolicyLine line => Strings.Get("list_settings.agent_policy.line",
+                Strings.Get(line.LabelKey),
+                line.ValueKey is { } word ? Strings.Get(word) : line.ValueText ?? "—"),
             // "Default (Medium)", "Default (10%)", a level's own word, or a percentage (task e45ff066).
             // A Default whose value the server did not resolve says so with a dash, not a guess.
             Astrid.App.ViewModels.IdeasChoice ideas =>

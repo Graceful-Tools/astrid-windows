@@ -772,7 +772,8 @@
             ADEV-593, online only). The Autonomy preset is the core's answer and the core applies
             one; each of the nine actions follows the layer below or says Allowed / Ask first /
             Never. Every word is the core catalog's, through Strings.Get and the Words converter.
-            The project's layer, routing and escalation are not drawn yet (docs/PARITY.md).
+            Routing, escalation and "In effect on this list" are task 67378cb6. The project's own
+            layer is not drawn yet: it waits on core answers the read does not carry (docs/PARITY.md).
         -->
         <StackPanel x:Name="AgentPolicyPanel" Tag="agentPolicy" Spacing="{StaticResource AstridSpace8}"
                     Visibility="{x:Bind Shell.ListSettings.AgentPolicy.IsLoaded, Mode=OneWay, Converter={StaticResource Visible}}">
@@ -780,6 +781,13 @@
                        Style="{ThemeResource CaptionTextBlockStyle}"
                        TextWrapping="Wrap"
                        Foreground="{ThemeResource AstridTextMuted}" />
+            <ComboBox x:Name="AgentRoutingBox"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Bind Shell.ListSettings.AgentPolicy.Routing.Choices, Mode=OneWay}"
+                      ItemTemplate="{StaticResource AgentPolicyChoiceTemplate}"
+                      SelectedItem="{x:Bind Shell.ListSettings.AgentPolicy.Routing.Selected, Mode=OneWay}"
+                      IsEnabled="{x:Bind Shell.ListSettings.AgentPolicy.CanEdit, Mode=OneWay}"
+                      SelectionChanged="OnAgentPolicyChosen" />
             <ComboBox x:Name="AgentPresetBox"
                       HorizontalAlignment="Stretch"
                       ItemsSource="{x:Bind Shell.ListSettings.AgentPolicy.PresetChoices, Mode=OneWay}"
@@ -807,6 +815,26 @@
                                   SelectedItem="{x:Bind Selected}"
                                   IsEnabled="{x:Bind CanEdit}"
                                   SelectionChanged="OnAgentPolicyChosen" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ComboBox x:Name="AgentEscalationBox"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Bind Shell.ListSettings.AgentPolicy.Escalation.Choices, Mode=OneWay}"
+                      ItemTemplate="{StaticResource AgentPolicyChoiceTemplate}"
+                      SelectedItem="{x:Bind Shell.ListSettings.AgentPolicy.Escalation.Selected, Mode=OneWay}"
+                      IsEnabled="{x:Bind Shell.ListSettings.AgentPolicy.CanEdit, Mode=OneWay}"
+                      SelectionChanged="OnAgentPolicyChosen" />
+            <!-- In effect on this list (task 67378cb6): the server's effective policy, one line per field. -->
+            <TextBlock x:Name="AgentEffectiveTitle"
+                       Style="{ThemeResource BodyStrongTextBlockStyle}" />
+            <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.AgentPolicy.EffectiveLines, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="viewmodels:AgentPolicyLine">
+                        <TextBlock Style="{ThemeResource CaptionTextBlockStyle}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{ThemeResource AstridTextMuted}"
+                                   Text="{x:Bind Converter={StaticResource ChoiceLabel}}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
