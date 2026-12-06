@@ -249,6 +249,140 @@ Invoke-Case 'the -Status command exits 1 and names what is missing, 0 when Ready
     finally { Remove-Item $fake.Base -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+Write-Host ''
+Write-Host 'Android toolchain -Install (task c2b5fa83)' -ForegroundColor Cyan
+
+function Get-FakePlan($Fake) {
+    @(Get-AndroidToolchainInstallPlan -Root $Fake.Root -CargoBin $Fake.CargoBin -RustupHome $Fake.RustupHome -AndroidRepo $Fake.AndroidRepo)
+}
+
+# What a real step would leave behind, laid out in the fake roots so -Status sees it.
+function Complete-FakeStep($Fake, $Step) {
+    switch ($Step.Name) {
+        'jdk' { New-FakeExe (Join-Path $Fake.Root 'jdk-x64\jdk-21.0.13.1+2\bin\java.exe') 0x8664 }
+        'cmdline-tools' { New-Touch (Join-Path $Fake.Root 'sdk\cmdline-tools\latest\bin\sdkmanager.bat') }
+        'sdk-packages' {
+            foreach ($package in $Step.Packages) { New-Touch (Join-Path $Fake.Root ($script:AndroidToolchainSdkPieces[$package] + '\x')) }
+        }
+        'rust-targets' {
+            foreach ($target in $Step.Command[3..($Step.Command.Count - 1)]) {
+                New-Item -ItemType Directory -Force -Path (Join-Path $Fake.RustupHome "toolchains\1.98.1-aarch64-pc-windows-msvc\lib\rustlib\$target") | Out-Null
+            }
+        }
+        'cargo-ndk' { New-Touch (Join-Path $Fake.CargoBin 'cargo-ndk.exe') }
+        'cargo-deny' { New-Touch (Join-Path $Fake.CargoBin 'cargo-deny.exe') }
+        'astrid-android' { New-Item -ItemType Directory -Force -Path (Join-Path $Fake.AndroidRepo '.git') | Out-Null }
+    }
+}
+
+Invoke-Case 'every download -Install makes is pinned: an https URL and a SHA-256' {
+    Assert-Equal 'the three archives' 'jdk,cmdline-tools,cargo-deny' (@($script:AndroidToolchainDownloads.Keys) -join ',')
+    foreach ($entry in $script:AndroidToolchainDownloads.GetEnumerator()) {
+        Assert-Match "$($entry.Key) is https" '^https://' $entry.Value.Url
+        Assert-Match "$($entry.Key) has a SHA-256" '^[0-9a-f]{64}$' $entry.Value.Sha256
+        Assert-Match "$($entry.Key) names its file" '^[^\\/]+\.(zip|tar\.gz)$' $entry.Value.File
+    }
+    Assert-Match 'the JDK is x64 Windows Temurin 21' 'jdk_x64_windows_hotspot_21\.' $script:AndroidToolchainDownloads['jdk'].Url
+    Assert-Match 'cargo-deny is the prebuilt x64 0.22.3' 'cargo-deny-0\.22\.3-x86_64-pc-windows-msvc' $script:AndroidToolchainDownloads['cargo-deny'].Url
+}
+
+Invoke-Case 'a complete toolchain plans nothing' {
+    $fake = New-FakeToolchain
+    try { Assert-Equal 'no steps' 0 (Get-FakePlan $fake).Count }
+    finally { Remove-Item $fake.Base -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+Invoke-Case 'an empty machine plans every step, in the order each one needs the last' {
+    $fake = New-FakeToolchain
+    Remove-Item $fake.Base -Recurse -Force
+    $plan = Get-FakePlan $fake
+    Assert-Equal 'order' 'jdk,cmdline-tools,sdk-packages,rust-targets,cargo-ndk,cargo-deny,astrid-android' (($plan | ForEach-Object { $_.Name }) -join ',')
+    $sdk = $plan | Where-Object { $_.Name -eq 'sdk-packages' }
+    Assert-Equal 'CI sdkmanager list' 'platform-tools,platforms;android-37.0,build-tools;36.0.0,ndk;27.2.12479018' ($sdk.Packages -join ',')
+}
+
+Invoke-Case 'one missing piece plans one step, and only for that piece' {
+    $expect = [ordered]@{
+        'jdk' = 'jdk'; 'cmdline-tools' = 'cmdline-tools'; 'platform' = 'sdk-packages'; 'ndk' = 'sdk-packages'
+        'x86_64-pc-windows-msvc' = 'rust-targets'; 'cargo-ndk' = 'cargo-ndk'; 'cargo-deny' = 'cargo-deny'; 'astrid-android' = 'astrid-android'
+    }
+    foreach ($omit in $expect.Keys) {
+        $fake = New-FakeToolchain -Omit $omit
+        try {
+            $plan = @(Get-FakePlan $fake)
+            Assert-Equal "one step without $omit" 1 $plan.Count
+            Assert-Equal "the step for $omit" $expect[$omit] $plan[0].Name
+        }
+        finally { Remove-Item $fake.Base -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    $fake = New-FakeToolchain -Omit 'platform'
+    try { Assert-Equal 'only the missing package' 'platforms;android-37.0' ((Get-FakePlan $fake)[0].Packages -join ',') }
+    finally { Remove-Item $fake.Base -Recurse -Force -ErrorAction SilentlyContinue }
+    $fake = New-FakeToolchain -Omit 'x86_64-linux-android'
+    try { Assert-Equal 'only the missing target' 'rustup target add x86_64-linux-android' ((Get-FakePlan $fake)[0].Command -join ' ') }
+    finally { Remove-Item $fake.Base -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+Invoke-Case 'cargo-ndk is pinned and lands in the checked bin; the clone keeps LF line endings' {
+    $fake = New-FakeToolchain
+    Remove-Item $fake.Base -Recurse -Force
+    $plan = Get-FakePlan $fake
+    $ndk = ($plan | Where-Object { $_.Name -eq 'cargo-ndk' }).Command -join ' '
+    Assert-Equal 'cargo install, locked, pinned, rooted above the bin' ("cargo install cargo-ndk --locked --version 4.1.2 --root " + (Split-Path -Parent $fake.CargoBin)) $ndk
+    $clone = ($plan | Where-Object { $_.Name -eq 'astrid-android' }).Command -join ' '
+    Assert-Equal 'git clone without autocrlf' ("git clone -c core.autocrlf=false https://github.com/Graceful-Tools/astrid-android " + $fake.AndroidRepo) $clone
+}
+
+Invoke-Case 'a download whose checksum does not match is refused and deleted' {
+    $file = Join-Path ([System.IO.Path]::GetTempPath()) ('android-toolchain-sha-' + [guid]::NewGuid().ToString('N') + '.zip')
+    [System.IO.File]::WriteAllText($file, 'not the archive')
+    $good = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()
+    try {
+        Assert-AndroidToolchainSha256 -Path $file -Sha256 $good
+        Assert-True 'a matching file is kept' (Test-Path $file)
+        $threw = $false
+        try { Assert-AndroidToolchainSha256 -Path $file -Sha256 ('0' * 64) } catch { $threw = $true; $message = $_.Exception.Message }
+        Assert-True 'a mismatch throws' $threw
+        Assert-Match 'and says so' 'checksum' $message
+        Assert-False 'and the file is gone' (Test-Path $file)
+    }
+    finally { Remove-Item $file -Force -ErrorAction SilentlyContinue }
+}
+
+Invoke-Case 'install runs only the missing steps, ends Ready, and a second run does nothing' {
+    $fake = New-FakeToolchain -Omit 'cargo-deny'
+    Remove-Item (Join-Path $fake.AndroidRepo '.git') -Recurse -Force
+    try {
+        $ran = New-Object System.Collections.Generic.List[string]
+        $runner = { param($Step, $Paths) $ran.Add($Step.Name); Complete-FakeStep $fake $Step }
+        $first = Invoke-AndroidToolchainInstall -Root $fake.Root -CargoBin $fake.CargoBin -RustupHome $fake.RustupHome -AndroidRepo $fake.AndroidRepo -Runner $runner
+        Assert-Equal 'ran the two missing steps' 'cargo-deny,astrid-android' ($ran -join ',')
+        Assert-True 'ready after' $first.Status.Ready
+        $ran.Clear()
+        $second = Invoke-AndroidToolchainInstall -Root $fake.Root -CargoBin $fake.CargoBin -RustupHome $fake.RustupHome -AndroidRepo $fake.AndroidRepo -Runner $runner
+        Assert-Equal 'nothing on the second run' '' ($ran -join ',')
+        Assert-True 'still ready' $second.Status.Ready
+    }
+    finally { Remove-Item $fake.Base -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+Invoke-Case '-Install -DryRun names the steps and downloads nothing; -Install on a complete toolchain exits 0' {
+    $fake = New-FakeToolchain -Omit 'jdk'
+    try {
+        $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $Cli -Install -DryRun -Root $fake.Root `
+            -CargoBin $fake.CargoBin -RustupHome $fake.RustupHome -AndroidRepo $fake.AndroidRepo 2>&1
+        Assert-Equal 'dry run exits 0' 0 $LASTEXITCODE
+        Assert-Match 'names the JDK step and its URL' 'jdk.*OpenJDK21U-jdk_x64_windows' ($out -join "`n")
+        Assert-False 'downloaded nothing' (Test-Path (Join-Path $fake.Root 'downloads'))
+        New-FakeExe (Join-Path $fake.Root 'jdk-x64\jdk-21.0.13.1+2\bin\java.exe') 0x8664
+        $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $Cli -Install -Root $fake.Root `
+            -CargoBin $fake.CargoBin -RustupHome $fake.RustupHome -AndroidRepo $fake.AndroidRepo 2>&1
+        Assert-Equal 'complete install exits 0' 0 $LASTEXITCODE
+        Assert-Match 'says nothing to do' 'nothing to install' ($out -join "`n")
+    }
+    finally { Remove-Item $fake.Base -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 # The loop's wiring, over its parsed AST: the loop cannot run inside the gate.
 $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($LoopPath, [ref]$tokens, [ref]$errors)

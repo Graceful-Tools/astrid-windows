@@ -481,8 +481,20 @@ check needs an **x64** JDK 21, because Robolectric has no Windows-ARM64 runtime.
 SDK list (cmdline-tools, platform-tools, `platforms;android-37.0`, `build-tools;36.0.0`,
 `ndk;27.2.12479018`), the Rust targets `aarch64-linux-android`, `x86_64-linux-android` and
 `x86_64-pc-windows-msvc`, `cargo-ndk`, `cargo-deny`, and the checkout. The root defaults to the
-spike's `%LOCALAPPDATA%\astrid-android-spike\`, and `ASTRID_ANDROID_TOOLCHAIN` overrides it. A
-spilled Android task is worked in a worktree of that checkout by astrid-android's own workflow,
+spike's `%LOCALAPPDATA%\astrid-android-spike\`, and `ASTRID_ANDROID_TOOLCHAIN` overrides it.
+
+**`scripts/android-toolchain.ps1 -Install` lays out whatever `-Status` finds missing** (task
+c2b5fa83), so a rebuilt machine or a wiped root gets back to Ready with one command. Every archive
+is pinned by URL and SHA-256 in `scripts/lib/android-toolchain.ps1` (Temurin 21.0.13.1+2 x64,
+cmdline-tools 19.0, prebuilt cargo-deny 0.22.3), and a mismatch is deleted rather than unpacked.
+sdkmanager installs the SDK list, `rustup target add` the targets, `cargo install cargo-ndk --locked
+--version 4.1.2` the NDK helper, and the checkout is cloned with `core.autocrlf=false` until
+astrid-android has a `.gitattributes`. User scope only; nothing touches PATH or the registry. A piece
+already present is skipped, so it is safe to re-run, and `-Install -DryRun` prints the plan without
+changing anything. The emulator and its system image are not in it; they belong with the
+instrumented tests.
+
+A spilled Android task is worked in a worktree of that checkout by astrid-android's own workflow,
 with a branch named after the task's identifier and a PR that is never merged by the loop.
 
 ### No self-hosted runner, by decision
