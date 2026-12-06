@@ -2890,6 +2890,18 @@
   <data name="list_settings_agent_policy_line" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
+  <data name="list_settings_agent_policy_scope_project" xml:space="preserve">
+    <value>이 프로젝트</value>
+  </data>
+  <data name="list_settings_agent_policy_scope_project_help" xml:space="preserve">
+    <value>목록이 따로 정하지 않으면 프로젝트의 모든 목록이 이것을 따릅니다.</value>
+  </data>
+  <data name="list_settings_agent_policy_scope_list" xml:space="preserve">
+    <value>이 목록</value>
+  </data>
+  <data name="list_settings_agent_policy_default" xml:space="preserve">
+    <value>기본값 ({0})</value>
+  </data>
   <data name="none" xml:space="preserve">
     <value>없음</value>
   </data>

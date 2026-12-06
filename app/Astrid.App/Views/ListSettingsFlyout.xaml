@@ -773,10 +773,62 @@
             one; each of the nine actions follows the layer below or says Allowed / Ask first /
             Never. Every word is the core catalog's, through Strings.Get and the Words converter.
             Routing, escalation and "In effect on this list" are task 67378cb6. The project's own
-            layer is not drawn yet: it waits on core answers the read does not carry (docs/PARITY.md).
+            layer, "This project", is task 52979461: drawn above the list's only when the server
+            says this caller may edit it, and then "This list" heads the list's layer.
         -->
         <StackPanel x:Name="AgentPolicyPanel" Tag="agentPolicy" Spacing="{StaticResource AstridSpace8}"
                     Visibility="{x:Bind Shell.ListSettings.AgentPolicy.IsLoaded, Mode=OneWay, Converter={StaticResource Visible}}">
+            <StackPanel x:Name="AgentProjectPanel" Spacing="{StaticResource AstridSpace8}"
+                        Visibility="{x:Bind Shell.ListSettings.AgentPolicy.ShowsProject, Mode=OneWay, Converter={StaticResource Visible}}">
+                <TextBlock x:Name="AgentProjectTitle"
+                           Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                <TextBlock x:Name="AgentProjectHelp"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           TextWrapping="Wrap"
+                           Foreground="{ThemeResource AstridTextMuted}" />
+                <ComboBox x:Name="AgentProjectRoutingBox"
+                          HorizontalAlignment="Stretch"
+                          ItemsSource="{x:Bind Shell.ListSettings.AgentPolicy.ProjectRouting.Choices, Mode=OneWay}"
+                          ItemTemplate="{StaticResource AgentPolicyChoiceTemplate}"
+                          SelectedItem="{x:Bind Shell.ListSettings.AgentPolicy.ProjectRouting.Selected, Mode=OneWay}"
+                          IsEnabled="{x:Bind Shell.ListSettings.AgentPolicy.CanEditProject, Mode=OneWay}"
+                          SelectionChanged="OnAgentPolicyChosen" />
+                <ComboBox x:Name="AgentProjectPresetBox"
+                          HorizontalAlignment="Stretch"
+                          ItemsSource="{x:Bind Shell.ListSettings.AgentPolicy.ProjectPresetChoices, Mode=OneWay}"
+                          ItemTemplate="{StaticResource AgentPolicyChoiceTemplate}"
+                          SelectedItem="{x:Bind Shell.ListSettings.AgentPolicy.SelectedProjectPreset, Mode=OneWay}"
+                          IsEnabled="{x:Bind Shell.ListSettings.AgentPolicy.CanEditProject, Mode=OneWay}"
+                          SelectionChanged="OnAgentPolicyChosen" />
+                <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.AgentPolicy.ProjectRows, Mode=OneWay}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{StaticResource AstridSpace8}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodels:AgentPolicyRow">
+                            <ComboBox HorizontalAlignment="Stretch"
+                                      Header="{x:Bind LabelKey, Converter={StaticResource Words}}"
+                                      AutomationProperties.Name="{x:Bind LabelKey, Converter={StaticResource Words}}"
+                                      ItemsSource="{x:Bind Choices}"
+                                      ItemTemplate="{StaticResource AgentPolicyChoiceTemplate}"
+                                      SelectedItem="{x:Bind Selected}"
+                                      IsEnabled="{x:Bind CanEdit}"
+                                      SelectionChanged="OnAgentPolicyChosen" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ComboBox x:Name="AgentProjectEscalationBox"
+                          HorizontalAlignment="Stretch"
+                          ItemsSource="{x:Bind Shell.ListSettings.AgentPolicy.ProjectEscalation.Choices, Mode=OneWay}"
+                          ItemTemplate="{StaticResource AgentPolicyChoiceTemplate}"
+                          SelectedItem="{x:Bind Shell.ListSettings.AgentPolicy.ProjectEscalation.Selected, Mode=OneWay}"
+                          IsEnabled="{x:Bind Shell.ListSettings.AgentPolicy.CanEditProject, Mode=OneWay}"
+                          SelectionChanged="OnAgentPolicyChosen" />
+                <TextBlock x:Name="AgentListTitle"
+                           Style="{ThemeResource BodyStrongTextBlockStyle}" />
+            </StackPanel>
             <TextBlock x:Name="AgentPolicyHelp"
                        Style="{ThemeResource CaptionTextBlockStyle}"
                        TextWrapping="Wrap"

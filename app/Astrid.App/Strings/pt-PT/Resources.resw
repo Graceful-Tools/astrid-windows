@@ -2890,6 +2890,18 @@
   <data name="list_settings_agent_policy_line" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
+  <data name="list_settings_agent_policy_scope_project" xml:space="preserve">
+    <value>Este projeto</value>
+  </data>
+  <data name="list_settings_agent_policy_scope_project_help" xml:space="preserve">
+    <value>Todas as listas do projeto seguem isto, a menos que a lista defina a sua.</value>
+  </data>
+  <data name="list_settings_agent_policy_scope_list" xml:space="preserve">
+    <value>Esta lista</value>
+  </data>
+  <data name="list_settings_agent_policy_default" xml:space="preserve">
+    <value>Padrão ({0})</value>
+  </data>
   <data name="none" xml:space="preserve">
     <value>Nenhuma</value>
   </data>

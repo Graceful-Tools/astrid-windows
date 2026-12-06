@@ -68,6 +68,16 @@ public sealed partial class ListSettingsFlyout : UserControl
         AgentEscalationBox.Header = Strings.Get("list_settings.agent_policy.escalation.label");
         AutomationProperties.SetName(AgentEscalationBox, Strings.Get("list_settings.agent_policy.escalation.label"));
         AgentEffectiveTitle.Text = Strings.Get("list_settings.agent_policy.effective");
+        // The project's own layer, above the list's (task 52979461).
+        AgentProjectTitle.Text = Strings.Get("list_settings.agent_policy.scope.project");
+        AgentProjectHelp.Text = Strings.Get("list_settings.agent_policy.scope.project_help");
+        AgentProjectRoutingBox.Header = Strings.Get("list_settings.agent_policy.routing.label");
+        AutomationProperties.SetName(AgentProjectRoutingBox, Strings.Get("list_settings.agent_policy.routing.label"));
+        AgentProjectPresetBox.Header = Strings.Get("list_settings.agent_policy.preset.label");
+        AutomationProperties.SetName(AgentProjectPresetBox, Strings.Get("list_settings.agent_policy.preset.label"));
+        AgentProjectEscalationBox.Header = Strings.Get("list_settings.agent_policy.escalation.label");
+        AutomationProperties.SetName(AgentProjectEscalationBox, Strings.Get("list_settings.agent_policy.escalation.label"));
+        AgentListTitle.Text = Strings.Get("list_settings.agent_policy.scope.list");
         // How ideas are judged and a custom endpoint (task e45ff066).
         IdeasSwitch.Header = Strings.Get("list_settings.ideas.switch");
         AutomationProperties.SetName(IdeasSwitch, Strings.Get("list_settings.ideas.switch"));
@@ -655,13 +665,17 @@ public sealed partial class ListSettingsFlyout : UserControl
         {
             return;
         }
+        var policy = Shell.ListSettings.AgentPolicy;
+        // A choice of the project's layer is written to the project (task 52979461).
         if (choice.Field == AgentPolicyViewModel.PresetField && choice.Value is { } preset)
         {
-            await Shell.ListSettings.AgentPolicy.ChoosePresetAsync(preset);
+            await (choice.IsProject ? policy.ChooseProjectPresetAsync(preset) : policy.ChoosePresetAsync(preset));
         }
         else
         {
-            await Shell.ListSettings.AgentPolicy.ChooseAsync(choice.Field, choice.Value);
+            await (choice.IsProject
+                ? policy.ChooseProjectAsync(choice.Field, choice.Value)
+                : policy.ChooseAsync(choice.Field, choice.Value));
         }
     }
 

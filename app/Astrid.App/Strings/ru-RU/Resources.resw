@@ -2890,6 +2890,18 @@
   <data name="list_settings_agent_policy_line" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
+  <data name="list_settings_agent_policy_scope_project" xml:space="preserve">
+    <value>Этот проект</value>
+  </data>
+  <data name="list_settings_agent_policy_scope_project_help" xml:space="preserve">
+    <value>Каждый список проекта следует этому, если не задаёт своё.</value>
+  </data>
+  <data name="list_settings_agent_policy_scope_list" xml:space="preserve">
+    <value>Этот список</value>
+  </data>
+  <data name="list_settings_agent_policy_default" xml:space="preserve">
+    <value>По умолчанию ({0})</value>
+  </data>
   <data name="none" xml:space="preserve">
     <value>Нет</value>
   </data>
