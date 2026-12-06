@@ -760,6 +760,26 @@ public sealed partial class ChipColourConverter : IValueConverter
 }
 
 /// <summary>
+/// A list's colour at the opacity given as the converter parameter, for the wash and stroke of a
+/// DS33 pill (task ac748cb1).
+/// </summary>
+/// <remarks>
+/// The opacities are the vendored <c>pill.fill-opacity</c> and <c>pill.stroke-opacity</c>. They are
+/// written in the XAML that binds them, so <c>MacDetailChromeTests</c> can hold them to the tokens.
+/// </remarks>
+public sealed partial class ChipAtOpacityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        new SolidColorBrush(Colours.Parse(value as string) ?? Colours.ListDefault)
+        {
+            Opacity = double.Parse((string)parameter, System.Globalization.CultureInfo.InvariantCulture),
+        };
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>
 /// A file on disk, as something an <c>Image</c> can draw.
 /// </summary>
 /// <remarks>

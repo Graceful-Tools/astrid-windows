@@ -101,6 +101,7 @@
     <local:FileGlyphConverter x:Key="FileGlyph" />
     <local:ChipTintConverter x:Key="ChipTint" />
     <local:ChipColourConverter x:Key="ChipColour" />
+    <local:ChipAtOpacityConverter x:Key="ChipAtOpacity" />
     <local:FileThumbnailConverter x:Key="FileThumbnail" />
     <local:EmptyFrameConverter x:Key="EmptyFrame" />
     <local:RemoteImageConverter x:Key="RemoteImage" />
@@ -454,6 +455,16 @@
         <Setter Property="CornerRadius" Value="{StaticResource AstridRadiusXLarge}" />
         <Setter Property="Background" Value="{ThemeResource AstridDonePillFill}" />
         <Setter Property="BorderBrush" Value="{ThemeResource AstridDonePillStroke}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <!--
+        A list the open task is in, in the detail pane's Lists field (task ac748cb1): the same
+        DS33 capsule, as the Mac draws it. The wash and the stroke are the list's own colour, so
+        they are bound where the chip is drawn.
+    -->
+    <Style x:Key="ListPillStyle" TargetType="Border">
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="CornerRadius" Value="{StaticResource AstridRadiusXLarge}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
     <!--

@@ -174,6 +174,71 @@ public sealed class BoardCalloutTests
             $"a square {square.Width / scale:0.#} wide is too small a target"));
     }
 
+    /// <summary>
+    /// In the callout, the board-state choices stand in one row and the header names the panel
+    /// (task ac748cb1).
+    /// </summary>
+    /// <remarks>
+    /// The design comparison with the Mac (task 82c1849b) found the state chips wrapping in the
+    /// callout, with the second row ("Ready", "Doing") cut off above the comment bar, which made
+    /// two of the four states unclickable. The Mac puts all four on one row as small pills, so now
+    /// the chips give up width before they give up the row. The Mac also titles the callout
+    /// "Task Details" the way it titles the side pane, and now Windows does the same.
+    /// </remarks>
+    [Fact]
+    public void The_callouts_board_state_chips_stand_in_one_row_under_a_titled_header_task_ac748cb1()
+    {
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.ListWithBoard);
+        Thread.Sleep(1200);
+        OpenTheBoard(app);
+        app.Invoke(CardTitle);
+        Thread.Sleep(1500);
+
+        // With the chat pane open the callout is at its narrowest, and four states cannot stand in
+        // one row at a readable width. They split two and two, each whole and wide enough to read.
+        // (The panel's floor is 56, but a label narrower than that keeps its own width, and UIA
+        // cannot tell a trimmed label from a whole one, so 48 is asserted: a usable target.)
+        var (callout, chips, everything) = StateChips(app);
+        Assert.True(chips.Count >= 3, $"the board's states are offered, found {chips.Count}");
+        var scale = chips[0].Bounds.Height / 24;
+        Assert.All(chips, chip => Assert.True(callout.Contains(chip.Bounds) && chip.Bounds.Width >= 48 * scale,
+            $"{chip.Name} at {chip.Bounds} is drawn whole inside the callout, wide enough to read"));
+        var rows = chips.GroupBy(chip => chip.Bounds.Y).Select(row => row.Count()).ToList();
+        Assert.True(rows.Count <= 2 && rows.Max() - rows.Min() <= 1, $"even rows: {string.Join(", ", rows)}");
+
+        Assert.Contains(everything, element => element.Current.Name == "Task Details"
+            && callout.Contains(element.Current.BoundingRectangle));
+
+        // With the chat pane shut the callout has room, and the states stand in one row.
+        app.Toggle("Chat");
+        Thread.Sleep(1500);
+        (_, chips, _) = StateChips(app);
+        Assert.All(chips, chip => Assert.Equal(chips[0].Bounds.Y, chip.Bounds.Y));
+    }
+
+    /// <summary>The callout's board-state chips: its toggle buttons, left to right.</summary>
+    /// <remarks>
+    /// The completion mark is a check box, and the priority squares are plain buttons. A chip is
+    /// taken if it touches the callout at all, so one that is cut off is still found.
+    /// </remarks>
+    private (System.Windows.Rect Callout, System.Collections.Generic.List<(string Name, System.Windows.Rect Bounds)> Chips,
+        System.Collections.Generic.List<AutomationElement> Everything) StateChips(AstridApp app)
+    {
+        var callout = Bounds(app, "Open task");
+        var everything = app.Window.FindAll(TreeScope.Descendants, Condition.TrueCondition)
+            .Cast<AutomationElement>()
+            .ToList();
+        var chips = everything
+            .Where(element => element.Current.ControlType == ControlType.Button
+                && (bool)element.GetCurrentPropertyValue(AutomationElement.IsTogglePatternAvailableProperty)
+                && callout.IntersectsWith(element.Current.BoundingRectangle))
+            .Select(element => (element.Current.Name, Bounds: element.Current.BoundingRectangle))
+            .OrderBy(chip => chip.Bounds.Y).ThenBy(chip => chip.Bounds.X)
+            .ToList();
+        _output.WriteLine($"callout {callout}; chips {string.Join(" ", chips)}");
+        return (callout, chips, everything);
+    }
+
     private static void OpenTheBoard(AstridApp app)
     {
         var walker = TreeWalker.ControlViewWalker;
