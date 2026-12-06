@@ -49,7 +49,14 @@ public sealed class ListSettingsViewModel : ObservableObject
         _core = core;
         Goals = new GoalsViewModel(core);
         AgentPolicy = new AgentPolicyViewModel(core);
+        Ideas = new IdeasViewModel(core);
     }
+
+    /// <summary>
+    /// "How ideas are judged" (task e45ff066): the core's <c>ideas</c> section, the project's
+    /// trade-off layer, drawn from the policy the agent policy reads.
+    /// </summary>
+    public IdeasViewModel Ideas { get; }
 
     /// <summary>
     /// The list's agent policy (task 995db69f): the core's <c>agentPolicy</c> section, the list's
@@ -555,7 +562,9 @@ public sealed class ListSettingsViewModel : ObservableObject
     // only inside a project. What Connect offers is the rules door's (projectSourceOffering over the
     // capabilities' goalSignals); the writes are online-only in the core, since a credential must
     // not sit in the Outbox, so a refusal is said and the connectors stay as they were. A custom
-    // endpoint is not offered yet: the core's catalog has no words for its URL and credential.
+    // endpoint (task e45ff066) is offered after the metric and experiment services when the server
+    // allows one — where web's metric picker and judging sources offer it — and asks for what the
+    // rules door's projectSourceConnectFields says.
 
     /// <summary>The project's connectors, as the server (or, offline, the cache) has them.</summary>
     public ObservableCollection<Connector> Connectors { get; } = [];
@@ -651,14 +660,77 @@ public sealed class ListSettingsViewModel : ObservableObject
 
     private void AdoptOffering(SourcesOffering offering)
     {
+        IEnumerable<SourceChoice> Custom(string kind) =>
+            offering.CustomEndpoints ? [new SourceChoice(kind, SourceChoice.CustomService, string.Empty)] : [];
         ConnectChoices =
         [
             .. offering.Metric.Select(service => new SourceChoice("metric", service.Key, service.Name)),
+            .. Custom("metric"),
             .. offering.Experiment.Select(service => new SourceChoice("experiment", service.Key, service.Name)),
+            .. Custom("experiment"),
             .. offering.Estimator.Select(service => new SourceChoice("estimator", service.Key, service.Name)),
         ];
         Raise(nameof(ConnectChoices));
         Raise(nameof(CanConnect));
+    }
+
+    private SourceChoice? _customEndpoint;
+    private ConnectFields _customFields = new();
+
+    /// <summary>Whether the custom endpoint's fields are open.</summary>
+    public bool ShowsCustomEndpoint => _customEndpoint is not null;
+
+    /// <summary>Whether the open custom endpoint may be given a key (sent once, never shown again).</summary>
+    public bool CustomEndpointTakesCredential => _customFields.Optional.Contains("credential")
+        || _customFields.Required.Contains("credential");
+
+    /// <summary>Open the fields a custom endpoint asks for, as the rules door says.</summary>
+    public void BeginCustomEndpoint(SourceChoice choice)
+    {
+        _customEndpoint = choice;
+        _customFields = AstridClient.ProjectSourceConnectFields(choice.ServiceKey);
+        Raise(nameof(ShowsCustomEndpoint));
+        Raise(nameof(CustomEndpointTakesCredential));
+    }
+
+    /// <summary>Close the custom endpoint's fields without connecting.</summary>
+    public void CancelCustomEndpoint()
+    {
+        _customEndpoint = null;
+        Raise(nameof(ShowsCustomEndpoint));
+    }
+
+    /// <summary>
+    /// Connect the open custom endpoint. A field the rules door requires and the reader left empty
+    /// sends nothing; an empty key is not sent. On success the fields close and the connector draws.
+    /// </summary>
+    public async Task<bool> ConnectCustomEndpointAsync(string endpointUrl, string? credential,
+        CancellationToken cancellationToken = default)
+    {
+        if (_customEndpoint is not { } choice || ProjectId is not { Length: > 0 } projectId)
+        {
+            return false;
+        }
+        var url = endpointUrl.Trim();
+        var key = string.IsNullOrWhiteSpace(credential) ? null : credential;
+        if ((_customFields.Required.Contains("endpointUrl") && url.Length == 0)
+            || (_customFields.Required.Contains("credential") && key is null))
+        {
+            return false;
+        }
+        var response = await _core.CallAsync(
+            Commands.ConnectProjectSource(projectId, choice.Kind, choice.ServiceKey,
+                url.Length == 0 ? null : url, CustomEndpointTakesCredential ? key : null),
+            cancellationToken);
+        if (!response.Ok || response.Read<Connector>() is not { } connector)
+        {
+            ErrorMessage = response.Error?.Message;
+            return false;
+        }
+        ErrorMessage = null;
+        Connectors.Add(connector);
+        CancelCustomEndpoint();
+        return true;
     }
 
     /// <summary>A row list's name, or its id when the lists have not caught up with it.</summary>
@@ -1253,6 +1325,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             await Goals.LoadForListAsync(listId, cancellationToken);
             await LoadConnectorsAsync(cancellationToken);
             await AgentPolicy.LoadForListAsync(listId, cancellationToken);
+            Ideas.Adopt(AgentPolicy.Policy, Goals.Goals);
         }
         finally
         {
@@ -1306,9 +1379,8 @@ public sealed class ListSettingsViewModel : ObservableObject
     // only thing this side knows is which sections it has an editor for.
 
     /// <summary>
-    /// The sections this shell has an editor for. Everything else the core lays out — how ideas
-    /// are judged — is left out until it has one (docs/PARITY.md), rather than drawn as a heading over
-    /// nothing.
+    /// The sections this shell has an editor for. Anything else the core lays out is left out until
+    /// it has one (docs/PARITY.md), rather than drawn as a heading over nothing.
     /// </summary>
     public static readonly IReadOnlySet<string> DrawnSections = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -1326,6 +1398,7 @@ public sealed class ListSettingsViewModel : ObservableObject
         "boardRows",
         "goals",
         "connectedServices",
+        "ideas",
         "aiAgent",
         "agentPolicy",
     };
@@ -1539,9 +1612,17 @@ public sealed record BoardRowChoice(string ListId, string Name, string Color);
 
 /// <summary>
 /// One service Connect offers (task 39457485): which kind of source it would be, and the service as
-/// the server names it. From the rules door's <c>projectSourceOffering</c>, in its order.
+/// the server names it. From the rules door's <c>projectSourceOffering</c>, in its order. A custom
+/// endpoint (task e45ff066) has no server name; the view words it from the catalog.
 /// </summary>
-public sealed record SourceChoice(string Kind, string ServiceKey, string Name);
+public sealed record SourceChoice(string Kind, string ServiceKey, string Name)
+{
+    /// <summary>The service key of a custom endpoint: astrid-core's <c>rows::list_settings::CUSTOM_SERVICE</c>.</summary>
+    public const string CustomService = "custom";
+
+    /// <summary>Whether this is a custom endpoint, which asks for its URL before it connects.</summary>
+    public bool IsCustom => ServiceKey == CustomService;
+}
 
 /// <summary>One colour the list could wear, and whether it does.</summary>
 public sealed record ColorSwatch(string Hex, bool IsSelected)

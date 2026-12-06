@@ -61,6 +61,9 @@ public sealed class AgentPolicyViewModel : ObservableObject
 
     public AgentPolicyViewModel(IAstridCore core) => _core = core;
 
+    /// <summary>The policy as last read, which "How ideas are judged" draws too (task e45ff066).</summary>
+    public ListOrchestrationPolicy? Policy => _policy;
+
     /// <summary>Whether there is a policy to draw: the server's, or the cache's offline.</summary>
     public bool IsLoaded => _policy is not null;
 

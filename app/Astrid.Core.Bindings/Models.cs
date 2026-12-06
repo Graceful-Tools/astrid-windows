@@ -3017,8 +3017,8 @@ public sealed record ConnectorReading
 /// <remarks>
 /// The layers are kept as the server sent them. Their shape is <c>astrid_rules::orchestration</c>'s;
 /// list settings' agent policy reads and edits the <c>autonomy</c> keys of <see cref="List"/> and
-/// <see cref="Effective"/> (task 995db69f). Nothing here reads a threshold yet: that is the
-/// "How ideas are judged" editor (task e45ff066).
+/// <see cref="Effective"/> (task 995db69f); "How ideas are judged" reads the <c>tradeoff</c> keys
+/// of <see cref="Project"/> and <see cref="Effective"/> (task e45ff066).
 /// </remarks>
 public sealed record ListOrchestrationPolicy
 {
@@ -3096,6 +3096,19 @@ public sealed record SourcesOffering
     [JsonPropertyName("estimator")] public IReadOnlyList<SourceService> Estimator { get; init; } = [];
 
     [JsonPropertyName("customEndpoints")] public bool CustomEndpoints { get; init; }
+}
+
+/// <summary>
+/// What connecting a service asks for — the rules door's <c>projectSourceConnectFields</c>:
+/// <c>endpointUrl</c> and <c>credential</c> are the field names.
+/// </summary>
+public sealed record ConnectFields
+{
+    /// <summary>Fields that must be filled before connecting.</summary>
+    [JsonPropertyName("required")] public IReadOnlyList<string> Required { get; init; } = [];
+
+    /// <summary>Fields that may be left empty. A credential is sent once and never read back.</summary>
+    [JsonPropertyName("optional")] public IReadOnlyList<string> Optional { get; init; } = [];
 }
 
 /// <summary>A service a source may be connected to, as the server names it.</summary>

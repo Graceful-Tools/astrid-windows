@@ -355,7 +355,7 @@
                 inside a project. The project's connectors, each with Test and Remove, and Connect
                 offering what the rules door's projectSourceOffering answers. Online-only writes
                 in the core, so a refusal shows as the flyout's error and nothing changes. A custom
-                endpoint is not offered yet: the catalog has no words for its URL and credential.
+                endpoint opens its URL and key fields below the button (task e45ff066).
                 Every word is the core catalog's, through Strings.Get.
             -->
             <StackPanel x:Name="ConnectedServicesPanel" Tag="connectedServices" Spacing="{StaticResource AstridSpace4}">
@@ -401,6 +401,18 @@
                                     Opening="OnConnectSourceMenuOpening" />
                     </DropDownButton.Flyout>
                 </DropDownButton>
+                <!-- A custom endpoint's fields (task e45ff066), as projectSourceConnectFields asks. -->
+                <StackPanel Spacing="{StaticResource AstridSpace8}"
+                            Visibility="{x:Bind Shell.ListSettings.ShowsCustomEndpoint, Mode=OneWay, Converter={StaticResource Visible}}">
+                    <TextBox x:Name="CustomEndpointUrlBox" InputScope="Url" />
+                    <PasswordBox x:Name="CustomEndpointKeyBox"
+                                 Visibility="{x:Bind Shell.ListSettings.CustomEndpointTakesCredential, Mode=OneWay, Converter={StaticResource Visible}}" />
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
+                        <Button x:Name="CustomEndpointConnectButton" Style="{StaticResource AccentButtonStyle}"
+                                Click="OnConnectCustomEndpoint" />
+                        <Button x:Name="CustomEndpointCancelButton" Click="OnCancelCustomEndpoint" />
+                    </StackPanel>
+                </StackPanel>
             </StackPanel>
             <!--
                 What a task added to this list starts as
@@ -802,6 +814,90 @@
                        TextWrapping="Wrap"
                        Text="{x:Bind Shell.ListSettings.AgentPolicy.ErrorMessage, Mode=OneWay}"
                        Visibility="{x:Bind Shell.ListSettings.AgentPolicy.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
+        </StackPanel>
+        <!--
+            How ideas are judged (task e45ff066): the core's ideas section, the project's tradeoff
+            layer. Drawn from the policy the agent policy reads, written with setProjectTradeoff
+            (core ADEV-590, online only). The switch states a policy; while one is stated, the seven
+            thresholds each take the server's resolved default or a value, and the project's goals
+            can be put in priority order. Every word is the core catalog's.
+        -->
+        <StackPanel x:Name="IdeasPanel" Tag="ideas" Spacing="{StaticResource AstridSpace8}"
+                    Visibility="{x:Bind Shell.ListSettings.Ideas.IsLoaded, Mode=OneWay, Converter={StaticResource Visible}}">
+            <ToggleSwitch x:Name="IdeasSwitch"
+                          IsOn="{x:Bind Shell.ListSettings.Ideas.IsStated, Mode=OneWay}"
+                          IsEnabled="{x:Bind Shell.ListSettings.Ideas.CanEdit, Mode=OneWay}"
+                          Toggled="OnIdeasToggled" />
+            <TextBlock x:Name="IdeasHelp"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       TextWrapping="Wrap"
+                       Foreground="{ThemeResource AstridTextMuted}" />
+            <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.Ideas.Rows, Mode=OneWay}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="{StaticResource AstridSpace8}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="viewmodels:IdeasRow">
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  Header="{x:Bind LabelKey, Converter={StaticResource Words}}"
+                                  AutomationProperties.Name="{x:Bind LabelKey, Converter={StaticResource Words}}"
+                                  ItemsSource="{x:Bind Choices}"
+                                  ItemTemplate="{StaticResource IdeasChoiceTemplate}"
+                                  SelectedItem="{x:Bind Selected}"
+                                  IsEnabled="{x:Bind CanEdit}"
+                                  SelectionChanged="OnIdeasChosen" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Spacing="{StaticResource AstridSpace4}"
+                        Visibility="{x:Bind Shell.ListSettings.Ideas.ShowsGoalOrder, Mode=OneWay, Converter={StaticResource Visible}}">
+                <Grid ColumnSpacing="{StaticResource AstridSpace8}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="IdeasGoalOrderTitle" VerticalAlignment="Center" />
+                    <HyperlinkButton x:Name="IdeasGoalOrderReset" Grid.Column="1"
+                                     IsEnabled="{x:Bind Shell.ListSettings.Ideas.CanEdit, Mode=OneWay}"
+                                     Visibility="{x:Bind Shell.ListSettings.Ideas.IsGoalOrderRanked, Mode=OneWay, Converter={StaticResource Visible}}"
+                                     Click="OnIdeasGoalOrderReset" />
+                </Grid>
+                <TextBlock x:Name="IdeasGoalOrderHelp"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           TextWrapping="Wrap"
+                           Foreground="{ThemeResource AstridTextMuted}" />
+                <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.Ideas.Goals, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodels:IdeasGoal">
+                            <Grid ColumnSpacing="{StaticResource AstridSpace4}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           Text="{x:Bind views:ListSettingsFlyout.GoalLine(Position, Statement)}" />
+                                <Button Grid.Column="1" Tag="{x:Bind Id}" IsEnabled="{x:Bind CanMoveUp}"
+                                        AutomationProperties.Name="{x:Bind views:ListSettingsFlyout.MoveGoalUpLabel(Statement)}"
+                                        Click="OnIdeasGoalUp">
+                                    <FontIcon Glyph="&#xE70E;" />
+                                </Button>
+                                <Button Grid.Column="2" Tag="{x:Bind Id}" IsEnabled="{x:Bind CanMoveDown}"
+                                        AutomationProperties.Name="{x:Bind views:ListSettingsFlyout.MoveGoalDownLabel(Statement)}"
+                                        Click="OnIdeasGoalDown">
+                                    <FontIcon Glyph="&#xE70D;" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                       TextWrapping="Wrap"
+                       Text="{x:Bind Shell.ListSettings.Ideas.ErrorMessage, Mode=OneWay}"
+                       Visibility="{x:Bind Shell.ListSettings.Ideas.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
         </StackPanel>
             <!--
                 Where this list is mirrored: the core's externalSync section. Google and GitHub

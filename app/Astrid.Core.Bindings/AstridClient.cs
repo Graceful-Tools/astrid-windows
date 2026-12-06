@@ -154,6 +154,18 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// What connecting <paramref name="serviceKey"/> asks for — the rules door's
+    /// <c>projectSourceConnectFields</c> (core ADEV-475, task e45ff066). A custom endpoint asks for
+    /// its URL and may take a key; a registry service asks for nothing. An answer that does not
+    /// decode asks for nothing.
+    /// </summary>
+    public static ConnectFields ProjectSourceConnectFields(string serviceKey)
+    {
+        var request = JsonSerializer.Serialize(new { kind = "projectSourceConnectFields", serviceKey });
+        return AstridResponse.Parse(Rule(request)).ValueAs<ConnectFields>() ?? new ConnectFields();
+    }
+
+    /// <summary>
     /// Which way a goal's metric is better, <c>up</c> or <c>down</c>, from its target against its
     /// reading — the rules door's <c>projectGoalDirection</c> (core ADEV-595, task c77aec67). Web's
     /// <c>inferDirection</c>, which the goals editor must not work out for itself.
