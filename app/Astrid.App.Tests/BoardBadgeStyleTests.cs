@@ -92,6 +92,20 @@ public sealed class BoardBadgeStyleTests
         Assert.Equal("{StaticResource AstridRadiusXLarge}", pill["CornerRadius"]);
     }
 
+    /// <summary>
+    /// The detail pane's list chips wear the same capsule, in each list's own colour
+    /// (task ac748cb1). The colours are bound per list, so they are asserted where the chip is
+    /// drawn, in <see cref="MacDetailChromeTests"/>.
+    /// </summary>
+    [Fact]
+    public void TaskAc748cb1_the_list_pill_is_the_ds33_capsule()
+    {
+        var pill = Setters("ListPillStyle");
+        Assert.Equal(Num(Pill("stroke-width")), pill["BorderThickness"]);
+        Assert.Equal($"{Num(Pill("padding-x"))},{Num(Pill("padding-y"))}", pill["Padding"]);
+        Assert.Equal("{StaticResource AstridRadiusXLarge}", pill["CornerRadius"]);
+    }
+
     [Fact]
     public void TaskEc8cab8a_the_done_pill_label_is_the_accent_ink_in_caption1()
     {

@@ -119,6 +119,26 @@ function and not a `Rule` variant, and this repository has no binding to the sta
 at all — `Commands.cs` has no rules call. If that door is ever bound here, this is one of the first
 things that should go through it (task `cca2483d`).
 
+**Task details: which controls are larger than the Mac's on purpose** (task ac748cb1, from the
+design comparison in task 82c1849b). The board-state choices and the list chips now match the Mac:
+the states are DS33-sized pills (24 high, 8 across and 2 down) in one row, and a list is the DS33
+pill in its own colour. In a callout too narrow for four readable pills (the chat pane open) the
+states split two and two rather than trim to "W…", and with room they stand in one row. Three
+things stay larger than the Mac's, deliberately, and the next comparison should not file them
+again:
+
+- **The priority squares are 36 square** (down to 28 in a narrow callout, task e012526e). Windows
+  is used with touch as well as a pointer, and 32–40 effective pixels is Fluent's target size for
+  that. The Mac's smaller squares assume a pointer.
+- **Every field row is at least 36 high** (the `DetailField` style), for the same reason. The
+  whole row is the button, so the assignee chip's target is its row and not the chip.
+- **The callout's ✕ and ⋯ are 32-pixel targets**, the field-icon column's width, which keeps every
+  field's icon under the close button.
+
+The callout's header has the "Task Details" title as the Mac's does, but not the Mac's expand
+button: PRODUCT_CONTRACT §3 says full screen is "never offered on the inline/board panel", so the
+Mac's board callout is the one out of step there.
+
 Two items in the task-detail overflow menu are this client's own, and are kept on purpose
 (task ffcc6abf, AWTD-1181, where Jon chose web's menu). They are shell shape rather than a rule, so
 they are recorded here and not in the core's CONTRACTS.md: **Copy link**, because a window has no

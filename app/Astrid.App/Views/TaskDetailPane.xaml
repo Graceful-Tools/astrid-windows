@@ -50,8 +50,8 @@
 
         <!--
             The header is chrome, not the task (task 77d17dc8): `✕` at the left, a centred
-            "Task Details" — the side pane's only, see `ShowsDetailChromeTitle` and task
-            6df01318 — and the full-screen pair and the action menu at the right. That is
+            "Task Details" — in the board callout too, as the Mac titles it (task ac748cb1) —
+            and the full-screen pair and the action menu at the right. That is
             the Mac's header, and Windows follows the Mac on this pane's layout and chrome by
             Jon's decision of 2026-11-01, even though it moves away from astrid-web's `TaskHeader`
             — which puts the mark and the editable title here instead.
@@ -102,8 +102,7 @@
                                FontWeight="SemiBold"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
-                               Foreground="{ThemeResource AstridTextPrimary}"
-                               Visibility="{x:Bind Shell.ShowsDetailChromeTitle, Mode=OneWay, Converter={StaticResource Visible}}" />
+                               Foreground="{ThemeResource AstridTextPrimary}" />
                     <!--
                         Full screen (task 1927c2e7, PRODUCT_CONTRACT §3): astrid-web's
                         Maximize2 / Minimize2 pair before the action menu. Whether either is
@@ -801,12 +800,16 @@
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
+                                <!-- The DS33 pill in the list's own colour, as the Mac draws it
+                                     (task ac748cb1). The label is the primary text, not the list
+                                     colour: a colour the reader picked has no ink to keep 4.5:1. -->
                                 <DataTemplate x:DataType="bindings:ListChip">
-                                    <Border CornerRadius="{StaticResource AstridRadiusSmall}" Padding="8,3" Margin="0,0,6,0"
-                                            Background="{x:Bind Color, Converter={StaticResource ChipColour}}">
+                                    <Border Style="{StaticResource ListPillStyle}" Margin="0,0,6,0"
+                                            Background="{x:Bind Color, Converter={StaticResource ChipAtOpacity}, ConverterParameter=0.15}"
+                                            BorderBrush="{x:Bind Color, Converter={StaticResource ChipAtOpacity}, ConverterParameter=0.4}">
                                         <TextBlock Text="{x:Bind Name}"
                                                    FontSize="12"
-                                                   Foreground="White" />
+                                                   Foreground="{ThemeResource AstridTextPrimary}" />
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -941,31 +944,35 @@
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            Foreground="{ThemeResource AstridTextMuted}" />
                 <!--
-                    The chips WRAP (task 84f389bc). A horizontal StackPanel put them on one line
-                    and let the last of them run off the pane's right edge, which nobody could
-                    see or click — invisible on the side pane, where there is room for five, and
-                    plain on the board, where the callout narrows to the space beside the card
-                    and there is room for two. The panel is the one the WAITING ON row already
-                    uses; its own margin is the gap, so it carries no Spacing of its own.
+                    The chips stand in ONE row, as the Mac's small pills do (task ac748cb1).
+                    A horizontal StackPanel let the last of them run off the pane's right edge.
+                    Task 84f389bc made them wrap instead, but in the board callout, which narrows
+                    to the room beside the card, the second line was cut off above the comment
+                    bar, so "Ready" and "Doing" could not be clicked. Now the widest labels trim
+                    before the row breaks. The full name stays the chip's accessible name and its
+                    tooltip.
                 -->
                 <ItemsControl Grid.Column="1" ItemsSource="{x:Bind Shell.Detail.BoardStateChips, Mode=OneWay}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <local:ChipWrapPanel />
+                            <local:FittingRowPanel Spacing="{StaticResource AstridSpace4}" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="bindings:StatusChoice">
-                            <ToggleButton Content="{x:Bind Name}"
-                                          IsChecked="{x:Bind IsCurrent}"
+                            <ToggleButton IsChecked="{x:Bind IsCurrent}"
                                           Tag="{x:Bind Id}"
-                                          MinHeight="30"
-                                          Padding="10,3"
+                                          MinHeight="24"
+                                          MinWidth="0"
+                                          Padding="8,2"
                                           Margin="0"
-                                          FontSize="12"
-                                          CornerRadius="{StaticResource AstridRadiusMedium}"
+                                          HorizontalAlignment="Stretch"
+                                          CornerRadius="{StaticResource AstridRadiusXLarge}"
                                           AutomationProperties.Name="{x:Bind Name}"
-                                          Click="OnBoardStateChosen" />
+                                          ToolTipService.ToolTip="{x:Bind Name}"
+                                          Click="OnBoardStateChosen">
+                                <TextBlock Text="{x:Bind Name}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                            </ToggleButton>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

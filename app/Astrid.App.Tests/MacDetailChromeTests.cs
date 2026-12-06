@@ -80,20 +80,51 @@ public sealed class MacDetailChromeTests
     }
 
     /// <summary>
-    /// The centred label is the side pane's, so it is bound away on a board card (task 6df01318).
+    /// The centred "Task Details" label is drawn in the board callout as well as the side pane
+    /// (task ac748cb1).
     /// </summary>
     /// <remarks>
-    /// Read off the XAML for the same reason as everything else here: the view model deciding
-    /// <c>ShowsDetailChromeTitle</c> correctly proves nothing if the label is not wired to it.
+    /// Task 6df01318 dropped the label from the board, back when the detail opened as a card
+    /// spliced into the column. There it named the card the reader had just tapped, and it pushed
+    /// the task's title a row further down. The callout replaced that card (task eb2684bb). It is
+    /// a panel beside the card, and the Mac titles its board callout the same way it titles the
+    /// side pane, so the label no longer depends on where the pane is.
     /// </remarks>
     [Fact]
-    public void The_centred_title_is_bound_to_the_shells_chrome_title_rule_task_6df01318()
+    public void The_centred_title_is_drawn_wherever_the_pane_is_task_ac748cb1()
     {
         var heading = Named(Header(), "DetailChromeTitle");
         Assert.NotNull(heading);
-        Assert.Contains(
-            "Shell.ShowsDetailChromeTitle",
-            (string?)heading!.Attribute("Visibility") ?? string.Empty);
+        Assert.Null(heading!.Attribute("Visibility"));
+    }
+
+    /// <summary>
+    /// A list the task is in is drawn as the DS33 pill, as the Mac draws it, rather than a solid
+    /// block of the list's colour with white on it (task ac748cb1).
+    /// </summary>
+    /// <remarks>
+    /// The pill is the list's colour as a 15% wash with a 40% stroke, with a capsule radius and
+    /// DS33's padding. The label is the primary text colour, not the list colour: DS25 puts text on
+    /// a surface in an ink with 4.5:1 contrast, and a list's colour is a choice the reader makes,
+    /// with no ink to match it.
+    /// </remarks>
+    [Fact]
+    public void A_list_chip_is_the_ds33_pill_task_ac748cb1()
+    {
+        var field = Body().Descendants().Single(element =>
+            (string?)element.Attribute(Xaml + "Uid") == "lists_2");
+        var chip = field.Descendants().First(element => element.Name.LocalName == "DataTemplate")
+            .Elements().Single();
+
+        Assert.Equal("{StaticResource ListPillStyle}", (string?)chip.Attribute("Style"));
+        var pill = DesignTokenTests.Tokens().GetProperty("pill");
+        string AtOpacity(string token) =>
+            $"Converter={{StaticResource ChipAtOpacity}}, ConverterParameter={BoardBadgeStyleTests.Num(pill.GetProperty(token).GetDouble())}}}";
+        Assert.EndsWith(AtOpacity("fill-opacity"), (string?)chip.Attribute("Background") ?? string.Empty);
+        Assert.EndsWith(AtOpacity("stroke-opacity"), (string?)chip.Attribute("BorderBrush") ?? string.Empty);
+        var label = chip.Elements().Single();
+        Assert.Equal("{ThemeResource AstridTextPrimary}", (string?)label.Attribute("Foreground"));
+        Assert.Equal(BoardBadgeStyleTests.Num(BoardBadgeStyleTests.Caption1()), (string?)label.Attribute("FontSize"));
     }
 
     /// <summary>
