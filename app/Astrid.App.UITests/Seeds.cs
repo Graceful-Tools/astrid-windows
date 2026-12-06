@@ -44,6 +44,24 @@ internal static class Seeds
         transaction.Commit();
     }
 
+    /// <summary>
+    /// Any seed, drawn in <paramref name="theme"/> (<c>light</c> or <c>dark</c>).
+    /// </summary>
+    /// <remarks>
+    /// The appearance is <c>theme.mode</c> in the cache's metadata, the per-machine setting the core
+    /// keeps. Added so the board can be captured in both themes beside the Mac's reference set
+    /// (task 82c1849b); a seed that already writes a theme should not be wrapped.
+    /// </remarks>
+    internal static Action<string> Themed(Action<string> seed, string theme) => cachePath =>
+    {
+        seed(cachePath);
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        Execute(connection,
+            "INSERT OR REPLACE INTO metadata (key, value) VALUES ('theme.mode', $theme)",
+            ("$theme", theme));
+    };
+
     internal const string MineCardTitle = "Draft the invitations";
     internal const string TheirsCardTitle = "Book the room";
     internal const string RepeatingCardTitle = "Water the plants";

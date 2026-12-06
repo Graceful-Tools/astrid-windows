@@ -39,10 +39,16 @@ public sealed class BoardCalloutTests
     /// <summary>The seeded board's one card.</summary>
     private const string CardTitle = "Write the announcement";
 
-    [Fact]
-    public void Opening_a_board_card_opens_a_callout_over_it_task_eb2684bb()
+    /// <remarks>
+    /// Run in both themes so the picture it saves can stand beside the Mac's reference set for
+    /// each (task 82c1849b); the assertions are about rectangles and hold in either.
+    /// </remarks>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void Opening_a_board_card_opens_a_callout_over_it_task_eb2684bb(string theme)
     {
-        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.ListWithBoard);
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.Themed(Seeds.ListWithBoard, theme));
         Thread.Sleep(1200);
         OpenTheBoard(app);
 
@@ -125,7 +131,7 @@ public sealed class BoardCalloutTests
         //    <see cref="Astrid.App.Tests.CalloutPlacementTests"/>.
         using var shot = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle));
         _output.WriteLine("screenshot: " + shot.SavePng(Path.Combine(
-            Path.GetTempPath(), $"astrid-board-callout-{Environment.ProcessId}.png")));
+            Path.GetTempPath(), $"astrid-board-callout-{theme}-{Environment.ProcessId}.png")));
         Assert.False(shot.IsBlank(), "the window drew something");
     }
 
