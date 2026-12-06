@@ -2869,6 +2869,27 @@
   <data name="list_settings_agent_policy_action_experiment_stop" xml:space="preserve">
     <value>実験の停止</value>
   </data>
+  <data name="list_settings_agent_policy_routing_label" xml:space="preserve">
+    <value>未割り当ての準備完了タスクの担当</value>
+  </data>
+  <data name="list_settings_agent_policy_routing_any_agent" xml:space="preserve">
+    <value>任意のエージェント（先に取得した方）</value>
+  </data>
+  <data name="list_settings_agent_policy_escalation_label" xml:space="preserve">
+    <value>質問の宛先</value>
+  </data>
+  <data name="list_settings_agent_policy_escalation_list_owner" xml:space="preserve">
+    <value>リストのオーナー</value>
+  </data>
+  <data name="list_settings_agent_policy_escalation_task_creator" xml:space="preserve">
+    <value>タスクの作成者</value>
+  </data>
+  <data name="list_settings_agent_policy_effective" xml:space="preserve">
+    <value>このリストで適用中</value>
+  </data>
+  <data name="list_settings_agent_policy_line" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
   <data name="none" xml:space="preserve">
     <value>なし</value>
   </data>

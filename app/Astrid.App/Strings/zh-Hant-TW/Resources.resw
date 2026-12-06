@@ -2869,6 +2869,27 @@
   <data name="list_settings_agent_policy_action_experiment_stop" xml:space="preserve">
     <value>停止實驗</value>
   </data>
+  <data name="list_settings_agent_policy_routing_label" xml:space="preserve">
+    <value>未指派的就緒任務交給</value>
+  </data>
+  <data name="list_settings_agent_policy_routing_any_agent" xml:space="preserve">
+    <value>任何代理程式（先認領者得）</value>
+  </data>
+  <data name="list_settings_agent_policy_escalation_label" xml:space="preserve">
+    <value>問題發給</value>
+  </data>
+  <data name="list_settings_agent_policy_escalation_list_owner" xml:space="preserve">
+    <value>清單擁有者</value>
+  </data>
+  <data name="list_settings_agent_policy_escalation_task_creator" xml:space="preserve">
+    <value>任務建立者</value>
+  </data>
+  <data name="list_settings_agent_policy_effective" xml:space="preserve">
+    <value>在此清單生效</value>
+  </data>
+  <data name="list_settings_agent_policy_line" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
   <data name="none" xml:space="preserve">
     <value>無</value>
   </data>

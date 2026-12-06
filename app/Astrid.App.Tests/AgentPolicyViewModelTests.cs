@@ -13,9 +13,10 @@ namespace Astrid.App.Tests;
 /// </summary>
 public sealed class AgentPolicyViewModelTests
 {
-    private static object Effective(string merge = "never", string additive = "never") => new
+    private static object Effective(string merge = "never", string additive = "never",
+        string? assignTo = null, object? escalation = null) => new
     {
-        routing = new { assignTo = (string?)null, agents = (string[]?)null },
+        routing = new { assignTo, agents = (string[]?)null },
         autonomy = new
         {
             merge, deploy = "never",
@@ -23,7 +24,7 @@ public sealed class AgentPolicyViewModelTests
             release = "never", spend = "never", promoteIdea = "never",
             experimentStart = "never", experimentStop = "never",
         },
-        escalation = new { to = "listOwner" },
+        escalation = escalation ?? new { to = "listOwner" },
     };
 
     private static object Policy(object? list = null, string preset = "person", bool canEditList = true,
@@ -182,6 +183,125 @@ public sealed class AgentPolicyViewModelTests
         Assert.False(view.CanEdit);
         Assert.False(await view.ChooseAsync("merge", "allowed"));
         Assert.DoesNotContain(core.Sent, json => json.Contains("\"setListOrchestrationPolicy\""));
+    }
+
+    /// <summary>
+    /// Routing (task 67378cb6): "Unassigned Ready tasks go to". A list that does not set it shows
+    /// what it inherits; Any agent is <c>assignTo: null</c>, a value that overrides, not an absent
+    /// key; the agents offered are the core's own rows (<c>agentRows</c>), by poll mailbox, and a
+    /// stored mailbox the rows do not know is still shown so it can be read.
+    /// </summary>
+    [Fact]
+    public async Task Routing_inherits_takes_any_agent_or_names_one_task_67378cb6()
+    {
+        var (view, core) = await Loaded(Policy(effective: Effective(assignTo: "claude")));
+
+        var routing = Assert.IsType<AgentPolicyRow>(view.Routing);
+        Assert.Equal("routing", routing.Id);
+        Assert.Equal("list_settings.agent_policy.routing.label", routing.LabelKey);
+        Assert.Null(routing.Selected.Value);
+        Assert.Equal("list_settings.agent_policy.inherit", routing.Selected.TitleKey);
+        var claude = Assert.Single(routing.Choices, choice => choice.Value == "claude");
+        Assert.False(string.IsNullOrEmpty(claude.ValueText));
+        Assert.Equal(claude.ValueText, routing.Selected.ValueText);
+        Assert.Contains(routing.Choices, choice => choice.Value == AgentPolicyViewModel.AnyAgent
+            && choice.TitleKey == "list_settings.agent_policy.routing.any_agent");
+
+        // Raw JSON: an anonymous object's null would be dropped, and here null is the value.
+        core.AnswerOk("setListOrchestrationPolicy", Policy(
+            list: System.Text.Json.JsonDocument.Parse("""{ "routing": { "assignTo": null } }""").RootElement));
+        Assert.True(await view.ChooseAsync("routing", AgentPolicyViewModel.AnyAgent));
+        var sent = core.Sent.Last(json => json.Contains("\"setListOrchestrationPolicy\""));
+        Assert.Contains("\"routing\":{\"assignTo\":null}", sent, StringComparison.Ordinal);
+        Assert.Equal(AgentPolicyViewModel.AnyAgent, view.Routing!.Selected.Value);
+        Assert.Equal("list_settings.agent_policy.follows_project", view.Routing.Choices[0].TitleKey);
+
+        var (named, namedCore) = await Loaded(Policy(
+            list: new { routing = new { assignTo = "someone-else", agents = new[] { "claude" } } },
+            effective: Effective(assignTo: "someone-else")));
+        var stored = Assert.Single(named.Routing!.Choices, choice => choice.Value == "someone-else");
+        Assert.True(stored.IsSelected);
+        Assert.Equal("someone-else", stored.ValueText);
+
+        // Following the project again removes the key and keeps its sibling.
+        namedCore.AnswerOk("setListOrchestrationPolicy", Policy(list: new { routing = new { agents = new[] { "claude" } } }));
+        Assert.True(await named.ChooseAsync("routing", null));
+        var followed = namedCore.Sent.Last(json => json.Contains("\"setListOrchestrationPolicy\""));
+        Assert.Contains("\"routing\":{\"agents\":[\"claude\"]}", followed, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Escalation (task 67378cb6): "Questions go to". The list owner or whoever created the task;
+    /// a people escalation the list already stores is shown by name, never by a bare id.
+    /// </summary>
+    [Fact]
+    public async Task Escalation_is_the_list_owner_the_task_creator_or_follows_task_67378cb6()
+    {
+        var (view, core) = await Loaded(Policy(
+            list: new { autonomy = new { merge = "allowed" }, escalation = new { to = "taskCreator" } },
+            effective: Effective(merge: "allowed", escalation: new { to = "taskCreator" })));
+
+        var escalation = Assert.IsType<AgentPolicyRow>(view.Escalation);
+        Assert.Equal("list_settings.agent_policy.escalation.label", escalation.LabelKey);
+        Assert.Equal([null, "listOwner", "taskCreator"], escalation.Choices.Select(choice => choice.Value));
+        Assert.Equal("taskCreator", escalation.Selected.Value);
+        Assert.Equal("list_settings.agent_policy.escalation.task_creator", escalation.Selected.TitleKey);
+        Assert.Equal("list_settings.agent_policy.follows_project", escalation.Choices[0].TitleKey);
+
+        core.AnswerOk("setListOrchestrationPolicy", Policy(
+            list: new { autonomy = new { merge = "allowed" }, escalation = new { to = "listOwner" } },
+            effective: Effective(merge: "allowed")));
+        Assert.True(await view.ChooseAsync("escalation", "listOwner"));
+        var sent = core.Sent.Last(json => json.Contains("\"setListOrchestrationPolicy\""));
+        Assert.Contains("\"escalation\":{\"to\":\"listOwner\"}", sent, StringComparison.Ordinal);
+        Assert.Contains("\"merge\":\"allowed\"", sent, StringComparison.Ordinal);
+
+        core.AnswerOk("setListOrchestrationPolicy", Policy(
+            list: new { autonomy = new { merge = "allowed" } }, effective: Effective(merge: "allowed")));
+        Assert.True(await view.ChooseAsync("escalation", null));
+        var followed = core.Sent.Last(json => json.Contains("\"setListOrchestrationPolicy\""));
+        Assert.DoesNotContain("escalation", followed, StringComparison.Ordinal);
+        Assert.Null(view.Escalation!.Selected.Value);
+        Assert.Equal("list_settings.agent_policy.inherit", view.Escalation.Selected.TitleKey);
+        Assert.Equal("list_settings.agent_policy.escalation.list_owner", view.Escalation.Selected.ValueKey);
+
+        var people = new FakeCore().AnswerOk("getListOrchestrationPolicy", Policy(
+            list: new { escalation = new { to = "people", userIds = new[] { "u1" } } },
+            effective: Effective(escalation: new { to = "people", userIds = new[] { "u1" } })));
+        var named = new AgentPolicyViewModel(people) { MemberNames = new Dictionary<string, string> { ["u1"] = "Ada" } };
+        await named.LoadForListAsync("l1");
+        Assert.Equal("Ada", named.Escalation!.Selected.ValueText);
+        Assert.Equal(AgentPolicyViewModel.People, named.Escalation.Selected.Value);
+        // Choosing what already shows sends nothing.
+        var count = people.Sent.Count;
+        Assert.True(await named.ChooseAsync("escalation", AgentPolicyViewModel.People));
+        Assert.Equal(count, people.Sent.Count);
+    }
+
+    /// <summary>
+    /// "In effect on this list" (task 67378cb6): one line per field of the server's effective
+    /// policy, routing first and escalation last, in web's order. Each line is a label's key and
+    /// its value's key (or, for an agent or a person, the name).
+    /// </summary>
+    [Fact]
+    public async Task The_in_effect_summary_reads_the_effective_policy_task_67378cb6()
+    {
+        var (view, _) = await Loaded(Policy(effective: Effective(merge: "allowed", escalation: new { to = "taskCreator" })));
+
+        Assert.Equal(11, view.EffectiveLines.Count);
+        Assert.Equal(
+            new AgentPolicyLine("list_settings.agent_policy.routing.label", "list_settings.agent_policy.routing.any_agent", null),
+            view.EffectiveLines[0]);
+        Assert.Equal(
+            new AgentPolicyLine("list_settings.agent_policy.action.merge", "list_settings.agent_policy.autonomy.allowed", null),
+            view.EffectiveLines[1]);
+        Assert.Equal(
+            new AgentPolicyLine("list_settings.agent_policy.escalation.label", "list_settings.agent_policy.escalation.task_creator", null),
+            view.EffectiveLines[^1]);
+
+        var (routed, _) = await Loaded(Policy(effective: Effective(assignTo: "claude")));
+        Assert.Null(routed.EffectiveLines[0].ValueKey);
+        Assert.False(string.IsNullOrEmpty(routed.EffectiveLines[0].ValueText));
     }
 
     /// <summary>Nothing cached and no network: nothing to draw, and no error over the flyout.</summary>

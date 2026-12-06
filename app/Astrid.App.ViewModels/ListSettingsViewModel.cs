@@ -1324,6 +1324,9 @@ public sealed class ListSettingsViewModel : ObservableObject
             await LoadBoardRowsAsync(cancellationToken);
             await Goals.LoadForListAsync(listId, cancellationToken);
             await LoadConnectorsAsync(cancellationToken);
+            AgentPolicy.MemberNames = Members
+                .GroupBy(row => row.Member.UserId)
+                .ToDictionary(group => group.Key, group => group.First().Member.DisplayName);
             await AgentPolicy.LoadForListAsync(listId, cancellationToken);
             Ideas.Adopt(AgentPolicy.Policy, Goals.Goals);
         }
