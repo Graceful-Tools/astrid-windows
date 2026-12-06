@@ -1605,6 +1605,12 @@ public sealed record ListMemberRow(ListMember Member, bool CanRemove)
     public string DisplayName => Member.DisplayName;
 
     public string RoleKey => Member.RoleKey;
+
+    /// <summary>The face when there is no photo: initials on the accent (DS38, task 5cc5862a).</summary>
+    public string Initials => Member.Initials;
+
+    /// <summary>The photo, drawn over the initials when there is one.</summary>
+    public string? Image => Member.User?.Image;
 }
 
 /// <summary>
