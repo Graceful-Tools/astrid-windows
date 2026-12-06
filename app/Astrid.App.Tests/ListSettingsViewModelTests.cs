@@ -66,6 +66,37 @@ public sealed class ListSettingsViewModelTests
     }
 
     /// <summary>
+    /// A member with no photo is drawn as their initials on the accent, with the photo on top when
+    /// there is one (DS38, task 5cc5862a). Both come from the core (<c>User::initials</c>, ADEV-626):
+    /// the row passes them through and decides nothing.
+    /// </summary>
+    [Fact]
+    public async Task A_member_row_carries_the_cores_initials_and_photo_task_5cc5862a()
+    {
+        var core = new FakeCore().AnswerOk("listMembers", new
+        {
+            listId = "l1",
+            name = "Work",
+            members = new object[]
+            {
+                new { userId = "me", role = "owner", initials = "JP",
+                      user = new { id = "me", name = "Jon Paris", image = "https://example.com/jon.png" } },
+                new { userId = "ada", role = "member", initials = "AL",
+                      user = new { id = "ada", name = "Ada Lovelace" } },
+            },
+        });
+        var view = new ListSettingsViewModel(core);
+
+        await view.LoadAsync("l1");
+
+        Assert.Equal(2, view.Members.Count);
+        Assert.Equal("JP", view.Members[0].Initials);
+        Assert.Equal("https://example.com/jon.png", view.Members[0].Image);
+        Assert.Equal("AL", view.Members[1].Initials);
+        Assert.Null(view.Members[1].Image);
+    }
+
+    /// <summary>
     /// The flyout opens from the cache and then catches up: the roster the server answers with
     /// replaces the one the cache had, in one open.
     /// </summary>

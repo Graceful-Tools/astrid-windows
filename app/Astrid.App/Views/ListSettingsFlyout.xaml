@@ -688,14 +688,30 @@
                     <DataTemplate x:DataType="viewmodels:ListMemberRow">
                         <Grid ColumnSpacing="{StaticResource AstridSpace8}" Padding="0,2">
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0"
+                            <!--
+                                The member's face (DS38, task 5cc5862a): initials on the accent, the
+                                photo over them when there is one. Both are the core's. The name is
+                                beside it, so the face is hidden from a reader.
+                            -->
+                            <Border Grid.Column="0" Style="{StaticResource CommentFaceStyle}"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AccessibilityView="Raw">
+                                <Grid>
+                                    <TextBlock Style="{StaticResource InitialsTextStyle}"
+                                               Text="{x:Bind Initials}" />
+                                    <Image Source="{x:Bind Image, Converter={StaticResource RemoteImage}}"
+                                           Stretch="UniformToFill" />
+                                </Grid>
+                            </Border>
+                            <TextBlock Grid.Column="1"
                                        Text="{x:Bind DisplayName}"
                                        VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1"
+                            <TextBlock Grid.Column="2"
                                        Text="{x:Bind RoleKey, Converter={StaticResource PickTitle}}"
                                        VerticalAlignment="Center"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -706,7 +722,7 @@
                                 board whose roster is the project's, both used to get a Remove that
                                 403s (task 93ffa9ea).
                             -->
-                            <Button x:Uid="remove" Grid.Column="2"
+                            <Button x:Uid="remove" Grid.Column="3"
                                     Content="Remove"
                                     Tag="{x:Bind UserId}"
                                     Visibility="{x:Bind CanRemove, Converter={StaticResource Visible}}"

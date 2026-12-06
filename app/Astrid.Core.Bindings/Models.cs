@@ -1756,6 +1756,12 @@ public sealed record ListMember
     [JsonPropertyName("user")] public UserSummary? User { get; init; }
 
     /// <summary>
+    /// The letters this person is drawn as when there is no photo (DS38, task 5cc5862a): the core's
+    /// <c>User::initials</c> (ADEV-626), never a shell's own rule. Empty when the core sent none.
+    /// </summary>
+    [JsonPropertyName("initials")] public string Initials { get; init; } = string.Empty;
+
+    /// <summary>
     /// What to show for this person. Never a bare id: a raw UUID where a name goes reads as a bug,
     /// and it was one on the Mac.
     /// </summary>

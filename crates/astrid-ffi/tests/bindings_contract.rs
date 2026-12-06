@@ -616,6 +616,30 @@ const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("UserSummary", "User"),
 ];
 
+/// Keys a dispatch writes BESIDE a paired type's own fields, as `(core type, key)`.
+///
+/// `listMembers` serialises each `ListMember` and then sets `initials` on the JSON
+/// (`app/dispatch/lists.rs`, astrid-core ADEV-626), so the key is on the wire but not in the
+/// type's schema. Listing it here keeps the pair's guarantee for every OTHER field, which dropping
+/// `ListMember` from [`SCHEMA_BACKED_MODELS`] would give up (task 5cc5862a).
+///
+/// **A ratchet too:** [`projected_keys_are_not_already_typed_5cc5862a`] fails once the core puts
+/// the key in the type, so the entry is deleted rather than left to excuse a later rename.
+const PROJECTED_KEYS: &[(&str, &str)] = &[("ListMember", "initials")];
+
+/// Each projected key is still outside its type: once the core types it, delete the entry.
+#[test]
+fn projected_keys_are_not_already_typed_5cc5862a() {
+    for (core_type, key) in PROJECTED_KEYS {
+        let known = schema_type_properties(core_type)
+            .unwrap_or_else(|| panic!("{core_type} is not in the core's schema"));
+        assert!(
+            !known.contains(*key),
+            "{core_type} now has `{key}` in its schema; take ({core_type}, {key}) off PROJECTED_KEYS"
+        );
+    }
+}
+
 /// The property names one named type in the core's schema has.
 ///
 /// `None` when the schema has no such type — which is itself a failure worth reporting by name,
@@ -665,7 +689,17 @@ fn collect_properties(node: &serde_json::Value, names: &mut BTreeSet<String>) {
 #[test]
 fn every_schema_backed_model_still_resolves_9ef7edb4() {
     let records = csharp_model_records();
-    let broken = unresolved(SCHEMA_BACKED_MODELS, &records, &schema_type_properties);
+    let with_projected = |core_type: &str| {
+        let mut names = schema_type_properties(core_type)?;
+        names.extend(
+            PROJECTED_KEYS
+                .iter()
+                .filter(|(ty, _)| *ty == core_type)
+                .map(|(_, key)| key.to_string()),
+        );
+        Some(names)
+    };
+    let broken = unresolved(SCHEMA_BACKED_MODELS, &records, &with_projected);
     assert!(
         broken.is_empty(),
         "a shape this shell decodes has moved in the core. Follow the rename here — or, if the \
