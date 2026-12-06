@@ -345,6 +345,27 @@ internal static class Seeds
                     """));
         }
 
+        // Two synced comments on the first task, one each side, so the author faces beside the
+        // bubbles have somebody to draw (DS38, task 4b6c8b95). A comment posted in the test is
+        // still in the Outbox and carries no author yet.
+        var commented = new[]
+        {
+            ("k1", "u-other", "Ada Lovelace", TheirComment, "2026-11-14T09:00:00.000Z"),
+            ("k2", OwnerId, "Smoke Tester", MyComment, "2026-11-14T09:01:00.000Z"),
+        };
+        foreach (var (id, author, name, content, at) in commented)
+        {
+            Execute(connection,
+                "INSERT OR REPLACE INTO comments (id, task_id, author_id, created_at, json)"
+                + " VALUES ($id, 'p0', $author, $at, $json)",
+                ("$id", id),
+                ("$author", author),
+                ("$at", at),
+                ("$json", $$"""
+                    {"id":"{{id}}","taskId":"p0","authorId":"{{author}}","author":{"id":"{{author}}","name":"{{name}}"},"content":"{{content}}","createdAt":"{{at}}"}
+                    """));
+        }
+
         transaction.Commit();
     };
 
@@ -353,6 +374,12 @@ internal static class Seeds
 
     /// <summary>The other half of the pair.</summary>
     internal const string TheirsSaid = "And so does theirs";
+
+    /// <summary>Somebody else's comment on the first priority task (task 4b6c8b95).</summary>
+    internal const string TheirComment = "Aisle or window?";
+
+    /// <summary>The reader's own comment on it.</summary>
+    internal const string MyComment = "Window, always";
 
     // ── The project board's swimlanes (task f8b844dd) ───────────────────────────────────────────
 

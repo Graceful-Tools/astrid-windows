@@ -1378,11 +1378,45 @@
                                     the pane that belonged to no scale; it takes the scale's
                                     large step now (task 77d17dc8).
                                 -->
-                                <Border CornerRadius="{StaticResource AstridRadiusLarge}"
+                                <!--
+                                    The author's face beside the bubble, on their own side of the
+                                    thread (DS38, task 4b6c8b95): initials on the accent, the photo
+                                    over them when there is one. Both are the core's. The name is
+                                    already in the bubble, so the face is hidden from a reader.
+                                -->
+                                <Grid ColumnSpacing="{StaticResource AstridSpace8}"
+                                      HorizontalAlignment="{x:Bind IsMine, Converter={StaticResource BubbleAlign}}"
+                                      Visibility="{x:Bind ShowsBubble, Converter={StaticResource Visible}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource CommentFaceStyle}"
+                                            AutomationProperties.AccessibilityView="Raw"
+                                            Visibility="{x:Bind ShowsFaceLeading, Converter={StaticResource Visible}}">
+                                        <Grid>
+                                            <TextBlock Style="{StaticResource InitialsTextStyle}"
+                                                       Text="{x:Bind AuthorInitials}" />
+                                            <Image Source="{x:Bind AuthorImage, Converter={StaticResource RemoteImage}}"
+                                                   Stretch="UniformToFill" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="2" Style="{StaticResource CommentFaceStyle}"
+                                            AutomationProperties.AccessibilityView="Raw"
+                                            Visibility="{x:Bind ShowsFaceTrailing, Converter={StaticResource Visible}}">
+                                        <Grid>
+                                            <TextBlock Style="{StaticResource InitialsTextStyle}"
+                                                       Text="{x:Bind AuthorInitials}" />
+                                            <Image Source="{x:Bind AuthorImage, Converter={StaticResource RemoteImage}}"
+                                                   Stretch="UniformToFill" />
+                                        </Grid>
+                                    </Border>
+                                <Border Grid.Column="1"
+                                        CornerRadius="{StaticResource AstridRadiusLarge}"
                                         Padding="{StaticResource AstridInset12}"
                                         MaxWidth="260"
-                                        Background="{x:Bind IsMine, Converter={StaticResource BubbleBrush}}"
-                                        Visibility="{x:Bind ShowsBubble, Converter={StaticResource Visible}}">
+                                        Background="{x:Bind IsMine, Converter={StaticResource BubbleBrush}}">
                                     <StackPanel Spacing="{StaticResource AstridSpace8}">
                                         <TextBlock Text="{x:Bind AuthorName}"
                                                    FontSize="{StaticResource AstridTypeCompactLabelSize}"
@@ -1475,6 +1509,7 @@
                                                    Visibility="{x:Bind IsPending, Converter={StaticResource Visible}}" />
                                     </StackPanel>
                                 </Border>
+                                </Grid>
                                                                 <!-- The quiet words. Delete asks first: there is no undo for it on any client. -->
                                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}" Margin="4,2,4,0"
                                             HorizontalAlignment="{x:Bind IsMine, Converter={StaticResource BubbleAlign}}"

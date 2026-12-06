@@ -472,6 +472,16 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextLineBounds" Value="Tight" />
     </Style>
+    <!--
+        A comment author's face beside the bubble (DS38, task 4b6c8b95): the initials on the
+        accent, a circle, level with the bubble's top so it reads as the first line's speaker.
+    -->
+    <Style x:Key="CommentFaceStyle" TargetType="Border" BasedOn="{StaticResource InitialsFillStyle}">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
     <!-- The same, in the marks under 20px: the assignee chip, a swimlane card, a repeating task's loop. -->
     <Style x:Key="InitialsSmallTextStyle" TargetType="TextBlock" BasedOn="{StaticResource InitialsTextStyle}">
         <Setter Property="FontSize" Value="8" />

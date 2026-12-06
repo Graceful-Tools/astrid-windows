@@ -2,6 +2,7 @@ using System.IO;
 using System.Threading;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Windows.Automation;
 using Xunit;
 
 namespace Astrid.App.UITests;
@@ -397,6 +398,38 @@ public sealed class ShellSmokeTests
             // Escape shuts the flyout so the next one can be reached.
             Dismiss(app);
         }
+    }
+
+    /// <summary>
+    /// A task's comments draw, each author's face beside their bubble (DS38, task 4b6c8b95).
+    /// </summary>
+    /// <remarks>
+    /// The face is a style and a converter inside the comment row's template, and a resource that
+    /// template cannot resolve compiles and then throws when the first comment is drawn. No other
+    /// UI test draws one. The picture is for the by-eye check: the face is hidden from UI
+    /// Automation, since the name is already in the bubble.
+    /// </remarks>
+    [Fact]
+    public void A_tasks_comments_draw_with_their_authors_task_4b6c8b95()
+    {
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.ListWithEveryPriority("light"));
+        Select(app, Seeds.PriorityListName);
+        Select(app, Seeds.PriorityTitles[0]);
+
+        Thread.Sleep(1500);
+        if (app.Require("Reply to comment").TryGetCurrentPattern(ScrollItemPattern.Pattern, out var scroll))
+        {
+            ((ScrollItemPattern)scroll).ScrollIntoView();
+            Thread.Sleep(600);
+        }
+
+        using var shot = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle));
+        var png = shot.SavePng(Path.Combine(AppContext.BaseDirectory, "comment-face-4b6c8b95.png"));
+
+        // The bubble's words are a markdown view UI Automation does not read; the Reply under it
+        // is drawn only with the bubble, so it is the bubble's witness.
+        Assert.True(app.Sees("Reply to comment"), $"the posted comment never drew. Picture: {png}");
+        Assert.False(File.Exists(app.CrashLogPath), Crash(app));
     }
 
     /// <summary>
