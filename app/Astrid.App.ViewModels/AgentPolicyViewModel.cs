@@ -19,14 +19,21 @@ namespace Astrid.App.ViewModels;
 /// </para>
 /// <para>
 /// A field the list does not set shows what it inherits, which is the effective value. A field it
-/// does set offers "Follows the project" without a value: what the field would fall back to is the
-/// project's layer over the default, and resolving that is the core's rule, not this side's.
+/// does set offers "Inherited (…)" with what it would fall back to, the core's
+/// <c>inherited.list</c> (ADEV-599, task 52979461); resolving that is the core's rule, not this
+/// side's, so with no answer it says "Follows the project" without a value.
 /// </para>
 /// <para>
 /// Task 67378cb6 adds the list layer's routing ("Unassigned Ready tasks go to", the core's
 /// <c>agentRows</c> for the agents offered) and escalation ("Questions go to"), and the "In effect
-/// on this list" summary of the effective policy. The project's own layer is not drawn: which
-/// preset it shows and what its unset fields fall back to are core answers the read does not carry.
+/// on this list" summary of the effective policy.
+/// </para>
+/// <para>
+/// Task 52979461 draws the project's own layer, "This project", when the server says this caller
+/// may edit it: the preset the core derives for it (<c>projectPreset</c>), the nine actions,
+/// routing and escalation, each unset field saying "Default (…)" from <c>inherited.project</c>.
+/// It is written with <c>setProjectOrchestrationPolicy</c>, which answers the project's view, so
+/// the list's policy is read again after it, as web does.
 /// </para>
 /// </remarks>
 public sealed class AgentPolicyViewModel : ObservableObject
@@ -94,6 +101,29 @@ public sealed class AgentPolicyViewModel : ObservableObject
     /// <summary>The server's answer for the list's layer, and no save already on its way.</summary>
     public bool CanEdit => _policy?.CanEdit.List == true && !_saving;
 
+    /// <summary>
+    /// Whether "This project" is drawn (task 52979461): the list is in a project and the server
+    /// says this caller may edit the project's layer.
+    /// </summary>
+    public bool ShowsProject => _policy is { ProjectId: not null, CanEdit.Project: true };
+
+    /// <summary>The project's layer may be edited now: <see cref="ShowsProject"/>, and no save on its way.</summary>
+    public bool CanEditProject => ShowsProject && !_saving;
+
+    /// <summary>The project's Autonomy picker: the core's <c>projectPreset</c> (task 52979461).</summary>
+    public IReadOnlyList<AgentPolicyChoice> ProjectPresetChoices { get; private set; } = [];
+
+    public AgentPolicyChoice? SelectedProjectPreset { get; private set; }
+
+    /// <summary>The project layer's nine actions (task 52979461); empty when it is not drawn.</summary>
+    public IReadOnlyList<AgentPolicyRow> ProjectRows { get; private set; } = [];
+
+    /// <summary>The project layer's "Unassigned Ready tasks go to" (task 52979461).</summary>
+    public AgentPolicyRow? ProjectRouting { get; private set; }
+
+    /// <summary>The project layer's "Questions go to" (task 52979461).</summary>
+    public AgentPolicyRow? ProjectEscalation { get; private set; }
+
     /// <summary>The Autonomy picker's choices; <c>custom</c> is there only when it is the answer.</summary>
     public IReadOnlyList<AgentPolicyChoice> PresetChoices { get; private set; } = [];
 
@@ -144,7 +174,7 @@ public sealed class AgentPolicyViewModel : ObservableObject
         _policy?.Preset == preset
             ? Task.FromResult(true)
             : SaveAsync(policy => Commands.SetListOrchestrationPolicy(policy.ListId, Override(policy.List), preset),
-                cancellationToken);
+                project: false, cancellationToken);
 
     /// <summary>
     /// Set one field on the list's layer — an action, <see cref="RoutingField"/> or
@@ -158,7 +188,31 @@ public sealed class AgentPolicyViewModel : ObservableObject
             return Task.FromResult(true);
         }
         return SaveAsync(policy => Commands.SetListOrchestrationPolicy(
-            policy.ListId, Override(Edit(policy.List, field, value))), cancellationToken);
+            policy.ListId, Override(Edit(policy.List, field, value))), project: false, cancellationToken);
+    }
+
+    /// <summary>
+    /// Apply a preset to the project's layer (task 52979461), the way <see cref="ChoosePresetAsync"/>
+    /// does to the list's. Choosing what already shows sends nothing.
+    /// </summary>
+    public Task<bool> ChooseProjectPresetAsync(string preset, CancellationToken cancellationToken = default) =>
+        _policy?.ProjectPreset == preset
+            ? Task.FromResult(true)
+            : SaveAsync(policy => Commands.SetProjectOrchestrationPolicy(policy.ProjectId!, Override(policy.Project), preset),
+                project: true, cancellationToken);
+
+    /// <summary>
+    /// Set one field on the project's layer, or (<paramref name="value"/> null) let it take the
+    /// default again (task 52979461). Every other key of the project's override goes back as it was.
+    /// </summary>
+    public Task<bool> ChooseProjectAsync(string field, string? value, CancellationToken cancellationToken = default)
+    {
+        if (_policy is { } current && Current(current.Project, field) == value)
+        {
+            return Task.FromResult(true);
+        }
+        return SaveAsync(policy => Commands.SetProjectOrchestrationPolicy(
+            policy.ProjectId!, Override(Edit(policy.Project, field, value))), project: true, cancellationToken);
     }
 
     /// <summary>What a field's picker shows as chosen on a layer: null where the layer does not say.</summary>
@@ -180,18 +234,27 @@ public sealed class AgentPolicyViewModel : ObservableObject
             value is null ? null : JsonValue.Create(value)),
     };
 
-    private async Task<bool> SaveAsync(Func<ListOrchestrationPolicy, object> command, CancellationToken cancellationToken)
+    /// <summary>
+    /// Send a write and draw its answer. The list's write answers the list's policy; the project's
+    /// answers the project's view, so the list's policy is read again after it, and a re-read that
+    /// fails keeps what was drawn (the write itself landed).
+    /// </summary>
+    private async Task<bool> SaveAsync(Func<ListOrchestrationPolicy, object> command, bool project,
+        CancellationToken cancellationToken)
     {
-        if (_policy is not { } policy || !CanEdit)
+        if (_policy is not { } policy || !(project ? CanEditProject : CanEdit))
         {
             return false;
         }
         _saving = true;
-        Raise(nameof(CanEdit));
+        RaiseEditable();
         try
         {
             var response = await _core.CallAsync(command(policy), cancellationToken);
-            if (!response.Ok || response.Read<ListOrchestrationPolicy>() is not { } saved)
+            var landed = response.Ok && (project
+                ? response.Read<ProjectOrchestrationPolicy>() is not null
+                : response.Read<ListOrchestrationPolicy>() is not null);
+            if (!landed)
             {
                 ErrorMessage = response.Error?.Message;
                 // Redraw what was showing, so a picker the reader moved goes back.
@@ -199,14 +262,28 @@ public sealed class AgentPolicyViewModel : ObservableObject
                 return false;
             }
             ErrorMessage = null;
-            Show(saved);
+            if (project)
+            {
+                var reread = await _core.CallAsync(Commands.GetListOrchestrationPolicy(policy.ListId), cancellationToken);
+                Show(reread.Ok && reread.Read<ListOrchestrationPolicy>() is { } fresh ? fresh : policy);
+            }
+            else
+            {
+                Show(response.Read<ListOrchestrationPolicy>());
+            }
             return true;
         }
         finally
         {
             _saving = false;
-            Raise(nameof(CanEdit));
+            RaiseEditable();
         }
+    }
+
+    private void RaiseEditable()
+    {
+        Raise(nameof(CanEdit));
+        Raise(nameof(CanEditProject));
     }
 
     private void Show(ListOrchestrationPolicy? policy)
@@ -223,26 +300,83 @@ public sealed class AgentPolicyViewModel : ObservableObject
         }
         else
         {
-            var offered = Presets.Contains(policy.Preset) ? Presets : [.. Presets, policy.Preset];
-            PresetChoices = offered
-                .Select(preset => new AgentPolicyChoice(PresetField, preset,
-                    $"list_settings.agent_policy.preset.{preset}", null, preset == policy.Preset))
-                .ToList();
+            var list = new Layer(false, policy.List, policy.Effective, Resolved(policy.Inherited?.List), policy.CanEdit.List);
+            PresetChoices = PresetChoicesFor(policy.Preset, project: false);
             SelectedPreset = PresetChoices.First(choice => choice.IsSelected);
-            Rows = Actions.Select(action => RowFor(policy, action.Id, action.LabelKey)).ToList();
+            Rows = Actions.Select(action => RowFor(list, action.Id, action.LabelKey)).ToList();
             var agents = AgentMailboxes();
-            Routing = RoutingRow(policy, agents);
-            Escalation = EscalationRow(policy);
+            Routing = RoutingRow(list, agents);
+            Escalation = EscalationRow(list);
             EffectiveLines = LinesFor(policy, agents);
         }
+        if (policy is not null && ShowsProject)
+        {
+            var defaults = Resolved(policy.Inherited?.Project);
+            var project = new Layer(true, policy.Project, defaults, defaults, policy.CanEdit.Project);
+            ProjectPresetChoices = PresetChoicesFor(policy.ProjectPreset, project: true);
+            SelectedProjectPreset = ProjectPresetChoices.First(choice => choice.IsSelected);
+            ProjectRows = Actions.Select(action => RowFor(project, action.Id, action.LabelKey)).ToList();
+            ProjectRouting = RoutingRow(project, AgentMailboxes());
+            ProjectEscalation = EscalationRow(project);
+        }
+        else
+        {
+            ProjectPresetChoices = [];
+            SelectedProjectPreset = null;
+            ProjectRows = [];
+            ProjectRouting = null;
+            ProjectEscalation = null;
+        }
         Raise(nameof(IsLoaded));
-        Raise(nameof(CanEdit));
+        RaiseEditable();
         Raise(nameof(PresetChoices));
         Raise(nameof(SelectedPreset));
         Raise(nameof(Rows));
         Raise(nameof(Routing));
         Raise(nameof(Escalation));
         Raise(nameof(EffectiveLines));
+        Raise(nameof(ShowsProject));
+        Raise(nameof(ProjectPresetChoices));
+        Raise(nameof(SelectedProjectPreset));
+        Raise(nameof(ProjectRows));
+        Raise(nameof(ProjectRouting));
+        Raise(nameof(ProjectEscalation));
+    }
+
+    /// <summary>
+    /// One layer as its pickers draw it (task 52979461). <see cref="Own"/> is the layer's override;
+    /// <see cref="Unset"/> is the resolved policy a field it leaves unset shows, and
+    /// <see cref="Set"/> the one a field it sets would fall back to (null where the core said
+    /// nothing). The list's unset fields show the effective policy and its set ones the core's
+    /// <c>inherited.list</c>; the project's both show <c>inherited.project</c>, as "Default (…)".
+    /// </summary>
+    private sealed record Layer(bool IsProject, JsonElement? Own, JsonElement? Unset, JsonElement? Set, bool CanEdit);
+
+    /// <summary>A resolved policy the core answered, or null where it said nothing.</summary>
+    private static JsonElement? Resolved(JsonElement? policy) =>
+        policy is { ValueKind: JsonValueKind.Object } ? policy : null;
+
+    private static IReadOnlyList<AgentPolicyChoice> PresetChoicesFor(string answer, bool project) =>
+        (Presets.Contains(answer) ? Presets : [.. Presets, answer])
+            .Select(preset => new AgentPolicyChoice(PresetField, preset,
+                $"list_settings.agent_policy.preset.{preset}", null, preset == answer, IsProject: project))
+            .ToList();
+
+    /// <summary>
+    /// A picker's first choice, "leave this layer's field unset" (task 52979461). The project's
+    /// says "Default (…)"; the list's "Inherited (…)", or "Follows the project" where the core
+    /// gave no value to put in it. A value the core did not answer for the project is a dash.
+    /// </summary>
+    private static AgentPolicyChoice Follow(Layer layer, string field, bool selected, string? valueKey, string? valueText)
+    {
+        if (layer.IsProject)
+        {
+            return new AgentPolicyChoice(field, null, "list_settings.agent_policy.default", valueKey, selected,
+                valueKey is null ? valueText ?? "—" : null, IsProject: true);
+        }
+        return valueKey is null && valueText is null
+            ? new AgentPolicyChoice(field, null, "list_settings.agent_policy.follows_project", null, selected)
+            : new AgentPolicyChoice(field, null, "list_settings.agent_policy.inherit", valueKey, selected, valueText);
     }
 
     private const string RoutingLabel = "list_settings.agent_policy.routing.label";
@@ -263,48 +397,49 @@ public sealed class AgentPolicyViewModel : ObservableObject
     private static string AgentLabel(IReadOnlyList<(string Mailbox, string Label)> agents, string mailbox) =>
         agents.Where(agent => agent.Mailbox == mailbox).Select(agent => agent.Label).FirstOrDefault() ?? mailbox;
 
-    private static AgentPolicyRow RoutingRow(ListOrchestrationPolicy policy,
-        IReadOnlyList<(string Mailbox, string Label)> agents)
+    private static AgentPolicyRow RoutingRow(Layer layer, IReadOnlyList<(string Mailbox, string Label)> agents)
     {
-        var own = Current(policy.List, RoutingField);
-        var inherited = ReadRouting(policy.Effective).AssignTo;
+        var own = Current(layer.Own, RoutingField);
+        // A resolved policy without assignTo routes to any agent; no resolved policy says nothing.
+        var fallback = own is null ? layer.Unset : layer.Set;
+        var inherited = ReadRouting(fallback).AssignTo;
         var choices = new List<AgentPolicyChoice>
         {
-            own is null
-                ? new AgentPolicyChoice(RoutingField, null, "list_settings.agent_policy.inherit",
-                    inherited is null ? AnyAgentKey : null, true, inherited is null ? null : AgentLabel(agents, inherited))
-                : new AgentPolicyChoice(RoutingField, null, "list_settings.agent_policy.follows_project", null, false),
-            new AgentPolicyChoice(RoutingField, AnyAgent, AnyAgentKey, null, own == AnyAgent),
+            fallback is null
+                ? Follow(layer, RoutingField, own is null, null, null)
+                : Follow(layer, RoutingField, own is null,
+                    inherited is null ? AnyAgentKey : null, inherited is null ? null : AgentLabel(agents, inherited)),
+            new AgentPolicyChoice(RoutingField, AnyAgent, AnyAgentKey, null, own == AnyAgent, IsProject: layer.IsProject),
         };
         var offered = agents.Select(agent => agent.Mailbox).ToList();
         if (own is { } stored && stored != AnyAgent && !offered.Contains(stored))
         {
             offered.Add(stored);
         }
-        choices.AddRange(offered.Select(mailbox =>
-            new AgentPolicyChoice(RoutingField, mailbox, string.Empty, null, mailbox == own, AgentLabel(agents, mailbox))));
-        return new AgentPolicyRow(RoutingField, RoutingLabel, choices, choices.First(choice => choice.IsSelected), policy.CanEdit.List);
+        choices.AddRange(offered.Select(mailbox => new AgentPolicyChoice(RoutingField, mailbox, string.Empty, null,
+            mailbox == own, AgentLabel(agents, mailbox), IsProject: layer.IsProject)));
+        return new AgentPolicyRow(RoutingField, RoutingLabel, choices, choices.First(choice => choice.IsSelected), layer.CanEdit);
     }
 
-    private AgentPolicyRow EscalationRow(ListOrchestrationPolicy policy)
+    private AgentPolicyRow EscalationRow(Layer layer)
     {
-        var own = ReadEscalation(policy.List);
-        var inherited = ReadEscalation(policy.Effective);
+        var own = ReadEscalation(layer.Own);
+        var inherited = ReadEscalation(own is null ? layer.Unset : layer.Set);
         var choices = new List<AgentPolicyChoice>
         {
-            own is null
-                ? new AgentPolicyChoice(EscalationField, null, "list_settings.agent_policy.inherit",
-                    EscalationKey(inherited?.To), true, PeopleText(inherited))
-                : new AgentPolicyChoice(EscalationField, null, "list_settings.agent_policy.follows_project", null, false),
-            new AgentPolicyChoice(EscalationField, "listOwner", EscalationKey("listOwner")!, null, own?.To == "listOwner"),
-            new AgentPolicyChoice(EscalationField, "taskCreator", EscalationKey("taskCreator")!, null, own?.To == "taskCreator"),
+            Follow(layer, EscalationField, own is null, EscalationKey(inherited?.To), PeopleText(inherited)),
+            new AgentPolicyChoice(EscalationField, "listOwner", EscalationKey("listOwner")!, null, own?.To == "listOwner",
+                IsProject: layer.IsProject),
+            new AgentPolicyChoice(EscalationField, "taskCreator", EscalationKey("taskCreator")!, null, own?.To == "taskCreator",
+                IsProject: layer.IsProject),
         };
         if (own?.To == People)
         {
-            choices.Add(new AgentPolicyChoice(EscalationField, People, string.Empty, null, true, PeopleText(own)));
+            choices.Add(new AgentPolicyChoice(EscalationField, People, string.Empty, null, true, PeopleText(own),
+                IsProject: layer.IsProject));
         }
         var selected = choices.FirstOrDefault(choice => choice.IsSelected) ?? choices[0];
-        return new AgentPolicyRow(EscalationField, EscalationLabel, choices, selected, policy.CanEdit.List);
+        return new AgentPolicyRow(EscalationField, EscalationLabel, choices, selected, layer.CanEdit);
     }
 
     private IReadOnlyList<AgentPolicyLine> LinesFor(ListOrchestrationPolicy policy,
@@ -372,15 +507,17 @@ public sealed class AgentPolicyViewModel : ObservableObject
         return (to.GetString()!, ids);
     }
 
-    private static AgentPolicyRow RowFor(ListOrchestrationPolicy policy, string id, string labelKey)
+    private static AgentPolicyRow RowFor(Layer layer, string id, string labelKey)
     {
-        var own = Read(policy.List, id);
-        var follow = own is null && Read(policy.Effective, id) is { } inherited
-            ? new AgentPolicyChoice(id, null, "list_settings.agent_policy.inherit", AnswerKey(inherited), own is null)
-            : new AgentPolicyChoice(id, null, "list_settings.agent_policy.follows_project", null, own is null);
-        var choices = new List<AgentPolicyChoice> { follow };
-        choices.AddRange(Answers.Select(answer => new AgentPolicyChoice(id, answer, AnswerKey(answer), null, answer == own)));
-        return new AgentPolicyRow(id, labelKey, choices, choices.First(choice => choice.IsSelected), policy.CanEdit.List);
+        var own = Read(layer.Own, id);
+        var inherited = Read(own is null ? layer.Unset : layer.Set, id);
+        var choices = new List<AgentPolicyChoice>
+        {
+            Follow(layer, id, own is null, inherited is null ? null : AnswerKey(inherited), null),
+        };
+        choices.AddRange(Answers.Select(answer =>
+            new AgentPolicyChoice(id, answer, AnswerKey(answer), null, answer == own, IsProject: layer.IsProject)));
+        return new AgentPolicyRow(id, labelKey, choices, choices.First(choice => choice.IsSelected), layer.CanEdit);
     }
 
     private static string AnswerKey(string answer) => $"list_settings.agent_policy.autonomy.{answer}";
@@ -466,9 +603,11 @@ public sealed class AgentPolicyViewModel : ObservableObject
 /// ("Inherited (Never)"). <see cref="Value"/> null is "follow the layer below". <see cref="ValueText"/>
 /// is a name rather than a word — an agent, or people — said as it is, inside the label when there
 /// is one ("Inherited (Claude)") and alone when <see cref="TitleKey"/> is empty (task 67378cb6).
+/// <see cref="IsProject"/> marks a choice of the project's layer, which is written to the project
+/// rather than the list (task 52979461).
 /// </summary>
 public sealed record AgentPolicyChoice(string Field, string? Value, string TitleKey, string? ValueKey, bool IsSelected,
-    string? ValueText = null);
+    string? ValueText = null, bool IsProject = false);
 
 /// <summary>
 /// One line of "In effect on this list" (task 67378cb6): a label's key and its value, as a key

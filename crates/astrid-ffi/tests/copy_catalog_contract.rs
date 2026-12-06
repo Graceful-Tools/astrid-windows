@@ -116,28 +116,9 @@ const NOT_SAID: &[(&str, &str)] = &[
          the resw's positional `{0}` would have to be matched to at the same time.",
     ),
     // The agentPolicy editor (core ADEV-593). Tasks 995db69f and 67378cb6 draw the list's layer —
-    // the Autonomy preset, the nine actions, routing, escalation and "In effect on this list" — and
-    // gave those words their resw and fallback entries. What follows is what they do not draw.
-    (
-        "list_settings.agent_policy.scope.project",
-        "'This project', the heading of the project's own layer. That layer is not drawn: which \
-         preset it shows and what its unset fields fall back to are core answers \
-         getListOrchestrationPolicy does not carry yet (filed from task 67378cb6).",
-    ),
-    (
-        "list_settings.agent_policy.scope.project_help",
-        "As `scope.project`: the help under the project layer's heading.",
-    ),
-    (
-        "list_settings.agent_policy.default",
-        "As `scope.project`: 'Default (…)' is what the project layer's unset fields say, and \
-         the default each would show is the core's answer.",
-    ),
-    (
-        "list_settings.agent_policy.scope.list",
-        "'This list' heads the list's layer only when the project's layer is drawn beside it; \
-         alone, the section's own title says it, as web's project screen does.",
-    ),
+    // the Autonomy preset, the nine actions, routing, escalation and "In effect on this list" —
+    // and task 52979461 the project's layer with its headings and "Default (…)"; each gave its
+    // words their resw and fallback entries. What follows is what none of them draws.
     (
         "list_settings.agent_policy.help",
         "The section's help. Windows draws the list layer's own help (`scope.list_help`) under \

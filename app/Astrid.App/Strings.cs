@@ -390,6 +390,11 @@ internal static class Strings
         ["list_settings.agent_policy.escalation.task_creator"] = "Whoever created the task",
         ["list_settings.agent_policy.effective"] = "In effect on this list",
         ["list_settings.agent_policy.line"] = "{0}: {1}",
+        // The project's own layer (task 52979461, astrid-core ADEV-599).
+        ["list_settings.agent_policy.scope.project"] = "This project",
+        ["list_settings.agent_policy.scope.project_help"] = "Every list on the project follows this unless the list sets its own.",
+        ["list_settings.agent_policy.scope.list"] = "This list",
+        ["list_settings.agent_policy.default"] = "Default ({0})",
         // How ideas are judged and a custom connector (task e45ff066, astrid-core ADEV-591).
         ["list_settings.ideas.switch"] = "State a trade-off policy",
         ["list_settings.ideas.help"] = "Labels each estimated idea (do now, experiment first, needs review, don't) and orders the Policy sort. With none stated, nothing is labelled and there is no Policy sort.",

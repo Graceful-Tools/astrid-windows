@@ -3043,6 +3043,21 @@ public sealed record ListOrchestrationPolicy
     /// </summary>
     [JsonPropertyName("preset")] public string Preset { get; init; } = "custom";
 
+    /// <summary>
+    /// The default then the project's layer, before the list's (core ADEV-597). Derived by the
+    /// core, never read from the server.
+    /// </summary>
+    [JsonPropertyName("projectEffective")] public JsonElement ProjectEffective { get; init; }
+
+    /// <summary>
+    /// What the project's own Autonomy picker shows: the preset of <see cref="ProjectEffective"/>
+    /// (core ADEV-599, task 52979461). Derived by the core.
+    /// </summary>
+    [JsonPropertyName("projectPreset")] public string ProjectPreset { get; init; } = "custom";
+
+    /// <summary>What an unset field of each layer falls back to (core ADEV-599, task 52979461).</summary>
+    [JsonPropertyName("inherited")] public InheritedPolicies Inherited { get; init; } = new();
+
     /// <summary>Which engine resolved it on the server.</summary>
     [JsonPropertyName("engine")] public string Engine { get; init; } = string.Empty;
 
@@ -3056,6 +3071,18 @@ public sealed record ListOrchestrationPolicy
         && tradeoff.ValueKind == JsonValueKind.Object
             ? tradeoff
             : null;
+}
+
+/// <summary>
+/// The policy a layer's unset field falls back to (core ADEV-599): the project's is the default,
+/// the list's is the project's layer over the default. Both whole policies, in the shape of
+/// <see cref="ListOrchestrationPolicy.Effective"/>.
+/// </summary>
+public sealed record InheritedPolicies
+{
+    [JsonPropertyName("project")] public JsonElement Project { get; init; }
+
+    [JsonPropertyName("list")] public JsonElement List { get; init; }
 }
 
 /// <summary>Who may change which layer of a list's policy, as the server decides for this caller.</summary>

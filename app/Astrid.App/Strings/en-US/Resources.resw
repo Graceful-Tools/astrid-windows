@@ -2893,6 +2893,18 @@
   <data name="list_settings_agent_policy_line" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
+  <data name="list_settings_agent_policy_scope_project" xml:space="preserve">
+    <value>This project</value>
+  </data>
+  <data name="list_settings_agent_policy_scope_project_help" xml:space="preserve">
+    <value>Every list on the project follows this unless the list sets its own.</value>
+  </data>
+  <data name="list_settings_agent_policy_scope_list" xml:space="preserve">
+    <value>This list</value>
+  </data>
+  <data name="list_settings_agent_policy_default" xml:space="preserve">
+    <value>Default ({0})</value>
+  </data>
   <data name="none" xml:space="preserve">
     <value>None</value>
   </data>

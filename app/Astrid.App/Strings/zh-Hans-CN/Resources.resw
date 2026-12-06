@@ -2890,6 +2890,18 @@
   <data name="list_settings_agent_policy_line" xml:space="preserve">
     <value>{0}：{1}</value>
   </data>
+  <data name="list_settings_agent_policy_scope_project" xml:space="preserve">
+    <value>此项目</value>
+  </data>
+  <data name="list_settings_agent_policy_scope_project_help" xml:space="preserve">
+    <value>除非列表自行设置，否则项目中的每个列表都遵循此设置。</value>
+  </data>
+  <data name="list_settings_agent_policy_scope_list" xml:space="preserve">
+    <value>此列表</value>
+  </data>
+  <data name="list_settings_agent_policy_default" xml:space="preserve">
+    <value>默认（{0}）</value>
+  </data>
   <data name="none" xml:space="preserve">
     <value>无</value>
   </data>

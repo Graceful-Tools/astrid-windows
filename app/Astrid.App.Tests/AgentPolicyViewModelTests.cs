@@ -28,16 +28,30 @@ public sealed class AgentPolicyViewModelTests
     };
 
     private static object Policy(object? list = null, string preset = "person", bool canEditList = true,
-        string? projectId = "p1", object? effective = null) => new
+        string? projectId = "p1", object? effective = null, object? project = null,
+        string projectPreset = "person", object? inherited = null, bool canEditProject = false) => new
     {
         listId = "l1",
         projectId,
         list,
-        project = (object?)null,
+        project,
         effective = effective ?? Effective(),
         preset,
+        projectPreset,
+        inherited = inherited ?? new { },
         engine = "core",
-        canEdit = new { list = canEditList, project = false },
+        canEdit = new { list = canEditList, project = canEditProject },
+    };
+
+    /// <summary>A project's policy after a save: what <c>setProjectOrchestrationPolicy</c> answers.</summary>
+    private static object ProjectAnswer(object? project = null, string preset = "person") => new
+    {
+        projectId = "p1",
+        project,
+        effective = Effective(),
+        preset,
+        engine = "core",
+        canEdit = true,
     };
 
     private static async Task<(AgentPolicyViewModel View, FakeCore Core)> Loaded(object policy)
@@ -302,6 +316,139 @@ public sealed class AgentPolicyViewModelTests
         var (routed, _) = await Loaded(Policy(effective: Effective(assignTo: "claude")));
         Assert.Null(routed.EffectiveLines[0].ValueKey);
         Assert.False(string.IsNullOrEmpty(routed.EffectiveLines[0].ValueText));
+    }
+
+    /// <summary>
+    /// "This project" (task 52979461): drawn only when the server says this caller may edit the
+    /// project's layer. Its preset is the core's <c>projectPreset</c>, and each field it leaves
+    /// unset says "Default (…)" with the value from the core's <c>inherited.project</c>; every
+    /// choice is marked as the project's, so the flyout sends it to the project.
+    /// </summary>
+    [Fact]
+    public async Task The_project_s_layer_draws_its_preset_and_defaults_task_52979461()
+    {
+        var (view, _) = await Loaded(Policy(
+            project: new { autonomy = new { merge = "allowed" }, routing = new { assignTo = "claude" } },
+            projectPreset: "custom",
+            effective: Effective(merge: "allowed", assignTo: "claude"),
+            inherited: new { project = Effective(merge: "ask"), list = Effective(merge: "allowed", assignTo: "claude") },
+            canEditProject: true));
+
+        Assert.True(view.ShowsProject);
+        Assert.True(view.CanEditProject);
+        Assert.Equal("custom", view.SelectedProjectPreset?.Value);
+        Assert.Equal(["person", "ask", "own", "custom"], view.ProjectPresetChoices.Select(choice => choice.Value));
+        Assert.All(view.ProjectPresetChoices, choice => Assert.True(choice.IsProject));
+
+        Assert.Equal(AgentPolicyViewModel.Actions.Select(action => action.Id), view.ProjectRows.Select(row => row.Id));
+        var merge = view.ProjectRows[0];
+        Assert.Equal("allowed", merge.Selected.Value);
+        Assert.Equal("list_settings.agent_policy.default", merge.Choices[0].TitleKey);
+        Assert.Equal("list_settings.agent_policy.autonomy.ask", merge.Choices[0].ValueKey);
+        Assert.All(merge.Choices, choice => Assert.True(choice.IsProject));
+        var deploy = view.ProjectRows[1];
+        Assert.Null(deploy.Selected.Value);
+        Assert.Equal("list_settings.agent_policy.default", deploy.Selected.TitleKey);
+        Assert.Equal("list_settings.agent_policy.autonomy.never", deploy.Selected.ValueKey);
+
+        var routing = Assert.IsType<AgentPolicyRow>(view.ProjectRouting);
+        Assert.Equal("claude", routing.Selected.Value);
+        Assert.Equal("list_settings.agent_policy.default", routing.Choices[0].TitleKey);
+        Assert.Equal("list_settings.agent_policy.routing.any_agent", routing.Choices[0].ValueKey);
+        var escalation = Assert.IsType<AgentPolicyRow>(view.ProjectEscalation);
+        Assert.Null(escalation.Selected.Value);
+        Assert.Equal("list_settings.agent_policy.default", escalation.Selected.TitleKey);
+        Assert.Equal("list_settings.agent_policy.escalation.list_owner", escalation.Selected.ValueKey);
+
+        // The list's own choices are not the project's.
+        Assert.All(view.Rows.SelectMany(row => row.Choices), choice => Assert.False(choice.IsProject));
+
+        var (reader, _) = await Loaded(Policy(canEditProject: false));
+        Assert.False(reader.ShowsProject);
+        Assert.Empty(reader.ProjectRows);
+        Assert.Null(reader.ProjectRouting);
+    }
+
+    /// <summary>
+    /// A project field or preset is written with <c>setProjectOrchestrationPolicy</c>, the project's
+    /// override with that one key changed, and then the list's policy is read again: the save
+    /// answers the project's view, and what the list inherits has changed with it (task 52979461).
+    /// </summary>
+    [Fact]
+    public async Task A_project_save_writes_the_project_and_re_reads_the_list_task_52979461()
+    {
+        var (view, core) = await Loaded(Policy(
+            project: new { escalation = new { to = "taskCreator" } },
+            canEditProject: true));
+
+        core.AnswerOk("setProjectOrchestrationPolicy", ProjectAnswer(new
+        {
+            autonomy = new { deploy = "ask" },
+            escalation = new { to = "taskCreator" },
+        }, preset: "custom"));
+        core.AnswerOk("getListOrchestrationPolicy", Policy(
+            project: new { autonomy = new { deploy = "ask" }, escalation = new { to = "taskCreator" } },
+            projectPreset: "custom",
+            canEditProject: true));
+        Assert.True(await view.ChooseProjectAsync("deploy", "ask"));
+        var sent = core.Sent.Last(json => json.Contains("\"setProjectOrchestrationPolicy\""));
+        Assert.Contains("\"projectId\":\"p1\"", sent, StringComparison.Ordinal);
+        Assert.Contains("\"autonomy\":{\"deploy\":\"ask\"}", sent, StringComparison.Ordinal);
+        Assert.Contains("\"escalation\":{\"to\":\"taskCreator\"}", sent, StringComparison.Ordinal);
+        Assert.DoesNotContain(core.Sent, json => json.Contains("\"setListOrchestrationPolicy\""));
+        Assert.Equal(2, core.Sent.Count(json => json.Contains("\"getListOrchestrationPolicy\"")));
+        Assert.Equal("ask", view.ProjectRows[1].Selected.Value);
+        Assert.Equal("custom", view.SelectedProjectPreset?.Value);
+
+        core.AnswerOk("setProjectOrchestrationPolicy", ProjectAnswer(preset: "own"));
+        core.AnswerOk("getListOrchestrationPolicy", Policy(projectPreset: "own", canEditProject: true));
+        Assert.True(await view.ChooseProjectPresetAsync("own"));
+        var preset = core.Sent.Last(json => json.Contains("\"setProjectOrchestrationPolicy\""));
+        Assert.Contains("\"preset\":\"own\"", preset, StringComparison.Ordinal);
+        Assert.Equal("own", view.SelectedProjectPreset?.Value);
+
+        // A refusal is said, and what was drawn stays.
+        core.AnswerFailure("setProjectOrchestrationPolicy", AstridFailureKind.Offline, "no network");
+        Assert.False(await view.ChooseProjectAsync("merge", "allowed"));
+        Assert.Equal("no network", view.ErrorMessage);
+        Assert.Null(view.ProjectRows[0].Selected.Value);
+    }
+
+    /// <summary>
+    /// A field the list sets offers "Inherited (…)" with what it would fall back to — the core's
+    /// <c>inherited.list</c> — rather than a bare "Follows the project", for the nine actions,
+    /// routing and escalation (task 52979461).
+    /// </summary>
+    [Fact]
+    public async Task A_set_list_field_says_what_it_would_inherit_task_52979461()
+    {
+        var (view, _) = await Loaded(Policy(
+            list: new
+            {
+                autonomy = new { merge = "allowed" },
+                routing = new { assignTo = "someone-else" },
+                escalation = new { to = "listOwner" },
+            },
+            effective: Effective(merge: "allowed", assignTo: "someone-else"),
+            inherited: new
+            {
+                project = Effective(),
+                list = Effective(merge: "ask", assignTo: "claude", escalation: new { to = "taskCreator" }),
+            }));
+
+        var merge = view.Rows[0].Choices[0];
+        Assert.Equal("list_settings.agent_policy.inherit", merge.TitleKey);
+        Assert.Equal("list_settings.agent_policy.autonomy.ask", merge.ValueKey);
+        Assert.False(merge.IsSelected);
+
+        var routing = view.Routing!.Choices[0];
+        Assert.Equal("list_settings.agent_policy.inherit", routing.TitleKey);
+        Assert.False(string.IsNullOrEmpty(routing.ValueText));
+        Assert.Null(routing.ValueKey);
+
+        var escalation = view.Escalation!.Choices[0];
+        Assert.Equal("list_settings.agent_policy.inherit", escalation.TitleKey);
+        Assert.Equal("list_settings.agent_policy.escalation.task_creator", escalation.ValueKey);
     }
 
     /// <summary>Nothing cached and no network: nothing to draw, and no error over the flyout.</summary>

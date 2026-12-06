@@ -741,6 +741,15 @@ public static class Commands
     public static object SetListOrchestrationPolicy(string listId, JsonElement? policy, string? preset = null) =>
         new SetListOrchestrationPolicyRequest("setListOrchestrationPolicy", listId, policy, preset);
 
+    /// <summary>
+    /// Save a project's whole agent-policy override, "This project" in list settings (core
+    /// ADEV-593, task 52979461). Same arguments and rules as <see cref="SetListOrchestrationPolicy"/>.
+    /// Online only. Answers <see cref="ProjectOrchestrationPolicy"/>, the project's view: a list
+    /// re-reads <see cref="GetListOrchestrationPolicy"/> after it.
+    /// </summary>
+    public static object SetProjectOrchestrationPolicy(string projectId, JsonElement? policy, string? preset = null) =>
+        new SetProjectOrchestrationPolicyRequest("setProjectOrchestrationPolicy", projectId, policy, preset);
+
     public static object SaveProjectBoardRows(string projectId,
         IReadOnlyList<string>? listIds = null, string? addListId = null,
         string? removeListId = null) =>
@@ -1780,6 +1789,12 @@ public static class Commands
     private sealed record SetListOrchestrationPolicyRequest(
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("listId")] string ListId,
+        [property: JsonPropertyName("policy")] JsonElement? Policy,
+        [property: JsonPropertyName("preset")] string? Preset);
+
+    private sealed record SetProjectOrchestrationPolicyRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
         [property: JsonPropertyName("policy")] JsonElement? Policy,
         [property: JsonPropertyName("preset")] string? Preset);
 }
