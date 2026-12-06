@@ -65,9 +65,19 @@
     -->
     <Grid Visibility="{x:Bind Shell.SignIn.IsSignedIn, Mode=OneWay, Converter={StaticResource Visible}}">
 
-    <Grid Width="260"
-          Background="{ThemeResource LayerFillColorDefaultBrush}"
+    <!--
+        Its ground is `sidebar-bg` (DS9) in a Style setter, not WinUI's translucent layer fill,
+        which drew neutral grey in Dark beside the slate rows (task ff134135). It is a setter so
+        that WearSurface can lay Ocean's veil over it as a local value and clear it again.
+    -->
+    <Grid x:Name="SidebarPanel"
+          Width="260"
           Visibility="{x:Bind Shell.IsSidebarOpen, Mode=OneWay, Converter={StaticResource Visible}}">
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <Setter Property="Background" Value="{ThemeResource AstridSidebarBg}" />
+            </Style>
+        </Grid.Style>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -494,9 +504,14 @@
     </Grid>
 
     <!-- Hidden: a 48px rail holding only the way back, the width astrid-web's rail is. -->
-    <Border Width="48"
-            Background="{ThemeResource LayerFillColorDefaultBrush}"
+    <Border x:Name="SidebarRail"
+            Width="48"
             Visibility="{x:Bind Shell.IsSidebarOpen, Mode=OneWay, Converter={StaticResource NotVisible}}">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource AstridSidebarBg}" />
+            </Style>
+        </Border.Style>
         <Button x:Uid="show_sidebar"
                 VerticalAlignment="Top"
                 Margin="0,8,0,0"

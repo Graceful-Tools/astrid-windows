@@ -738,6 +738,95 @@ public sealed class DesignTokenTests
     }
 
     /// <summary>
+    /// The window is painted with the token surfaces, never WinUI's system fills (DS3, DS9, task ff134135).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <c>SolidBackgroundFillColorBaseBrush</c> and <c>LayerFillColorDefaultBrush</c> are WinUI's
+    /// neutral greys. In Light they sit close enough to the tokens (<c>#F3F3F3</c> against
+    /// <c>#F9FAFB</c>) that nobody saw it. In Dark the sidebar and the page behind the rows came out
+    /// <c>#202020</c> while the rows, the columns and the details panel are the tokens' slate. That
+    /// made two palettes in one window, where the Mac has one.
+    /// </para>
+    /// <para>
+    /// Every window XAML is checked, comments stripped, because the next screen that reaches for a
+    /// system fill is the one nobody is thinking about. A ground is <c>bg-primary</c>, the sidebar
+    /// is <c>sidebar-bg</c>, and a card is <c>surface</c>, and each of those is a brush in the
+    /// vendored dictionary.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void The_window_paints_no_system_fill_task_ff134135()
+    {
+        var offenders = LocalisationTests.WindowXaml(LocalisationTests.AppDirectory())
+            .SelectMany(path => SystemFill
+                .Matches(XamlComment.Replace(File.ReadAllText(path), string.Empty))
+                .Select(match => $"{Path.GetFileName(path)}: {match.Value}"))
+            .ToArray();
+
+        Assert.Empty(offenders);
+    }
+
+    /// <summary>
+    /// Each ground names its token, and the chrome over Ocean's wash names the one veil (task ff134135).
+    /// </summary>
+    /// <remarks>
+    /// The test above only says what is NOT there, so it would pass a window painted Transparent
+    /// all over. This one says what is: the page and the list sheet on <c>bg-primary</c>, and the
+    /// sidebar, its rail and the title bar strip on <c>sidebar-bg</c>. The title bar is one surface
+    /// with the sidebar under it. Ocean is the one look whose chrome is not a token: the register
+    /// has no Ocean sidebar, and the wash has always shown through the chrome. So the chrome
+    /// switches to <c>AstridOceanVeil</c>, which is stated once in <c>App.xaml</c> beside the wash;
+    /// the test below checks that half.
+    /// </remarks>
+    [Theory]
+    [InlineData("ShellPage.xaml", "AstridBgPrimary", 2)]
+    [InlineData("Views/SignInOverlay.xaml", "AstridBgPrimary", 1)]
+    [InlineData("Views/SidebarView.xaml", "AstridSidebarBg", 2)]
+    [InlineData("Views/TitleBarView.xaml", "AstridSidebarBg", 1)]
+    [InlineData("Views/TourOverlay.xaml", "AstridSurface", 1)]
+    public void Each_ground_names_its_token_task_ff134135(string file, string brush, int grounds)
+    {
+        var xaml = XamlComment.Replace(
+            File.ReadAllText(Path.Combine(LocalisationTests.AppDirectory(), file)), string.Empty);
+
+        // Any reference, not only a Background attribute: SignIn's ground is a Style setter, so
+        // that WearSurface can lay the wash over it as a local value.
+        Assert.Equal(grounds, Regex.Matches(xaml, $@"\{{(Theme|Static)Resource {brush}\}}").Count);
+    }
+
+    /// <summary>
+    /// In Ocean the chrome wears the veil, so the wash still shows through it (task ff134135).
+    /// </summary>
+    /// <remarks>
+    /// Opaque <c>sidebar-bg</c> everywhere would have quietly turned Ocean's cyan chrome near-white.
+    /// The tokens are Style setters so that the veil can be a local value over them, the way
+    /// SignIn wears the wash. This checks the three links: the page tells both parts, and each
+    /// part reads the one veil.
+    /// </remarks>
+    [Fact]
+    public void Ocean_chrome_wears_the_veil_task_ff134135()
+    {
+        var app = LocalisationTests.AppDirectory();
+        var shell = File.ReadAllText(Path.Combine(app, "ShellPage.xaml.cs"));
+
+        Assert.Contains("Sidebar.WearSurface(ocean);", shell, StringComparison.Ordinal);
+        Assert.Contains("TitleBar.WearSurface(ocean);", shell, StringComparison.Ordinal);
+        foreach (var part in new[] { "SidebarView.xaml.cs", "TitleBarView.xaml.cs" })
+        {
+            Assert.Contains(
+                @"Resources[""AstridOceanVeil""]",
+                File.ReadAllText(Path.Combine(app, "Views", part)),
+                StringComparison.Ordinal);
+        }
+    }
+
+    private static readonly Regex SystemFill =
+        new(@"\b(LayerFillColor|SolidBackgroundFillColor)\w*", RegexOptions.CultureInvariant);
+
+    private static readonly Regex XamlComment = new("<!--.*?-->", RegexOptions.Singleline);
+
+    /// <summary>
     /// Completing a task pops the mark to the token's scale, on the token's spring (DS16, task 787c7aa5).
     /// </summary>
     /// <remarks>

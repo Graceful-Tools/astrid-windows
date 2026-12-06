@@ -186,6 +186,15 @@
                 <GradientStop Color="#F9FAFB" Offset="1" />
             </LinearGradientBrush>
 
+            <!--
+                The chrome over the wash: the sidebar, its rail and the title bar strip in Ocean
+                (task ff134135). Every other look paints them `sidebar-bg`, but the register has no
+                Ocean sidebar and the wash has always shown through, so in Ocean they take this
+                half-white instead. It is WinUI's light layer fill, the brush they used to wear.
+                Ocean is always the light appearance, so one value is enough.
+            -->
+            <SolidColorBrush x:Key="AstridOceanVeil" Color="#80FFFFFF" />
+
         </ResourceDictionary>
     </Application.Resources>
 </Application>

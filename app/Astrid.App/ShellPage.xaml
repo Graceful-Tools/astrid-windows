@@ -15,16 +15,16 @@
     -->
 
     <!--
-        An opaque base under everything.
+        An opaque base under everything: `bg-primary` (DS3).
 
-        The sidebar is a translucent layer, so whatever sits behind it is what it tints. Without a
-        themed base here that was the window's own backdrop, which does not follow RequestedTheme —
-        so dark mode drew a light grey sidebar beside a dark list. The Ocean wash is a child of
-        this, above the base and below the chrome, which is what lets one surface serve all four
-        looks.
+        It used to be WinUI's SolidBackgroundFillColorBaseBrush, which is a neutral grey, so in
+        Dark the window was two palettes: grey behind slate rows (task ff134135). The Ocean wash
+        is a child of this, above the base and below the chrome. In Ocean the chrome is a veil
+        the wash shows through, and in every other look it is opaque `sidebar-bg`. That is what
+        lets one surface serve all four looks.
     -->
     <Grid x:Name="RootGrid" KeyDown="OnKeyDown"
-          Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+          Background="{ThemeResource AstridBgPrimary}">
         <Grid.ColumnDefinitions>
             <!--
                 Auto rather than 260 since task ab4cb9ee: the sidebar is 260 wide open and a 48px
@@ -115,7 +115,7 @@
             through and undid the point of it.
         -->
         <Grid Grid.Row="1" Grid.Column="1" Margin="0"
-              Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+              Background="{ThemeResource AstridBgPrimary}"
               Visibility="{x:Bind Shell.SignIn.IsSignedIn, Mode=OneWay, Converter={StaticResource Visible}}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />

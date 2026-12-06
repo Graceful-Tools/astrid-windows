@@ -32,7 +32,8 @@
           Visibility="{x:Bind Shell.SignIn.NeedsSignIn, Mode=OneWay, Converter={StaticResource Visible}}">
         <Grid.Style>
             <Style TargetType="Grid">
-                <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+                <!-- `bg-primary`, the page's own ground, not WinUI's grey base (task ff134135). -->
+                <Setter Property="Background" Value="{ThemeResource AstridBgPrimary}" />
             </Style>
         </Grid.Style>
         <!--

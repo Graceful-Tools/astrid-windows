@@ -36,10 +36,10 @@ namespace Astrid.App.UITests;
 /// <para>
 /// <b>The backdrop is sampled from the capture, not read from XAML</b>, and that is not laziness.
 /// <see cref="PaletteSelectionTests"/> can name its base colour because the palette sits on
-/// <c>AstridSurface</c>, an opaque brush. The sidebar's is <c>LayerFillColorDefaultBrush</c> — a
-/// WinUI system brush that is <i>translucent</i>, so what is actually behind the outline is that
-/// layer composited over the window's own backdrop, and no value in <c>App.xaml</c> states it.
-/// Computing one would be asserting this test's arithmetic rather than the screen. Sampling the
+/// <c>AstridSurface</c>, an opaque brush. The sidebar's is <c>sidebar-bg</c> in Light and Dark but
+/// a <i>translucent</i> veil over the wash in Ocean (task ff134135), so what is behind the outline
+/// depends on the look. Computing it would be asserting this test's arithmetic rather than the
+/// screen. Sampling the
 /// sidebar just below the row is also what an eye does: it compares the selected row with the
 /// space around it.
 /// </para>
