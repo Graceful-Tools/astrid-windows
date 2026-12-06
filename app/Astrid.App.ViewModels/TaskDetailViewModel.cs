@@ -2345,6 +2345,17 @@ public sealed record CommentSummary
     [System.Text.Json.Serialization.JsonPropertyName("authorName")]
     public string? AuthorName { get; init; }
 
+    /// <summary>
+    /// The author's initials, drawn on the accent beside the bubble when there is no photo (DS38,
+    /// task 4b6c8b95). The core's <c>User::initials</c>; empty when it sent none.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonPropertyName("authorInitials")]
+    public string? AuthorInitials { get; init; }
+
+    /// <summary>The author's photo, drawn over the initials when there is one.</summary>
+    [System.Text.Json.Serialization.JsonPropertyName("authorImage")]
+    public string? AuthorImage { get; init; }
+
     /// <summary>True while this comment exists only on this device.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("isPending")]
     public bool IsPending { get; init; }
@@ -2423,6 +2434,15 @@ public sealed record CommentSummary
     public bool CanEdit => IsBubble && IsMine;
 
     public bool HasFiles => Files.Count > 0;
+
+    /// <summary>A face for whoever wrote it; a system note has nobody to show.</summary>
+    private bool HasAuthorFace => IsBubble && !string.IsNullOrEmpty(AuthorInitials);
+
+    /// <summary>Somebody else's face, on their side of the thread: before the bubble.</summary>
+    public bool ShowsFaceLeading => HasAuthorFace && !IsMine;
+
+    /// <summary>Your own face, on your side of the thread: after the bubble.</summary>
+    public bool ShowsFaceTrailing => HasAuthorFace && IsMine;
 
     public override string ToString() => Content;
 }

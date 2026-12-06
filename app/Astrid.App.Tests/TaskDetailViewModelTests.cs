@@ -214,6 +214,36 @@ public sealed class TaskDetailViewModelTests
     }
 
     /// <summary>
+    /// DS38 (task 4b6c8b95): a comment's author is a face beside the bubble — their initials on the
+    /// accent, the photo over them when there is one. Both are the core's (<c>authorInitials</c>,
+    /// <c>authorImage</c> on <c>rows::comment</c>); the face sits on the author's own side, and a
+    /// system note, which nobody wrote, has none.
+    /// </summary>
+    [Fact]
+    public void A_comment_carries_its_authors_initials_and_photo_task_4b6c8b95()
+    {
+        var theirs = System.Text.Json.JsonSerializer.Deserialize<CommentSummary>(
+            """{"id":"c1","authorName":"Ada Lovelace","authorInitials":"AL","authorImage":"https://example.com/ada.png","isMine":false}""")!;
+        var mine = System.Text.Json.JsonSerializer.Deserialize<CommentSummary>(
+            """{"id":"c2","authorInitials":"JP","isMine":true}""")!;
+        var note = System.Text.Json.JsonSerializer.Deserialize<CommentSummary>(
+            """{"id":"c3","authorInitials":"S","isSystem":true}""")!;
+
+        Assert.Equal("AL", theirs.AuthorInitials);
+        Assert.Equal("https://example.com/ada.png", theirs.AuthorImage);
+        Assert.True(theirs.ShowsFaceLeading);
+        Assert.False(theirs.ShowsFaceTrailing);
+
+        Assert.Equal("JP", mine.AuthorInitials);
+        Assert.Null(mine.AuthorImage);
+        Assert.False(mine.ShowsFaceLeading);
+        Assert.True(mine.ShowsFaceTrailing);
+
+        Assert.False(note.ShowsFaceLeading);
+        Assert.False(note.ShowsFaceTrailing);
+    }
+
+    /// <summary>
     /// Full screen (task 1927c2e7, PRODUCT_CONTRACT §3) is an escape hatch, not a layout: off
     /// until asked for, and off again for the next task rather than remembered.
     /// </summary>
