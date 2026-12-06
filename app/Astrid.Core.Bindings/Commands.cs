@@ -1787,8 +1787,8 @@ public static class Commands
 /// <summary>One goal as it is sent: no <c>Id</c> on a new row (core <c>GoalDraft</c>).</summary>
 /// <remarks>
 /// The server replaces goals whole, so <c>targetDate</c> has to be sent back or a save erases a date
-/// set on web (task a2174b80, core ADEV-588). <c>metric</c> is left out: the server keeps the stored
-/// block on omit.
+/// set on web (task a2174b80, core ADEV-588). <c>metric</c> is sent whole once the editor holds one
+/// (task c77aec67); left out, the server keeps the stored block.
 /// </remarks>
 public sealed record GoalDraft(
     [property: JsonPropertyName("id")] string? Id,
@@ -1796,7 +1796,8 @@ public sealed record GoalDraft(
     [property: JsonPropertyName("measure")] string? Measure,
     [property: JsonPropertyName("target")] string? Target,
     [property: JsonPropertyName("current")] string? Current,
-    [property: JsonPropertyName("targetDate")] string? TargetDate = null);
+    [property: JsonPropertyName("targetDate")] string? TargetDate = null,
+    [property: JsonPropertyName("metric")] GoalMetric? Metric = null);
 
 /// <summary>One guardrail as it is sent: <c>stated</c> or <c>enforced</c> (core <c>GuardrailDraft</c>).</summary>
 /// <remarks>

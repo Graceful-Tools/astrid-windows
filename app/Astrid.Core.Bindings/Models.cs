@@ -2862,6 +2862,43 @@ public sealed record Goal
 
     /// <summary>The day the target should be hit, <c>YYYY-MM-DD</c> (web ADEV-359, core ADEV-588).</summary>
     [JsonPropertyName("targetDate")] public string? TargetDate { get; init; }
+
+    /// <summary>The typed number behind the free text; null on a prose goal (core <c>GoalMetric</c>).</summary>
+    [JsonPropertyName("metric")] public GoalMetric? Metric { get; init; }
+}
+
+/// <summary>
+/// A goal's measure as numbers (core <c>GoalMetric</c>, web ADEV-270). <c>current</c>,
+/// <c>measuredAt</c> and <c>state</c> are the server's; an editor sends the block back whole.
+/// </summary>
+public sealed record GoalMetric
+{
+    [JsonPropertyName("unit")] public string? Unit { get; init; }
+
+    /// <summary><c>up</c> or <c>down</c>: which way is better. Required on the wire, so never null.</summary>
+    [JsonPropertyName("direction")] public string Direction { get; init; } = "up";
+
+    [JsonPropertyName("target")] public double? Target { get; init; }
+
+    [JsonPropertyName("baseline")] public double? Baseline { get; init; }
+
+    [JsonPropertyName("current")] public double? Current { get; init; }
+
+    [JsonPropertyName("measuredAt")] public string? MeasuredAt { get; init; }
+
+    [JsonPropertyName("source")] public MetricSource? Source { get; init; }
+
+    [JsonPropertyName("staleAfterHours")] public double? StaleAfterHours { get; init; }
+
+    [JsonPropertyName("state")] public string? State { get; init; }
+}
+
+/// <summary>Where a goal's or a guardrail's number is read from: a connector and the metric's key.</summary>
+public sealed record MetricSource(string ConnectorId, string MetricKey)
+{
+    [JsonPropertyName("connectorId")] public string ConnectorId { get; init; } = ConnectorId;
+
+    [JsonPropertyName("metricKey")] public string MetricKey { get; init; } = MetricKey;
 }
 
 /// <summary>One guardrail: what must not happen, and whether a person or a program checks it.</summary>

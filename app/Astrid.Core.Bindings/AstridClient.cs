@@ -154,6 +154,22 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// Which way a goal's metric is better, <c>up</c> or <c>down</c>, from its target against its
+    /// reading — the rules door's <c>projectGoalDirection</c> (core ADEV-595, task c77aec67). Web's
+    /// <c>inferDirection</c>, which the goals editor must not work out for itself.
+    /// </summary>
+    /// <remarks>
+    /// No reading, or one equal to the target, keeps <paramref name="previous"/>. A refusal keeps it
+    /// too (or <c>up</c>), because a direction is not worth throwing over while a person types.
+    /// </remarks>
+    public static string GoalDirection(double target, double? current, string? previous)
+    {
+        var request = JsonSerializer.Serialize(new { kind = "projectGoalDirection", target, current, previous });
+        var answer = AstridResponse.Parse(Rule(request));
+        return (answer.Ok ? answer.ValueAs<string>() : null) ?? previous ?? "up";
+    }
+
+    /// <summary>
     /// Which CLDR category <paramref name="count"/> selects in <paramref name="locale"/> — the row
     /// a plural key's word is read from (task b656efce).
     /// </summary>

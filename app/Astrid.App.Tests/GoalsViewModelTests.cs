@@ -217,4 +217,198 @@ public sealed class GoalsViewModelTests
         Assert.Null(GoalsViewModel.Draft(rail, "Spend under budget", "stated").Check);
         Assert.Null(GoalsViewModel.Draft((Goal?)null, "New", null, null, null).TargetDate);
     }
+
+    // ── Target date, metric source and guardrail limit (task c77aec67, core ADEV-595) ──────────
+
+    private static object MetricAnswer() => new
+    {
+        listId = "l1",
+        projectId = "p1",
+        projectName = "Fund",
+        goals = new object[]
+        {
+            new
+            {
+                id = "g1", statement = "Cut churn", target = "5", targetDate = "2027-03-01",
+                metric = new
+                {
+                    direction = "up", target = 5.0, current = 10.0, unit = "%",
+                    source = new { connectorId = "c1", metricKey = "churn" },
+                },
+            },
+        },
+        guardrails = new object[]
+        {
+            new
+            {
+                id = "r1", statement = "Spend under budget", kind = "enforced",
+                check = new
+                {
+                    type = "metric", source = new { connectorId = "c1", metricKey = "spend" },
+                    op = "<=", threshold = 100, unit = "USD",
+                },
+            },
+            new
+            {
+                id = "r2", statement = "Ask before deploying", kind = "enforced",
+                check = new { type = "policy", field = "deploy", atLeast = "ask" },
+            },
+        },
+        canEdit = true,
+    };
+
+    private static async Task<GoalsViewModel> LoadedWithMetrics(FakeCore core)
+    {
+        core.AnswerOk("getListGoals", MetricAnswer());
+        var goals = new GoalsViewModel(core);
+        await goals.LoadForListAsync("l1");
+        return goals;
+    }
+
+    /// <summary>The target date is typed, not only carried: a new one is sent, a cleared one goes.</summary>
+    [Fact]
+    public async Task A_goal_sends_the_target_date_typed_task_c77aec67()
+    {
+        var goals = await LoadedWithMetrics(new FakeCore());
+        var goal = Assert.Single(goals.Goals);
+
+        Assert.Equal("2027-06-30",
+            GoalsViewModel.Draft(goal, "Cut churn", null, "5", null, "2027-06-30", goal.Metric?.Source).TargetDate);
+        Assert.Null(GoalsViewModel.Draft(goal, "Cut churn", null, "5", null, " ", goal.Metric?.Source).TargetDate);
+
+        // The date picker's value, both ways, in the server's YYYY-MM-DD.
+        Assert.Equal(new DateTimeOffset(2027, 3, 1, 0, 0, 0, TimeSpan.Zero).Date, GoalsViewModel.DateOf("2027-03-01")?.Date);
+        Assert.Null(GoalsViewModel.DateOf("next spring"));
+        Assert.Equal("2027-03-01", GoalsViewModel.DateText(new DateTimeOffset(2027, 3, 1, 15, 0, 0, TimeSpan.FromHours(-8))));
+        Assert.Null(GoalsViewModel.DateText(null));
+    }
+
+    /// <summary>
+    /// A plain-number target sets the metric's target too, and which way is better is the core's
+    /// answer (projectGoalDirection) from the target against the reading, as on web. Words stay prose,
+    /// and an untouched target leaves the metric as the server sent it.
+    /// </summary>
+    [Fact]
+    public async Task A_number_target_sets_the_metric_and_the_core_says_its_direction_task_c77aec67()
+    {
+        var goals = await LoadedWithMetrics(new FakeCore());
+        var goal = Assert.Single(goals.Goals);
+        Assert.Equal(10.0, goal.Metric?.Current);
+
+        var lower = GoalsViewModel.Draft(goal, "Cut churn", null, "3", null, goal.TargetDate, goal.Metric?.Source);
+        Assert.Equal(3.0, lower.Metric?.Target);
+        Assert.Equal("down", lower.Metric?.Direction);
+        // The server's half of the block rides along untouched.
+        Assert.Equal(10.0, lower.Metric?.Current);
+        Assert.Equal("%", lower.Metric?.Unit);
+
+        var prose = GoalsViewModel.Draft(goal, "Cut churn", null, "much lower", null, goal.TargetDate, goal.Metric?.Source);
+        Assert.Null(prose.Metric?.Target);
+
+        var untouched = GoalsViewModel.Draft(goal, "Cut churn", null, "5", null, goal.TargetDate, goal.Metric?.Source);
+        Assert.Equal(goal.Metric, untouched.Metric);
+
+        // A new goal with a number and no reading starts its metric at the core's default.
+        var fresh = GoalsViewModel.Draft(null, "Grow", null, "12", null, null, null);
+        Assert.Equal(12.0, fresh.Metric?.Target);
+        Assert.Equal("up", fresh.Metric?.Direction);
+        Assert.Null(GoalsViewModel.Draft(null, "Grow", null, "lots", null, null, null).Metric);
+    }
+
+    /// <summary>
+    /// Where the number is read from: a connector and a metric key, sent with the metric. A source
+    /// with only one half is left out until it is complete, as web's editor does; None clears it.
+    /// </summary>
+    [Fact]
+    public async Task A_metric_source_is_sent_and_a_half_typed_one_is_left_out_task_c77aec67()
+    {
+        var core = new FakeCore();
+        var goals = await LoadedWithMetrics(core);
+        var goal = Assert.Single(goals.Goals);
+
+        core.AnswerOk("setListGoals", MetricAnswer());
+        await goals.SaveAsync(
+            [GoalsViewModel.Draft(goal, "Cut churn", null, "5", null, goal.TargetDate, new MetricSource("c2", "mau"))],
+            []);
+        var sent = core.Sent.Last(json => json.Contains("\"kind\":\"setListGoals\""));
+        Assert.Contains("\"source\":{\"connectorId\":\"c2\",\"metricKey\":\"mau\"}", sent);
+        Assert.Contains("\"direction\":\"up\"", sent);
+
+        var halfTyped = GoalsViewModel.Draft(goal, "Cut churn", null, "5", null, null, new MetricSource("c2", " "));
+        Assert.NotNull(halfTyped.Metric);
+        Assert.Null(halfTyped.Metric!.Source);
+        Assert.Null(GoalsViewModel.Draft(goal, "Cut churn", null, "5", null, null, null).Metric?.Source);
+        Assert.Null(GoalsViewModel.Draft(null, "New", null, null, null, null, new MetricSource("", "mau")).Metric);
+    }
+
+    /// <summary>
+    /// What a source can be picked from: the project's metric connectors, read when the editor
+    /// opens. A list in no project has none to read, so nothing is asked.
+    /// </summary>
+    [Fact]
+    public async Task The_source_picker_offers_the_projects_metric_connectors_task_c77aec67()
+    {
+        var core = new FakeCore();
+        var goals = await LoadedWithMetrics(core);
+        core.AnswerOk("getProjectConnectors", new
+        {
+            projectId = "p1",
+            connectors = new object[]
+            {
+                new { id = "c1", projectId = "p1", kind = "metric", serviceKey = "posthog", name = "PostHog", state = "ok" },
+                new { id = "c3", projectId = "p1", kind = "experiment", serviceKey = "growthbook", name = "GrowthBook", state = "ok" },
+            },
+        });
+
+        await goals.LoadSourcesAsync();
+
+        Assert.Contains(core.Sent, json => json.Contains("\"kind\":\"getProjectConnectors\"") && json.Contains("\"p1\""));
+        Assert.Equal(["c1"], goals.MetricConnectors.Select(connector => connector.Id));
+
+        var orphan = new FakeCore().AnswerOk("getListGoals", ListAnswer(projectId: null));
+        var noProject = new GoalsViewModel(orphan);
+        await noProject.LoadForListAsync("l1");
+        await noProject.LoadSourcesAsync();
+        Assert.DoesNotContain(orphan.Sent, json => json.Contains("\"getProjectConnectors\""));
+        Assert.Empty(noProject.MetricConnectors);
+    }
+
+    /// <summary>
+    /// An enforced guardrail's limit is a metric check: a source, at most or at least, and a
+    /// threshold. What the editor does not show (the unit, the server's reading) rides along; a
+    /// policy check it cannot edit is kept; stated drops the check.
+    /// </summary>
+    [Fact]
+    public async Task An_enforced_guardrails_limit_is_sent_as_a_metric_check_task_c77aec67()
+    {
+        var goals = await LoadedWithMetrics(new FakeCore());
+        var spend = goals.Guardrails[0];
+        var policy = goals.Guardrails[1];
+
+        var limit = GoalsViewModel.LimitOf(spend);
+        Assert.Equal(new MetricSource("c1", "spend"), limit?.Source);
+        Assert.Equal("<=", limit?.Op);
+        Assert.Equal(100.0, limit?.Threshold);
+        Assert.Null(GoalsViewModel.LimitOf(policy));
+
+        var raised = GoalsViewModel.Draft(spend, "Spend under budget", "enforced",
+            new MetricLimit(new MetricSource("c1", "spend"), ">=", 250));
+        var check = raised.Check!.Value;
+        Assert.Equal("metric", check.GetProperty("type").GetString());
+        Assert.Equal(">=", check.GetProperty("op").GetString());
+        Assert.Equal(250.0, check.GetProperty("threshold").GetDouble());
+        Assert.Equal("spend", check.GetProperty("source").GetProperty("metricKey").GetString());
+        Assert.Equal("USD", check.GetProperty("unit").GetString());
+
+        var linked = GoalsViewModel.Draft(null, "Keep errors low", "enforced",
+            new MetricLimit(new MetricSource("c1", "errors"), "<=", null)).Check!.Value;
+        Assert.False(linked.TryGetProperty("op", out _));
+        Assert.False(linked.TryGetProperty("threshold", out _));
+
+        Assert.Equal("policy", GoalsViewModel.Draft(policy, "Ask before deploying", "enforced",
+            new MetricLimit(null, "<=", null)).Check!.Value.GetProperty("type").GetString());
+        Assert.Null(GoalsViewModel.Draft(spend, "Spend under budget", "enforced", new MetricLimit(new MetricSource("c1", ""), "<=", 5)).Check);
+        Assert.Null(GoalsViewModel.Draft(spend, "Spend under budget", "stated",
+            new MetricLimit(new MetricSource("c1", "spend"), "<=", 5)).Check);
+    }
 }
