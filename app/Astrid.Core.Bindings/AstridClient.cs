@@ -101,6 +101,23 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// Which state symbol leads a board column's header — the rules door's
+    /// <c>boardColumnSymbol</c> (astrid-core ADEV-512, register DS41; task e7aa0a0c).
+    /// </summary>
+    /// <remarks>
+    /// <paramref name="id"/> and <paramref name="kind"/> are the column's, as the board answer sends
+    /// them. The name is the art's: <c>design/assets/board-state/board-state-&lt;name&gt;.svg</c>.
+    /// Null is a custom column, which keeps the symbol's slot empty, and also a refusal, because a
+    /// header without its symbol is a better failure than a board that will not draw.
+    /// </remarks>
+    public static string? BoardColumnSymbol(string id, string kind)
+    {
+        var request = JsonSerializer.Serialize(new { kind = "boardColumnSymbol", id, columnKind = kind });
+        var answer = AstridResponse.Parse(Rule(request));
+        return answer.Ok ? answer.ValueAs<string>() : null;
+    }
+
+    /// <summary>
     /// What a list's Recently completed window picker offers, with <paramref name="window"/> ticked
     /// — the core's <c>recentlyCompletedPicks</c> rule (task abacbc78, astrid-core ADEV-577).
     /// </summary>

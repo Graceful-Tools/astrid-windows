@@ -327,10 +327,26 @@
                                         Style="{StaticResource BoardColumnHeaderStyle}">
                                     <Grid ColumnSpacing="{StaticResource AstridSpace8}">
                                         <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0" Spacing="{StaticResource AstridSpace2}">
+                                        <!--
+                                            The state symbol, DS40/DS41 (task e7aa0a0c): the core
+                                            says which, the art is the shared file. Its slot is
+                                            the cards' leading control - 32 wide, starting where
+                                            a card's control starts (the body's 10, the card's
+                                            hairline and its 8, so 9 inside this header's 10) -
+                                            and the title starts one row gap (12) after it, at
+                                            the cards' text column. A custom column keeps the
+                                            slot empty, so its title starts in the same place.
+                                        -->
+                                        <Grid Grid.Column="0"
+                                              Style="{StaticResource BoardColumnSymbolSlotStyle}">
+                                            <views:BoardColumnSymbolView Symbol="{x:Bind Symbol}"
+                                                                         HorizontalAlignment="Center" />
+                                        </Grid>
+                                        <StackPanel Grid.Column="1" Spacing="{StaticResource AstridSpace2}">
                                             <!-- The name alone: the count is the pill
                                                  beside it, and saying it twice is how a
                                                  column comes to read "Inbox (15) 15". -->
@@ -346,7 +362,7 @@
                                                        Visibility="{x:Bind Description, Converter={StaticResource Visible}}" />
                                         </StackPanel>
                                         <!-- The header badge, DS37 (task ec8cab8a). -->
-                                        <Border Grid.Column="1"
+                                        <Border Grid.Column="2"
                                                 Style="{StaticResource BoardHeaderBadgeStyle}">
                                             <!-- Every card in the column, not just the
                                                  ones loaded — the same distinction the

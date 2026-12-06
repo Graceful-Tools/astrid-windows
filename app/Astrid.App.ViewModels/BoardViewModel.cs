@@ -520,7 +520,19 @@ public sealed class BoardColumnView
         // board opens a callout anchored to the card now, as the Mac and the iPad do, so the cards
         // are just the cards and nothing moves when one is opened.
         ExpandedTaskId = expandedTaskId;
+        Symbol = AstridClient.BoardColumnSymbol(column.Id, column.Kind);
     }
+
+    /// <summary>
+    /// The state symbol leading the header — <c>ideas</c>, <c>ready</c>, <c>doing</c>,
+    /// <c>waiting</c>, <c>results</c> or <c>done</c> — or null for a custom column (task e7aa0a0c,
+    /// register DS40/DS41).
+    /// </summary>
+    /// <remarks>
+    /// The core's choice, by the column's kind and id and never its name, so a renamed built-in
+    /// keeps its symbol. Asked once, when the column is built: it waits on nothing.
+    /// </remarks>
+    public string? Symbol { get; }
 
     /// <summary>A status role, or one of the two virtual ids for Inbox and Done.</summary>
     public string Id => _column.Id;

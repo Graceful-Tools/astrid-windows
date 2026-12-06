@@ -154,6 +154,14 @@
     <Content Include="Assets\Astrid.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!--
+      The board column symbols (task e7aa0a0c, register DS40/DS41): astrid-core's shared art,
+      vendored at design/assets/board-state/ and linked, so the file the shell draws is the file
+      every other client draws. BoardColumnSymbolView reads them from beside the executable.
+    -->
+    <Content Include="..\..\design\assets\board-state\*.svg" Link="Assets\BoardState\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>
