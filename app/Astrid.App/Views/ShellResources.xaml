@@ -224,6 +224,31 @@
     <x:Double x:Key="DetailFieldGap">8</x:Double>
 
     <!--
+        The task column's text edge, shared by the rows and the list header (DS39, task 6e0bf660).
+
+        DS39: a row's title, its metadata and the list header's title start in one column — the
+        row's padding, then the leading control, then the row gap, measured from the card's
+        leading edge — and the header shares the rows' outer margin, with its leading glyph
+        centred in the leading control's column. The header used to sit on a margin of its own
+        with the list picture in an Auto column, so its name started left of the titles under it
+        on a list with no picture and right of them on a list with one.
+
+        So the two sides name the same terms: `TaskColumnMargin` is the list's margin and the
+        header frame's, `RowLeadingColumn` is the row mark's width and the header's first column,
+        and the frame takes the row card's 1px border and `AstridRowPadding`. The border is
+        transparent on the header because it is there for its width, not to be seen.
+        `ListHeaderAlignmentTests` sums both sides.
+    -->
+    <x:Double x:Key="RowLeadingColumn">32</x:Double>
+    <Thickness x:Key="TaskColumnMargin">12,4,12,0</Thickness>
+    <Style x:Key="ListHeaderFrame" TargetType="Border">
+        <Setter Property="Margin" Value="{StaticResource TaskColumnMargin}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Padding" Value="{StaticResource AstridRowPadding}" />
+    </Style>
+
+    <!--
         How wide a selection outline is (astrid-core DS5, task 787c7aa5).
 
         A density lookup, not a constant: the tokens carry `size.compact.selection-outline` at 1.5
