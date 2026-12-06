@@ -10,6 +10,12 @@
 # that is present but empty does not count. Values are never read into anything that is logged.
 $script:FixallProductionKey = '^(DATABASE_URL_DIRECT\w*|\w+_PROD(_\w+)?|VERCEL_\w+|NEON_API_KEY|\w*PRIVATE_KEY)=.'
 
+# A connection string whose HOST is this machine is a dev database, whatever the key is called:
+# astrid-web's own setup puts the local Postgres in DATABASE_URL_DIRECT (task 43a4856c). The host is
+# what follows the last '@' of the authority (or '//' when there are no credentials), so a password
+# that happens to say "localhost" excuses nothing.
+$script:FixallLocalDatabaseUrl = '^[A-Za-z0-9_]+=["'']?[a-z][a-z0-9+.-]*://([^/@]*@|(?![^/]*@))(localhost|127\.0\.0\.1|\[::1\])([:/?"'']|$)'
+
 function Get-FixallSpill {
     <#
     .SYNOPSIS
@@ -39,6 +45,7 @@ function Get-FixallSpill {
     $envFile = Join-Path $WebRepo '.env.local'
     if (Test-Path $envFile) {
         $keys = @(Select-String -Path $envFile -Pattern $script:FixallProductionKey |
+                Where-Object { $_.Line -notmatch $script:FixallLocalDatabaseUrl } |
                 ForEach-Object { $_.Line.Split('=')[0] } | Select-Object -Unique)
         if ($keys.Count -gt 0) {
             return & $off ("astrid-web/.env.local holds production keys ($($keys -join ', ')), so this " +

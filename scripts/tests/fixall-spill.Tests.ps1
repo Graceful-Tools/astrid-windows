@@ -137,6 +137,24 @@ Invoke-Case 'every family of production key counts: _PROD, DATABASE_URL_DIRECT, 
     }
 }
 
+Invoke-Case '43a4856c: a database URL on this machine (localhost, 127.0.0.1) is a dev value, not a production key' {
+    foreach ($line in @('DATABASE_URL_DIRECT=postgresql://astrid:pw@localhost:5432/astrid',
+            'DATABASE_URL_DIRECT="postgres://u:p@127.0.0.1/astrid?sslmode=disable"',
+            'DATABASE_URL_DIRECT_TEST=postgres://u:p@[::1]:5432/t')) {
+        $web = New-WebCheckout $true ($Dev + @($line))
+        try { Assert-Match "still on for $($line.Split('=')[0]) at a local host" '^on' (Get-FixallSpill -WebRepo $web -Setting '').Note }
+        finally { Remove-Item $web -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    # ...but the same name pointing anywhere else still counts, and a local-looking word elsewhere
+    # in the URL does not excuse it.
+    foreach ($line in @('DATABASE_URL_DIRECT=postgres://u:p@ep-x.neon.tech/db',
+            'DATABASE_URL_DIRECT=postgres://localhost:p@db.example.com/db')) {
+        $web = New-WebCheckout $true ($Dev + @($line))
+        try { Assert-Equal "off for a remote $($line.Split('=')[0])" 0 @((Get-FixallSpill -WebRepo $web -Setting '').Args).Count }
+        finally { Remove-Item $web -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 Invoke-Case 'a production key left empty is not a key' {
     $web = New-WebCheckout $true ($Dev + @('DATABASE_URL_PROD=', '# VERCEL_TOKEN=commented'))
     try { Assert-Match 'still on' '^on' (Get-FixallSpill -WebRepo $web -Setting '').Note }
