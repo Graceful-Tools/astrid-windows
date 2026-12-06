@@ -420,6 +420,28 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <!--
+        A person with no photo (astrid-core design register DS38, task 5375ed43): their initials
+        on the accent, in accent-text, semibold, filling the mark's whole shape — the leading
+        square of somebody else's task (inside DS31's priority border, which stays), the assignee
+        chip, and the account at the foot of the sidebar. The initials are the core's
+        (`User::initials`); a photo, where there is one, is drawn on top.
+    -->
+    <Style x:Key="InitialsFillStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource AstridAccent}" />
+    </Style>
+    <Style x:Key="InitialsTextStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{ThemeResource AstridAccentText}" />
+        <Setter Property="FontSize" Value="{StaticResource AstridTypeCompactLabelSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextLineBounds" Value="Tight" />
+    </Style>
+    <!-- The same, in the marks under 20px: the assignee chip, a swimlane card, a repeating task's loop. -->
+    <Style x:Key="InitialsSmallTextStyle" TargetType="TextBlock" BasedOn="{StaticResource InitialsTextStyle}">
+        <Setter Property="FontSize" Value="8" />
+    </Style>
+    <!--
         The finished-on pill under a Done card's title (Jon, 2026-11-19; the same pill on every
         platform): astrid-core's DS33 pill in Done's meaning, the accent (task ec8cab8a). The
         accent at 15% behind it, the same at 40% around it, `pill.padding-x` × `-y`, and the label

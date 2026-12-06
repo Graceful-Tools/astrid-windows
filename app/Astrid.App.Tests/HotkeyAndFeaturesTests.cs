@@ -101,4 +101,23 @@ public sealed class HotkeyAndFeaturesTests
         Assert.Equal("D", theirs.AssigneeInitial);
         Assert.True(nobody.LeadingIsSquare);
     }
+
+    /// <summary>
+    /// DS38 (task 5375ed43): somebody else's square is their initials on the accent, and the
+    /// initials are the core's — read off the leading control, not worked out here. Nobody's square
+    /// stays the unassigned mark with no fill (DS31).
+    /// </summary>
+    [Fact]
+    public void Somebody_elses_square_draws_the_cores_initials_on_the_accent_task_5375ed43()
+    {
+        var theirs = JsonSerializer.Deserialize<TaskRow>(
+            """{"id":"t1","title":"t","leading":{"kind":"avatar","userId":"u2","initials":"DA"},"assignee":{"id":"u2","name":"Dana Ames"}}""")!;
+        var nobody = JsonSerializer.Deserialize<TaskRow>(
+            """{"id":"t2","title":"t","leading":{"kind":"unassigned"}}""")!;
+
+        Assert.Equal("DA", theirs.Leading.Initials);
+        Assert.True(theirs.LeadingIsAvatar);
+        Assert.Equal("DA", theirs.AvatarInitials);
+        Assert.False(nobody.LeadingIsAvatar);
+    }
 }

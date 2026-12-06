@@ -65,12 +65,23 @@
                             core decided which of the two this task gets, so a card here and a row
                             in the list cannot disagree about one task.
                         -->
+                        <!--
+                            Somebody else's: their initials on the accent (DS38, task 5375ed43),
+                            filling the inside of the priority square drawn over it.
+                        -->
+                        <Border Style="{StaticResource InitialsFillStyle}"
+                                Width="16" Height="16" CornerRadius="{StaticResource AstridRadiusSmall}"
+                                Visibility="{x:Bind LeadingIsAvatar, Converter={StaticResource Visible}}">
+                            <TextBlock Style="{StaticResource InitialsSmallTextStyle}"
+                                       Text="{x:Bind AvatarInitials}" />
+                        </Border>
                         <Border Style="{StaticResource SwimlaneMarkSquareStyle}"
                                 local:PriorityOutline.Priority="{x:Bind Priority}"
                                 Visibility="{x:Bind LeadingIsCheckbox, Converter={StaticResource NotVisible}}">
                             <TextBlock Style="{StaticResource SwimlaneMarkTextStyle}"
                                        Text="{x:Bind (bindings:TaskRow), Converter={StaticResource LeadingMark}}"
-                                       local:PriorityOutline.Priority="{x:Bind Priority}" />
+                                       local:PriorityOutline.Priority="{x:Bind Priority}"
+                                       Visibility="{x:Bind LeadingIsAvatar, Converter={StaticResource NotVisible}}" />
                         </Border>
                     </Grid>
                     <StackPanel Grid.Column="1">

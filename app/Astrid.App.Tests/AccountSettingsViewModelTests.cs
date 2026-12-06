@@ -104,6 +104,32 @@ public sealed class AccountSettingsViewModelTests
     }
 
     /// <summary>
+    /// DS38 (task 5375ed43): with no photo the account mark at the foot of the sidebar is the
+    /// person's initials on the accent, not an empty circle. The initials are the core's
+    /// (<c>User::initials</c>, carried beside the user), never worked out here.
+    /// </summary>
+    [Fact]
+    public async Task The_account_mark_reads_the_cores_initials_task_5375ed43()
+    {
+        var core = new FakeCore().AnswerOk("settings", new
+        {
+            user = new { id = "me", name = "Smoke Tester" },
+            initials = "ST",
+            reminderSettings = new { enablePushReminders = true, enableEmailReminders = true },
+            offsets = Array.Empty<object>(),
+            timezone = "+00:00",
+        });
+        var settings = new SettingsViewModel(core);
+        var view = settings.Account;
+        Assert.Equal(string.Empty, view.Initials);
+
+        await settings.LoadAsync();
+
+        Assert.Equal("ST", view.Initials);
+        Assert.Null(view.PhotoUrl);
+    }
+
+    /// <summary>
     /// The profile is saved on the button: a changed name goes as one write and the screen
     /// redraws from the answer; a photo goes by path for the core to upload (task 19fd9289).
     /// </summary>

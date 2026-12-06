@@ -201,6 +201,25 @@ public sealed record TaskRow
     /// </remarks>
     public bool LeadingIsRepeatSquare => LeadingIsSquare && IsRepeating;
 
+    /// <summary>
+    /// Somebody else's task: their initials on the accent, inside the priority border (DS38,
+    /// task 5375ed43). Nobody's square is not this — it keeps the unassigned mark with no fill.
+    /// </summary>
+    public bool LeadingIsAvatar => Leading.Kind == "avatar";
+
+    /// <summary>
+    /// The accent fill under a plain square: somebody else's task that does not repeat. A view
+    /// binds one flag per element rather than combining two (see <see cref="LeadingIsPlainSquare"/>).
+    /// </summary>
+    public bool LeadingIsPlainAvatar => LeadingIsAvatar && !IsRepeating;
+
+    /// <summary>
+    /// The initials in somebody else's square: the core's, off the leading control. The first
+    /// letter below stands in only while the pinned core is older than that field.
+    /// </summary>
+    public string AvatarInitials =>
+        Leading.Initials.Length > 0 ? Leading.Initials : AssigneeInitial;
+
     /// <summary>What goes in the square for somebody else's task: the first letter of their name.</summary>
     public string AssigneeInitial
     {
@@ -286,6 +305,13 @@ public sealed record LeadingControl
     [JsonPropertyName("kind")] public string Kind { get; init; } = "unassigned";
 
     [JsonPropertyName("userId")] public string? UserId { get; init; }
+
+    /// <summary>
+    /// An avatar's initials, drawn on the accent while the photo is missing (design register
+    /// DS38, task 5375ed43) — the core's <c>User::initials</c>, so no client words its own. Empty
+    /// for the other kinds, and from a core older than the field.
+    /// </summary>
+    [JsonPropertyName("initials")] public string Initials { get; init; } = string.Empty;
 }
 
 /// <summary>A list, drawn as a chip on a row.</summary>
@@ -1428,6 +1454,12 @@ public sealed record ReminderOffset
 public sealed record AccountSettings
 {
     [JsonPropertyName("user")] public UserSummary? User { get; init; }
+
+    /// <summary>
+    /// The signed-in person's initials, for the account mark drawn while there is no photo (DS38,
+    /// task 5375ed43). The core's <c>User::initials</c>; null signed out and from an older core.
+    /// </summary>
+    [JsonPropertyName("initials")] public string? Initials { get; init; }
 
     [JsonPropertyName("reminderSettings")]
     public ReminderSettings ReminderSettings { get; init; } = new();
