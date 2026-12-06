@@ -8,6 +8,7 @@ output, all at the single revision in [`REVISION`](./REVISION):
 | `tokens.resolved.json` | `design/generated/tokens.resolved.json` | `DesignTokenTests`, against the brushes in `App.xaml` |
 | `AstridCheckbox.xaml` | `design/generated/windows/AstridCheckbox.xaml` | `DesignTokenTests`, against its own `body-sha256` |
 | `AstridTokens.xaml` | `design/generated/windows/AstridTokens.xaml` | `DesignTokenTests`, against its own `body-sha256` **and** against every themed brush in `App.xaml` |
+| `assets/board-state/*.svg` | `design/assets/board-state/*.svg` (DS40/DS41), taken at the **pin** `a04faac` | `BoardViewModelTests`: one file for every symbol the core answers. Linked into the app and drawn as they are by `BoardColumnSymbolView` (task e7aa0a0c) |
 
 Together they are the one source for how Astrid looks — every theme's colours, the brand's accent,
 and the shared checkbox art — and they are to appearance what the core's `contracts/fixtures` are

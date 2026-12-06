@@ -509,6 +509,18 @@
         <Setter Property="Padding" Value="{StaticResource AstridBoardColumnHeaderPadding}" />
     </Style>
     <!--
+        The header's symbol slot (DS40/DS41, task e7aa0a0c): the cards' 32 leading control,
+        starting where a card's control starts - the body's 10, the card's hairline and its 8, so
+        9 inside the header's 10 - and ending one row gap (4 here + the header's column spacing
+        8 = 12) before the title, which is the cards' text column.
+    -->
+    <Thickness x:Key="AstridBoardColumnSymbolSlotMargin">9,0,4,0</Thickness>
+    <Style x:Key="BoardColumnSymbolSlotStyle" TargetType="Grid">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Margin" Value="{StaticResource AstridBoardColumnSymbolSlotMargin}" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <!--
         An empty board column (astrid-core DS36, task e0692268): the art beside a speech bubble
         whose tail points at it, as iOS and the Mac draw it since ADEV-166 and web's
         AstridEmptyState. The art is `layout.compact.empty-art` (this shell takes the compact steps,

@@ -156,6 +156,53 @@ public sealed class BoardViewModelTests
         Assert.Null(view.Columns[1].EmptyFramePath);
     }
 
+    /// <summary>
+    /// Each column header leads with the state symbol the core chose for it (task e7aa0a0c,
+    /// register DS40/DS41): Inbox and Done by kind, the built-in roles by id, so a renamed Waiting
+    /// keeps its hourglass, and a custom column gets none.
+    /// </summary>
+    [Fact]
+    public async Task TaskE7aa0a0c_a_column_carries_the_symbol_the_core_chose()
+    {
+        var core = new FakeCore().AnswerOk("board", Board(
+            Column("__virtual_inbox__", "Inbox", "inbox"),
+            Column("waiting", "On hold", "status"),
+            Column("qa", "QA", "status"),
+            Column("__virtual_done__", "Done", "done")));
+        var view = new BoardViewModel(core);
+
+        await view.LoadAsync("l1");
+
+        Assert.Equal("ideas", view.Columns[0].Symbol);
+        Assert.Equal("waiting", view.Columns[1].Symbol);
+        Assert.Null(view.Columns[2].Symbol);
+        Assert.Equal("done", view.Columns[3].Symbol);
+    }
+
+    /// <summary>
+    /// Every symbol the core can answer has its art vendored beside the design tokens, as the
+    /// shared file, so nothing in the shell redraws it (task e7aa0a0c).
+    /// </summary>
+    [Theory]
+    [InlineData("ideas")]
+    [InlineData("ready")]
+    [InlineData("doing")]
+    [InlineData("waiting")]
+    [InlineData("results")]
+    [InlineData("done")]
+    public void TaskE7aa0a0c_every_symbol_has_its_vendored_art(string name)
+    {
+        var root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "design", "REVISION")))
+        {
+            root = Path.GetDirectoryName(root) ?? throw new InvalidOperationException("no design/ above the tests");
+        }
+
+        var svg = File.ReadAllText(Path.Combine(root, "design", "assets", "board-state", $"board-state-{name}.svg"));
+        // Line art in the ink the client chooses: the view swaps currentColor for the muted brush.
+        Assert.Contains("stroke=\"currentColor\"", svg);
+    }
+
     /// <summary>A list that belongs to no board is not an error; there is simply nothing to draw.</summary>
     [Fact]
     public async Task A_list_with_no_board_shows_nothing_and_says_nothing()
