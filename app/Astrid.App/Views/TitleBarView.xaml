@@ -17,9 +17,11 @@
         small icon beside the name). The caption buttons stay Windows' own, at the right; they
         take their colours from the theme the window is wearing.
 
-        A transparent background would not do: the drag region has to be hit-testable, and the
-        layer brush is what lets this strip read as part of the sidebar rather than a bar over
-        it.
+        A transparent background would not do: the drag region has to be hit-testable, and
+        wearing the sidebar's own `sidebar-bg` is what lets this strip read as part of the
+        sidebar rather than a bar over it. In Ocean both wear the veil instead, so the wash shows
+        through (WearSurface, task ff134135). The ground is a Style setter so that the veil can
+        be a local value over it.
 
         The left 260 of the strip is the BRAND HEADER — web's sidebar header, in the control that
         owns this corner of the window (task 20dcc235, the Windows half of AWTD-1180). It is
@@ -32,7 +34,12 @@
         hands an element to Windows, which then swallows the input over it, so a button inside
         would be drawn and never clickable.
     -->
-    <Grid Height="36" Background="{ThemeResource LayerFillColorDefaultBrush}">
+    <Grid x:Name="TitleStrip" Height="36">
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <Setter Property="Background" Value="{ThemeResource AstridSidebarBg}" />
+            </Style>
+        </Grid.Style>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />

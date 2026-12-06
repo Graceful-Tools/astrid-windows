@@ -69,6 +69,30 @@ public sealed partial class SidebarView : UserControl
         }
     }
 
+    /// <summary>
+    /// The sidebar's ground: Ocean's veil, or `sidebar-bg` (task ff134135).
+    /// </summary>
+    /// <remarks>
+    /// The same shape as <c>SignInOverlay.WearSurface</c>. The token sits in a Style setter as a
+    /// ThemeResource, so it follows the appearance by itself. Ocean is a local value laid over it,
+    /// and clearing that value hands the ground back. The veil is a root key, the same in every
+    /// appearance, so it is safe to read off the application.
+    /// </remarks>
+    internal void WearSurface(bool ocean)
+    {
+        if (ocean)
+        {
+            var veil = (Brush)Application.Current.Resources["AstridOceanVeil"];
+            SidebarPanel.Background = veil;
+            SidebarRail.Background = veil;
+        }
+        else
+        {
+            SidebarPanel.ClearValue(Panel.BackgroundProperty);
+            SidebarRail.ClearValue(Border.BackgroundProperty);
+        }
+    }
+
     /// <summary>Make every live row resolve its style's theme brushes again; see <c>ShellPage.ApplyTheme</c>.</summary>
     internal void Restyle()
     {

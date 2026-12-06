@@ -405,6 +405,11 @@ public sealed partial class ShellPage : UserControl
         // saw was the light theme's (task 770625f8).
         SignIn.WearSurface(ocean);
 
+        // The chrome is `sidebar-bg` in every look but Ocean, where the wash shows through it
+        // (task ff134135).
+        Sidebar.WearSurface(ocean);
+        TitleBar.WearSurface(ocean);
+
         // Rows already on screen keep the colours of the theme they were born in unless their
         // style is re-attached; see Restyling.
         Rows.Restyle();

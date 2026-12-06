@@ -14,6 +14,22 @@ public sealed partial class TitleBarView : UserControl
     }
 
     /// <summary>
+    /// The strip's ground: Ocean's veil, or `sidebar-bg`, one surface with the sidebar under it
+    /// (task ff134135). See <c>SidebarView.WearSurface</c>, which this matches.
+    /// </summary>
+    internal void WearSurface(bool ocean)
+    {
+        if (ocean)
+        {
+            TitleStrip.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AstridOceanVeil"];
+        }
+        else
+        {
+            TitleStrip.ClearValue(Panel.BackgroundProperty);
+        }
+    }
+
+    /// <summary>
     /// What <c>Window.SetTitleBar</c> is given: the strip a person drags the window by.
     /// </summary>
     /// <remarks>

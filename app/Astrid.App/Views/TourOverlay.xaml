@@ -24,7 +24,7 @@
                 HorizontalAlignment="Center"
                 CornerRadius="{StaticResource AstridRadiusMedium}"
                 Padding="{StaticResource AstridInset24}"
-                Background="{ThemeResource LayerFillColorAltBrush}"
+                Background="{ThemeResource AstridSurface}"
                 BorderThickness="1"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
             <StackPanel Spacing="{StaticResource AstridSpace12}">
