@@ -491,6 +491,21 @@
         <Setter Property="Foreground" Value="{ThemeResource AstridTextSecondary}" />
     </Style>
     <!--
+        A sidebar list's count (task 43ab450c): web's `ListItem.tsx` badge, a capsule on
+        `count-bg` (DS9's count badge surface) with the count in the secondary text, 8 across and
+        4 down. The Mac draws plain secondary text; Windows keeps web's capsule (docs/PARITY.md).
+    -->
+    <Style x:Key="SidebarCountBadgeStyle" TargetType="Border">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="CornerRadius" Value="{StaticResource AstridRadiusXLarge}" />
+        <Setter Property="Background" Value="{ThemeResource AstridCountBg}" />
+    </Style>
+    <Style x:Key="SidebarCountTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource AstridTypeCompactLabelSize}" />
+        <Setter Property="Foreground" Value="{ThemeResource AstridTextSecondary}" />
+    </Style>
+    <!--
         A board column (astrid-core DS34, task 9fedf44e), in the compact form this pointer shell
         takes: the board inset 16 (`board-padding`), columns at least `board-column-min-width` 250
         sharing the rest (BoardColumnsPanel), 12 apart, the header 10 across, 10 above and 8 below,
