@@ -87,6 +87,10 @@ function Get-WakeVerdict {
     $keys = @()
     $listId = ''
     $reason = ''
+    # How many READY tasks the preflight saw, apart from attention. Guard 3 wakes for either; a
+    # CHAINED run starts only for the first (task 2d92bb93), which is the cloud's own rule - its
+    # slots after the first work `snapshot.queue` and nothing else (astrid-web agent-run.yml).
+    $queueCount = 0
     if ($artifact) {
         if ([int]$artifact.version -ne 1) {
             # Muting a key read out of a document whose shape we do not know is how an unanswered
@@ -97,12 +101,14 @@ function Get-WakeVerdict {
             $keys = @(@($artifact.wakeKeys) | Where-Object { $_ })
             $listId = [string]$artifact.listId
             $reason = [string]$artifact.reason
+            if ($artifact.snapshot -and $null -ne $artifact.snapshot.queue) { $queueCount = @($artifact.snapshot.queue).Count }
         }
     }
 
     if (-not $known) {
         # Nothing is muted for a verdict nobody could compute.
         $keys = @()
+        $queueCount = 0
         $said = @($output | Where-Object { "$_".Trim() } | Select-Object -Last 1)
         $reason = "unknown - the preflight exited $exitCode"
         if ($said.Count -gt 0) { $reason += ": $(("$($said[0])").Trim())" }
@@ -116,6 +122,7 @@ function Get-WakeVerdict {
         WakeKeys = $keys
         ListId   = $listId
         Reason   = $reason
+        QueueCount = $queueCount
         # What the preflight actually SAID, carried forward so the caller can read the run plan out
         # of it (scripts/lib/fixall-longrun.ps1, task 0216d83c) rather than ask the board a second
         # time. Two calls would be two answers that can disagree, and the second one costs a tick

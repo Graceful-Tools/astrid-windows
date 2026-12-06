@@ -257,13 +257,13 @@ Invoke-Case 'the after-run pass releases what this run left in Doing' {
     Assert-True 'and after the unfinished work is saved and pushed' ($after.Extent.StartOffset -gt $SaveWork.Extent.StartOffset)
 
     # ON THE WATCHDOG PATH TOO. A killed run is the likeliest way a claim is abandoned, and that
-    # branch ends the tick with Finish - so a release placed after it would never run in the one
-    # case it exists for.
+    # branch ends the run - so a release placed after it would never run in the one case it exists
+    # for. It RETURNS its FAILED line since task 2d92bb93, to the chain, which ends the tick on it.
     $killBranch = @($Ast.FindAll(
             { param($n) $n -is [System.Management.Automation.Language.IfStatementAst] }, $true) |
-        Where-Object { $_.Extent.Text -match '\$killed' -and $_.Extent.Text -match 'Finish' }) |
+        Where-Object { $_.Extent.Text -match '\$killed' -and $_.Extent.Text -match '(Finish|return)\s+"RESULT: FAILED' }) |
         Select-Object -First 1
-    Assert-True 'the watchdog branch still ends the tick' ($null -ne $killBranch)
+    Assert-True 'the watchdog branch still ends the run' ($null -ne $killBranch)
     if (-not $killBranch) { return }
     Assert-True 'and the release runs before it' ($after.Extent.StartOffset -lt $killBranch.Extent.StartOffset)
 }
