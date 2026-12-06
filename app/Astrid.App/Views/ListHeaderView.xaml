@@ -61,7 +61,7 @@
         -->
         <Grid Grid.Column="0" ColumnSpacing="{StaticResource AstridRowGap}" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="{StaticResource RowLeadingColumn}" />
+                <ColumnDefinition Width="Auto" MinWidth="{StaticResource RowLeadingColumn}" />
                 <ColumnDefinition Width="*" MinWidth="0" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>

@@ -33,9 +33,14 @@ public sealed class ListHeaderColumnTests
         app.Select(Seeds.PriorityListName);
         Thread.Sleep(800);
 
-        var rowTitle = Texts(app, Seeds.PriorityTitles[0]).OrderBy(e => e.Current.BoundingRectangle.Left).Last();
-        // The sidebar names the list too; the header's is the one furthest right.
-        var headerTitle = Texts(app, Seeds.PriorityListName).OrderBy(e => e.Current.BoundingRectangle.Left).Last();
+        var rowTitle = Texts(app, Seeds.PriorityTitles[0]).Single();
+        // The list's name is in three places: the sidebar, each row's list chip and the header.
+        // The header's is the topmost of those inside the task pane, which starts where the rows do.
+        var pane = Row(rowTitle).Current.BoundingRectangle.Left;
+        var headerTitle = Texts(app, Seeds.PriorityListName)
+            .Where(e => e.Current.BoundingRectangle.Left >= pane)
+            .OrderBy(e => e.Current.BoundingRectangle.Top)
+            .First();
 
         using var shot = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle));
         var png = shot.IsBlank()
@@ -51,6 +56,17 @@ public sealed class ListHeaderColumnTests
             + $"column. The picture is at {png}.");
 
         Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
+    }
+
+    private static AutomationElement Row(AutomationElement element)
+    {
+        var walker = TreeWalker.ControlViewWalker;
+        var current = element;
+        while (current is not null && current.Current.ControlType != ControlType.ListItem)
+        {
+            current = walker.GetParent(current);
+        }
+        return current ?? throw new InvalidOperationException("the row title is not in a row");
     }
 
     private static IReadOnlyList<AutomationElement> Texts(AstridApp app, string name)

@@ -484,7 +484,13 @@
                         </Button>
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource AstridSpace4}">
-                            <Grid ColumnSpacing="{StaticResource AstridSpace8}">
+                            <!--
+                                No ColumnSpacing: a Grid pays it beside a collapsed column too, so
+                                the hidden identifier pushed every title 8px right of its own
+                                metadata line (DS39, task 6e0bf660). The gap is the identifier's
+                                own margin now, and goes when it does.
+                            -->
+                            <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
@@ -498,7 +504,7 @@
                                 -->
                                 <TextBlock Grid.Column="0"
                                            Text="{x:Bind Identifier}"
-                                           Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Style="{StaticResource RowIdentifierStyle}"
                                            VerticalAlignment="Center"
                                            Foreground="{ThemeResource AstridTextMuted}"
                                            Visibility="{x:Bind ShowsIdentifier, Converter={StaticResource Visible}}" />

@@ -247,6 +247,15 @@
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Padding" Value="{StaticResource AstridRowPadding}" />
     </Style>
+    <!--
+        A row's key (AST-142) before its title. The gap after it is a margin rather than the
+        grid's ColumnSpacing, because a Grid pays ColumnSpacing beside a collapsed column as well,
+        and the key is collapsed on most rows: the title then started 8px right of the metadata
+        line under it, which DS39 puts in the same column.
+    -->
+    <Style x:Key="RowIdentifierStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
 
     <!--
         How wide a selection outline is (astrid-core DS5, task 787c7aa5).

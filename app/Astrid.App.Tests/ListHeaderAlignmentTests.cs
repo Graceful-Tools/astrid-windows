@@ -120,10 +120,7 @@ public sealed class ListHeaderAlignmentTests
         // The header, summed the same way through whatever frame wraps it.
         var frame = HeaderFrame();
         var titleGrid = TitleGrid();
-        var leadingColumn = titleGrid.Element(Ui + "Grid.ColumnDefinitions")!.Elements(Ui + "ColumnDefinition").First();
-        var leadingWidth = (string?)leadingColumn.Attribute("Width");
-        Assert.True(leadingWidth is not null && leadingWidth != "Auto" && !leadingWidth.EndsWith('*'),
-            $"the header's leading column must be a fixed width, so the title does not move with the picture; it is '{leadingWidth}'");
+        var leadingWidth = LeadingWidth(titleGrid);
 
         var headerCard = Left(Property(frame, "Margin")) + Left(Property(frame, "BorderThickness"));
         var headerText = headerCard + Left(Property(frame, "Padding"))
@@ -139,12 +136,44 @@ public sealed class ListHeaderAlignmentTests
         Assert.Equal((string?)list.Attribute("Margin"), Property(frame, "Margin"));
     }
 
+    /// <summary>
+    /// The header's first column is at least the leading control's width, so the title does not
+    /// move with the picture. A <c>GridLength</c> cannot take an <c>x:Double</c> resource — that
+    /// throws at page load — so it is <c>Auto</c> with a <c>MinWidth</c>, as the detail pane's
+    /// icon column is.
+    /// </summary>
+    private static string LeadingWidth(XElement titleGrid)
+    {
+        var column = titleGrid.Element(Ui + "Grid.ColumnDefinitions")!.Elements(Ui + "ColumnDefinition").First();
+        Assert.Equal("Auto", (string?)column.Attribute("Width"));
+        var minimum = (string?)column.Attribute("MinWidth");
+        Assert.True(minimum is not null,
+            "the header's leading column has no MinWidth, so it collapses on a list with no picture and the title moves");
+        return minimum!;
+    }
+
+    /// <summary>
+    /// A row's title starts where its metadata line does (DS39). The title shares a grid with the
+    /// key (AST-142), which is collapsed on most rows, and a Grid pays ColumnSpacing beside a
+    /// collapsed column, so a spacing there put every title 8px right of the chips under it.
+    /// </summary>
+    [Fact]
+    public void A_row_title_starts_where_its_metadata_does_task_6e0bf660()
+    {
+        var text = RowGrid(TaskList()).Elements(Ui + "StackPanel")
+            .Single(panel => (string?)panel.Attribute("Grid.Column") == "1");
+        var titleLine = text.Elements(Ui + "Grid").First();
+        Assert.Null((string?)titleLine.Attribute("ColumnSpacing"));
+        var key = titleLine.Elements(Ui + "TextBlock").Single(t => (string?)t.Attribute("Grid.Column") == "0");
+        Assert.Contains("ShowsIdentifier", (string?)key.Attribute("Visibility") ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal(0d, Left(Property(key, "Margin") ?? "0"));
+    }
+
     [Fact]
     public void The_list_picture_is_centred_in_the_leading_column_task_6e0bf660()
     {
         var titleGrid = TitleGrid();
-        var leadingWidth = (string?)titleGrid.Element(Ui + "Grid.ColumnDefinitions")!
-            .Elements(Ui + "ColumnDefinition").First().Attribute("Width");
+        var leadingWidth = LeadingWidth(titleGrid);
         var picture = titleGrid.Elements(Ui + "Border")
             .Single(border => border.Descendants(Ui + "Image").Any());
 
