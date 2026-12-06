@@ -510,9 +510,14 @@
                                     XAML's, and a row drawn before the setting has been read is
                                     already right. OnRowContainerChanging applies a narrower
                                     choice as each row is realised.
+
+                                    Size and weight are `type.compact.row-title`, 14 at 500 (task
+                                    43ab450c): the token, not the Mac's semibold.
                                 -->
                                 <TextBlock Grid.Column="1"
                                            x:Name="RowTitle"
+                                           FontSize="{StaticResource AstridTypeCompactRowTitleSize}"
+                                           FontWeight="Medium"
                                            Text="{x:Bind Title}"
                                            TextWrapping="Wrap"
                                            TextTrimming="CharacterEllipsis"

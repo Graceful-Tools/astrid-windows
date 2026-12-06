@@ -35,16 +35,12 @@
                            TextTrimming="CharacterEllipsis"
                            Foreground="{ThemeResource AstridTextSecondary}" />
                 <!-- How many are behind it. The web puts this on every row and it is the one
-                     number that makes a sidebar worth reading. -->
+                     number that makes a sidebar worth reading. Web's capsule (task 43ab450c). -->
                 <Border Grid.Column="2"
-                        CornerRadius="{StaticResource AstridRadiusSmall}"
-                        Padding="6,1"
-                        VerticalAlignment="Center"
-                        Background="{ThemeResource AstridSurfaceHover}"
+                        Style="{StaticResource SidebarCountBadgeStyle}"
                         Visibility="{x:Bind TaskCount, Converter={StaticResource CountVisible}}">
                     <TextBlock Text="{x:Bind TaskCount}"
-                               FontSize="{StaticResource AstridTypeCompactLabelSize}"
-                               Foreground="{ThemeResource AstridTextPrimary}" />
+                               Style="{StaticResource SidebarCountTextStyle}" />
                 </Border>
             </Grid>
         </DataTemplate>

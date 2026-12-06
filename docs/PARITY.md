@@ -139,6 +139,22 @@ The callout's header has the "Task Details" title as the Mac's does, but not the
 button: PRODUCT_CONTRACT §3 says full screen is "never offered on the inline/board panel", so the
 Mac's board callout is the one out of step there.
 
+**List rows and the sidebar: what differs from the Mac on purpose** (task 43ab450c, from the same
+comparison). Two differences were changed: a row's title is now `type.compact.row-title` (14 at
+Medium, 500, which is the token and not the Mac's semibold), and a sidebar count is web's capsule
+on `count-bg` in the secondary text. A list's own chip on its rows is the core's answer, filed as
+`e3b3b275` on the web board. The rest follow web's desktop layout, which this shell tracks for its
+chrome, so the next comparison should not file them again:
+
+- **Sidebar list icons** are the list's colour as a 20-pixel circle, the shape of web's
+  `ListItem.tsx` list image, not the Mac's list glyph in a coloured rounded square.
+- **Sidebar counts** stay a capsule (web's badge), not the Mac's plain secondary text.
+- **The add-a-task field** is web's `quick-add`: a card holding a borderless box and a separate
+  square accent "+" button, not the Mac's single field with a grey circle-plus inside it.
+- **The page title** ("Priorities") is drawn large above the rows, where the Mac puts the list's
+  name in the title bar. This window draws its own title bar, and the list's name lives with the
+  view's controls.
+
 Two items in the task-detail overflow menu are this client's own, and are kept on purpose
 (task ffcc6abf, AWTD-1181, where Jon chose web's menu). They are shell shape rather than a rule, so
 they are recorded here and not in the core's CONTRACTS.md: **Copy link**, because a window has no
