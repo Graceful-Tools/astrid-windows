@@ -155,6 +155,7 @@ if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Forc
 # Other boards' work when this one is idle (astrid-web ADEV-452), only once the machine is dev-only.
 # Task fe3e13a9.
 . (Join-Path $PSScriptRoot 'lib\fixall-spill.ps1')
+. (Join-Path $PSScriptRoot 'lib\android-toolchain.ps1')
 # More than one run per tick while Ready work is queued, as the cloud chains its runs. Task 2d92bb93;
 # the library's header has what ends a chain and why.
 . (Join-Path $PSScriptRoot 'lib\fixall-chain.ps1')
@@ -637,7 +638,10 @@ try {
     # has waited, but only to a machine with no production key beside the checkout it would be
     # worked in. Decided once per tick, logged either way, and handed to /fixall so the session
     # reads the queue the way the preflight did.
-    $spill = Get-FixallSpill -WebRepo $WebRepo -Setting $env:ASTRID_FIXALL_SPILL
+    # The Android board joins only once its toolchain is on this PC (task 60a3af1f).
+    $androidPaths = Get-AndroidToolchainDefaults -RepoRoot $RepoRoot
+    $android = Get-AndroidToolchainStatus @androidPaths
+    $spill = Get-FixallSpill -WebRepo $WebRepo -Setting $env:ASTRID_FIXALL_SPILL -Android $android
     Say "  SPILL: $($spill.Note)"
     $env:ASTRID_FIXALL_SPILL_BOARDS = $spill.Boards
 
@@ -768,6 +772,11 @@ try {
     } else {
         Say "  WARNING: no astrid-core checkout at $CoreRepo - any task whose fix is in the core"
         Say '     cannot be worked or even diagnosed this run. git clone it beside this repo.'
+    }
+    # A spilled Android task is worked in the astrid-android checkout beside this repo (task
+    # 60a3af1f). Quiet when it is absent: Android spill is then off and the SPILL line says so.
+    if (Test-Path $android.AndroidRepo) {
+        $claudeArgs += @('--add-dir', $android.AndroidRepo)
     }
     if ($MaxUsd) { $claudeArgs += @('--max-budget-usd', $MaxUsd) }
     $runLine = '-> /fixall (' + $Model + ', watchdog ' + $MaxMinutes + 'm'

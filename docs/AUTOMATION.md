@@ -472,6 +472,19 @@ The loop hands the boards to `/fixall` as `ASTRID_FIXALL_SPILL_BOARDS`. `/fixall
 spilled Web task in a worktree of astrid-web, by astrid-web's own workflow, never in the shared
 checkout the loop is running.
 
+**The Android board joins after Web once its toolchain is here** (task 60a3af1f). Jon made this PC
+the Android worker on 2026-12-06 ("use this PC instead", over a cloud environment for 6d965b67).
+When `scripts/android-toolchain.ps1 -Status` passes, the loop asks with `--spill-board web
+--spill-board android --capabilities windows,node,cargo,android` and passes `--add-dir` on the
+`astrid-android` checkout beside this repo. Until then the `SPILL:` line names what is missing. The
+check needs an **x64** JDK 21, because Robolectric has no Windows-ARM64 runtime. It also needs CI's
+SDK list (cmdline-tools, platform-tools, `platforms;android-37.0`, `build-tools;36.0.0`,
+`ndk;27.2.12479018`), the Rust targets `aarch64-linux-android`, `x86_64-linux-android` and
+`x86_64-pc-windows-msvc`, `cargo-ndk`, `cargo-deny`, and the checkout. The root defaults to the
+spike's `%LOCALAPPDATA%\astrid-android-spike\`, and `ASTRID_ANDROID_TOOLCHAIN` overrides it. A
+spilled Android task is worked in a worktree of that checkout by astrid-android's own workflow,
+with a branch named after the task's identifier and a PR that is never merged by the loop.
+
 ### No self-hosted runner, by decision
 
 **Decided (Jon, 2026-12-05, task `fa8fcd84`): this device does not run a self-hosted Actions

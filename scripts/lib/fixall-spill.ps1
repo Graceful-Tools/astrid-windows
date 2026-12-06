@@ -27,7 +27,9 @@ function Get-FixallSpill {
     #>
     param(
         [Parameter(Mandatory)][string]$WebRepo,
-        [string]$Setting
+        [string]$Setting,
+        # Get-AndroidToolchainStatus's answer (scripts/lib/android-toolchain.ps1); absent = no Android.
+        $Android
     )
     $off = { param($Why) [pscustomobject]@{ Args = @(); Boards = ''; Note = "off: $Why" } }
 
@@ -53,9 +55,21 @@ function Get-FixallSpill {
         }
     }
 
+    $note = 'on: when the Windows board is idle, Web board work that has waited may be offered'
+    # Android (task 60a3af1f): Jon made this PC the Android worker on 2026-12-06. It asks for that
+    # board only once the toolchain the spike measured is here, or a claimed Android task could not
+    # be gated locally. Web comes first: the server stops at the first board that offers work.
+    if ($Android -and $Android.Ready) {
+        return [pscustomobject]@{
+            Args   = @('--spill-board', 'web', '--spill-board', 'android', '--capabilities', 'windows,node,cargo,android')
+            Boards = 'web,android'
+            Note   = "$note, then Android board work"
+        }
+    }
+    if ($Android) { $note += "; Android off: missing $(@($Android.Missing) -join ', ') (scripts/android-toolchain.ps1 -Status)" }
     return [pscustomobject]@{
         Args   = @('--spill-board', 'web', '--capabilities', 'windows,node,cargo')
         Boards = 'web'
-        Note   = 'on: when the Windows board is idle, Web board work that has waited may be offered'
+        Note   = $note
     }
 }
