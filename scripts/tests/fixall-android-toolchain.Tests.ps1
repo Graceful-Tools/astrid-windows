@@ -25,7 +25,7 @@
         session `--add-dir` on the astrid-android checkout when it exists.
 
 .EXAMPLE
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/android-toolchain.Tests.ps1
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/fixall-android-toolchain.Tests.ps1
 #>
 [CmdletBinding()]
 param()

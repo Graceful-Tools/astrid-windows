@@ -1,6 +1,6 @@
 # Is the Android toolchain on this PC, so that the loop may take Android Ready work? Task 60a3af1f.
 # Dot-sourced by fixall-loop.ps1 and scripts/android-toolchain.ps1; pinned by
-# scripts/tests/android-toolchain.Tests.ps1.
+# scripts/tests/fixall-android-toolchain.Tests.ps1.
 #
 # Jon decided on 2026-12-06 that this Windows ARM64 PC is the Android worker. The pieces below are
 # the ones the spike on 60a3af1f found to run astrid-android's gate here. The check only reads what
