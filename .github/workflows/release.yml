@@ -181,19 +181,36 @@ jobs:
       # is what the tag is for.
       #
       # `github.token` is scoped to THIS repository and cannot push to astrid-core, so this needs a
-      # credential of its own. Until that secret exists the step warns and skips: by the time it
-      # runs the release has already published, and failing the job would report a good release as
-      # broken. The warning is on the run, so it cannot rot unnoticed.
+      # credential of its own: an installation token from the org's agent GitHub App, the one
+      # astrid-web's ship bot already uses (`AGENT_APP_ID` / `AGENT_APP_PRIVATE_KEY`), minted per
+      # run for astrid-core alone. Decided by Jon, 2026-12-06, over a long-lived PAT.
+      #
+      # If it cannot be minted — the org secrets not shared with this repo, or the App not
+      # installed on astrid-core — the move warns and skips: by the time it runs the release has
+      # already published, and failing the job would report a good release as broken. The warning
+      # is on the run, so it cannot rot unnoticed.
+      - name: Mint the astrid-core token
+        id: core-token
+        if: github.event_name == 'push'
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          owner: Graceful-Tools
+          repositories: astrid-core
+          permission-contents: write
+
       - name: Move astrid-core's windows-prod to the released pin
         if: github.event_name == 'push'
         env:
-          ASTRID_CORE_TOKEN: ${{ secrets.ASTRID_CORE_TOKEN }}
+          ASTRID_CORE_TOKEN: ${{ steps.core-token.outputs.token }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
 
           if [ -z "${ASTRID_CORE_TOKEN:-}" ]; then
-            echo "::warning::ASTRID_CORE_TOKEN is not set, so astrid-core's windows-prod was not moved. The release itself published normally. To enable this, add a secret with contents:write on Graceful-Tools/astrid-core (a GitHub App token via actions/create-github-app-token, or a fine-grained PAT)."
+            echo "::warning::No astrid-core token could be minted, so astrid-core's windows-prod was not moved. The release itself published normally. To enable this, share the org secrets AGENT_APP_ID and AGENT_APP_PRIVATE_KEY with astrid-windows, and make sure that App is installed on Graceful-Tools/astrid-core with contents:write."
             exit 0
           fi
 

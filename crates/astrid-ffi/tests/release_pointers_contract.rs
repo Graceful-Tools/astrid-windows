@@ -199,34 +199,107 @@ fn the_move_reuses_astrid_webs_script() {
     );
 }
 
-/// `github.token` is scoped to THIS repository, so it cannot push to astrid-core. The step needs a
-/// credential Jon creates, and it must not quietly fall back to a token that cannot work — that
-/// would fail at push time inside a released build, which is the worst place to find out.
+/// The body of the step that mints the astrid-core token.
+fn core_token_step() -> &'static str {
+    const NAME: &str = "- name: Mint the astrid-core token";
+    let at = RELEASE_YML
+        .find(NAME)
+        .expect("release.yml has a step that mints the astrid-core token");
+    let body = &RELEASE_YML[at..];
+    match body[NAME.len()..].find("\n      - ") {
+        Some(end) => &body[..NAME.len() + end],
+        None => body,
+    }
+}
+
+/// `github.token` is scoped to THIS repository, so it cannot push to astrid-core. It must not
+/// quietly fall back to a token that cannot work — that would fail at push time inside a released
+/// build, which is the worst place to find out.
+///
+/// Decided (Jon, 2026-12-06, task `b34ca8ab`): the credential is the agent GitHub App the ship bot
+/// already uses (`AGENT_APP_ID` / `AGENT_APP_PRIVATE_KEY`), minted per run and scoped to
+/// astrid-core alone — not a long-lived PAT in an `ASTRID_CORE_TOKEN` secret somebody has to
+/// create and rotate.
 #[test]
 fn the_core_push_uses_a_credential_that_can_reach_the_other_repo() {
     let step = core_pointer_step();
     assert!(
-        step.contains("ASTRID_CORE_TOKEN"),
-        "the step must use a secret that can write to astrid-core:\n{step}"
-    );
-    assert!(
         !step.contains("github.token"),
         "github.token cannot push to astrid-core — using it would fail mid-release:\n{step}"
     );
+    assert!(
+        !step.contains("secrets.ASTRID_CORE_TOKEN"),
+        "b34ca8ab: the core token comes from the agent App, not a hand-made PAT secret:\n{step}"
+    );
+    assert!(
+        step.contains("steps.core-token.outputs.token"),
+        "b34ca8ab: the move must push with the token the App step minted:\n{step}"
+    );
 }
 
-/// Until that secret exists the step must skip with a visible warning, not fail. By the time it
+/// The App token is minted from the org's agent App, for astrid-core only and contents:write only,
+/// and it is minted after the publish so it never exists for a release that did not go out.
+#[test]
+fn the_core_token_is_minted_from_the_agent_app_for_astrid_core_alone() {
+    let step = core_token_step();
+    assert!(
+        step.contains("id: core-token"),
+        "b34ca8ab: the move step reads steps.core-token:\n{step}"
+    );
+    assert!(
+        step.contains("uses: actions/create-github-app-token@"),
+        "b34ca8ab: the token is a GitHub App installation token:\n{step}"
+    );
+    for needle in [
+        "app-id: ${{ secrets.AGENT_APP_ID }}",
+        "private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}",
+        "owner: Graceful-Tools",
+        "repositories: astrid-core\n",
+        "permission-contents: write",
+    ] {
+        assert!(
+            step.contains(needle),
+            "b34ca8ab: the token step must carry {needle:?}:\n{step}"
+        );
+    }
+    assert!(
+        step.contains("github.event_name == 'push'"),
+        "b34ca8ab: a workflow_dispatch rehearsal mints nothing:\n{step}"
+    );
+
+    let publish = RELEASE_YML
+        .find("uses: softprops/action-gh-release@")
+        .expect("release.yml publishes the release");
+    let mint = RELEASE_YML
+        .find("- name: Mint the astrid-core token")
+        .unwrap();
+    let pointer = RELEASE_YML
+        .find("- name: Move astrid-core's windows-prod to the released pin")
+        .unwrap();
+    assert!(
+        publish < mint && mint < pointer,
+        "b34ca8ab: publish, then mint, then move"
+    );
+}
+
+/// Until the App can reach astrid-core (its secrets not shared with this repo, or the App not
+/// installed there) the release must skip the move with a visible warning, not fail. By the time it
 /// runs the release has already published; failing the job would report a successful release as
 /// broken. A `::warning::` is loud enough to not rot and quiet enough to not lie.
 #[test]
 fn a_missing_credential_warns_rather_than_failing_a_published_release() {
+    let mint = core_token_step();
+    assert!(
+        mint.contains("continue-on-error: true"),
+        "b34ca8ab: a token that cannot be minted must not fail a published release:\n{mint}"
+    );
     let step = core_pointer_step();
     assert!(
         step.contains("::warning::"),
-        "a missing ASTRID_CORE_TOKEN must warn on the run:\n{step}"
+        "a missing core token must warn on the run:\n{step}"
     );
     assert!(
         step.contains("exit 0"),
-        "a missing ASTRID_CORE_TOKEN must not fail a release that already published:\n{step}"
+        "a missing core token must not fail a release that already published:\n{step}"
     );
 }
