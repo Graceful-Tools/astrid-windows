@@ -40,7 +40,7 @@ tracing = { workspace = true }
 # linked into the same binary, on both architectures, for the same declarations of the same
 # operating system. `each_shipped_target_carries_one_windows_sys_task_d24777f5` in
 # `tests/supply_chain_contract.rs` fails if the two ever drift apart again.
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security_Cryptography",
     "Win32_System_Memory",
