@@ -111,7 +111,7 @@ test('publishPin: an existing pin PR is force-pushed and edited in place, never 
     pr(220, 'consumers/astrid-windows-core', 'CONSUMERS: astrid-windows/core pins 1111111 (Windows task x)'),
     pr(212, 'agent/claude/5cc5862a-consumers-pin', 'CONSUMERS: astrid-windows/core pins a491645 (Windows task 5cc5862a)'),
   ] })
-  const result = publishPin({ sha: NEW, task: '84cdfa06', git: run.git, gh: run.gh, scratch: SCRATCH, log: () => {} })
+  const result = publishPin({ sha: NEW, task: '84cdfa06', closeSuperseded: true, git: run.git, gh: run.gh, scratch: SCRATCH, log: () => {} })
   assert.equal(result.pr, 220)
   const verbs = run.calls.gh.map(args => args.slice(0, 2).join(' '))
   assert.ok(!verbs.includes('pr create'))
@@ -132,7 +132,7 @@ test('publishPin: an existing pin PR is force-pushed and edited in place, never 
 
 test('publishPin: with no pin PR open it opens exactly one and closes the stale ones', () => {
   const run = fakeRun({ openPrs: [pr(205, 'consumers/windows-a04faac2', 'CONSUMERS: astrid-windows/core pins a04faac2 (task 52979461)')] })
-  const result = publishPin({ sha: NEW, task: '84cdfa06', git: run.git, gh: run.gh, scratch: SCRATCH, log: () => {} })
+  const result = publishPin({ sha: NEW, task: '84cdfa06', closeSuperseded: true, git: run.git, gh: run.gh, scratch: SCRATCH, log: () => {} })
   assert.equal(result.pr, 230)
   assert.equal(run.calls.gh.filter(a => a[1] === 'create').length, 1)
   assert.deepEqual(run.calls.gh.filter(a => a[1] === 'close').map(a => a[2]), ['205'])
@@ -143,4 +143,12 @@ test('publishPin --dry-run reads and plans but writes nothing', () => {
   publishPin({ sha: NEW, task: '84cdfa06', dryRun: true, git: run.git, gh: run.gh, scratch: SCRATCH, log: () => {} })
   assert.deepEqual(run.calls.gh.map(a => a[1]), ['list'])
   assert.deepEqual(run.calls.git.map(c => c.args[0]), ['fetch', 'rev-parse', 'show'])
+})
+
+test('publishPin without --close-superseded names the stale PRs and closes none', () => {
+  const lines = []
+  const run = fakeRun({ openPrs: [pr(205, 'consumers/windows-a04faac2', 'CONSUMERS: astrid-windows/core pins a04faac2 (task 52979461)')] })
+  publishPin({ sha: NEW, task: '84cdfa06', git: run.git, gh: run.gh, scratch: SCRATCH, log: line => lines.push(line) })
+  assert.equal(run.calls.gh.filter(a => a[1] === 'close').length, 0)
+  assert.ok(lines.some(line => line.startsWith('SUPERSEDED Graceful-Tools/astrid-core#205 by #230')))
 })

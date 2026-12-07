@@ -452,8 +452,12 @@ node scripts/consumers-pin.mjs <new core sha> --task <windows task id>   # --dry
 
 It rebuilds the row change on a fresh `origin/main` with git plumbing under a private index (the
 shared core checkout is untouched), force-pushes it to the one branch `consumers/astrid-windows-core`,
-updates the open PR there or opens it, and closes every other open `CONSUMERS: astrid-windows/core`
-PR as superseded. If `main` already pins the sha it pushes nothing and closes them all.
+updates the open PR there or opens it, and names every other open `CONSUMERS: astrid-windows/core`
+PR as `SUPERSEDED`. If `main` already pins the sha it pushes nothing. `--close-superseded` closes
+those PRs and deletes their branches. Closing is opt-in because a session that isn't allowed
+`gh pr close` must not close PRs through this script either. A scheduled run isn't allowed it, so it
+names the PRs in its report instead. Because the script never opens a second PR, only PRs from
+before it existed can be superseded.
 
 Before this, each bump opened its own PR off a `main` that had not taken the last one, so each
 conflicted with the one before and none landed: five were open on 2026-12-07 and the row was 29 hours

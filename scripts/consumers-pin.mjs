@@ -3,7 +3,7 @@
 // bot. Task 84cdfa06.
 //
 //   node scripts/consumers-pin.mjs <newSha> --task <windows task id> [--core ../astrid-core]
-//        [--row astrid-windows/core] [--harness claude-code] [--dry-run]
+//        [--row astrid-windows/core] [--harness claude-code] [--dry-run] [--close-superseded]
 //
 // WHY. Each pin bump used to open its own row PR, each branched off a main that had not taken the
 // last one, so every new PR conflicted with the previous one and none landed (core #193, #196,
@@ -12,7 +12,10 @@
 //   1. rebuilds the row change on a fresh origin/main, so the PR is never DIRTY;
 //   2. force-pushes it to ONE fixed branch per row, `consumers/astrid-windows-core`, so a new pin
 //      updates the open PR instead of opening another;
-//   3. closes every other open `CONSUMERS: <row>` PR as superseded (and deletes its branch).
+//   3. names every other open `CONSUMERS: <row>` PR as superseded, and with --close-superseded
+//      closes it and deletes its branch. Opt-in: a session not allowed `gh pr close` must not
+//      close PRs through this script either. Since it never opens a second PR, only PRs from
+//      before it existed can be superseded.
 //
 // The branch is deliberately NOT under `agent/`. astrid-web's ship bot (land-and-deploy.ts,
 // ADEV-482 `routineCorePullRequest`) lands a same-repo, CONSUMERS.md-only PR with green checks and
@@ -104,7 +107,7 @@ export function prBody(row, sha, task) {
 }
 
 /** The whole run, over injected `git(args, opts)` and `gh(args)` so the tests drive it. */
-export function publishPin({ sha, task, row = DEFAULT_ROW, harness = 'claude-code', dryRun = false, git, gh, scratch, log = console.log }) {
+export function publishPin({ sha, task, row = DEFAULT_ROW, harness = 'claude-code', dryRun = false, closeSuperseded = false, git, gh, scratch, log = console.log }) {
   if (!task) throw new Error('--task <windows task id> is required: the PR names it')
   const branch = pinBranch(row)
   git(['fetch', '--quiet', 'origin', 'main'])
@@ -145,6 +148,12 @@ export function publishPin({ sha, task, row = DEFAULT_ROW, harness = 'claude-cod
     }
   }
   const by = number ? `#${number}` : `main, which already pins ${sha.slice(0, 7)}`
+  if (!closeSuperseded) {
+    // Opt-in, because a session that may not run `gh pr close` itself must not do it through this
+    // script either. Only PRs from before this script can be here: it never opens a second one.
+    for (const old of plan.close) log(`SUPERSEDED ${CORE_REPO}#${old} by ${by}: close it, or rerun with --close-superseded`)
+    return { plan, pr: number }
+  }
   for (const old of plan.close) {
     gh(['pr', 'close', String(old), '--repo', CORE_REPO, '--delete-branch',
       '--comment', `Superseded by ${by}: astrid-windows keeps one CONSUMERS pin PR per row now (task 84cdfa06).`])
@@ -154,7 +163,7 @@ export function publishPin({ sha, task, row = DEFAULT_ROW, harness = 'claude-cod
 }
 
 function parseArgs(argv) {
-  const out = { sha: null, task: null, core: null, row: DEFAULT_ROW, harness: 'claude-code', dryRun: false }
+  const out = { sha: null, task: null, core: null, row: DEFAULT_ROW, harness: 'claude-code', dryRun: false, closeSuperseded: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--task') out.task = argv[++i]
@@ -162,6 +171,7 @@ function parseArgs(argv) {
     else if (a === '--row') out.row = argv[++i]
     else if (a === '--harness') out.harness = argv[++i]
     else if (a === '--dry-run') out.dryRun = true
+    else if (a === '--close-superseded') out.closeSuperseded = true
     else if (!out.sha) out.sha = a
     else throw new Error(`unexpected argument: ${a}`)
   }
