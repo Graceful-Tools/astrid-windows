@@ -21,6 +21,8 @@ function Get-FixallCoderIdentity {
         [string]$Pwsh,
         [Parameter(Mandatory)][string]$Repos,
         [Parameter(Mandatory)][string]$GhConfigDir,
+        # The harness the loop runs; names the commit identity, agent-<harness>@astrid.cc.
+        [string]$Harness = 'claude-code',
         # Injected by the tests; the default runs agent-gh-token.ps1 for real.
         [scriptblock]$Mint
     )
@@ -65,11 +67,21 @@ function Get-FixallCoderIdentity {
     # GIT_CONFIG_VALUE_0"). Each entry is single-quoted the way git's sq_quote does it.
     $quote = { param($s) "'" + ($s -replace "'", "'\''") + "'" }
     $gitParams = (& $quote 'credential.helper=') + ' ' + (& $quote "credential.https://github.com.helper=$helper")
+    # The commits themselves are the agent's too (task 84cdfa06): the token decides who PUSHES, but
+    # git takes the AUTHOR from user.email, which on this PC is Jon's personal address, so every
+    # loop commit carried it. `agent-<harness>@astrid.cc` is the agent identity rule (2026-11-24).
+    # The environment wins over every git config, and a person's interactive session never sees it.
+    $agentName = "Astrid Agent ($Harness)"
+    $agentEmail = "agent-$Harness@astrid.cc"
     $vars = [ordered]@{
         GH_TOKEN              = $token
         GH_CONFIG_DIR         = $GhConfigDir
         ASTRID_AGENT_GH_REPOS = $Repos
         GIT_CONFIG_PARAMETERS = $gitParams
+        GIT_AUTHOR_NAME       = $agentName
+        GIT_AUTHOR_EMAIL      = $agentEmail
+        GIT_COMMITTER_NAME    = $agentName
+        GIT_COMMITTER_EMAIL   = $agentEmail
     }
-    return [pscustomobject]@{ Ok = $true; Env = $vars; Note = "pushing as app/astrid-agent-coder ($Repos)" }
+    return [pscustomobject]@{ Ok = $true; Env = $vars; Note = "pushing as app/astrid-agent-coder ($Repos), committing as $agentEmail" }
 }

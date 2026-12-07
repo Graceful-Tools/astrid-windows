@@ -108,6 +108,19 @@ Invoke-Case 'a minted token becomes GH_TOKEN, with its own gh config and a git h
     Assert-Match 'the note says who pushes' 'astrid-agent-coder' $id.Note
 }
 
+Invoke-Case 'commits are authored and committed by the agent, never the person in git config (task 84cdfa06)' {
+    $id = Get-FixallCoderIdentity -WebRepo $Web -Pwsh $Pwsh -Repos $Repos -GhConfigDir 'C:\h\g' `
+        -Mint { param($Script, $Pwsh) [pscustomobject]@{ ExitCode = 0; Out = 'ghs_faketoken123'; Err = '' } }
+    Assert-Equal 'author email' 'agent-claude-code@astrid.cc' $id.Env['GIT_AUTHOR_EMAIL']
+    Assert-Equal 'committer email' 'agent-claude-code@astrid.cc' $id.Env['GIT_COMMITTER_EMAIL']
+    Assert-Equal 'author name' 'Astrid Agent (claude-code)' $id.Env['GIT_AUTHOR_NAME']
+    Assert-Equal 'committer name' 'Astrid Agent (claude-code)' $id.Env['GIT_COMMITTER_NAME']
+    Assert-Match 'the note says who commits' 'committing as agent-claude-code@astrid\.cc' $id.Note
+    $codex = Get-FixallCoderIdentity -WebRepo $Web -Pwsh $Pwsh -Repos $Repos -GhConfigDir 'C:\h\g' -Harness 'codex' `
+        -Mint { param($Script, $Pwsh) [pscustomobject]@{ ExitCode = 0; Out = 'ghs_x'; Err = '' } }
+    Assert-Equal 'the harness names the address' 'agent-codex@astrid.cc' $codex.Env['GIT_AUTHOR_EMAIL']
+}
+
 Invoke-Case 'a failed mint is not Ok, says how to store the key, and sets nothing' {
     $id = Get-FixallCoderIdentity -WebRepo $Web -Pwsh $Pwsh -Repos $Repos -GhConfigDir 'C:\h\g' `
         -Mint { param($Script, $Pwsh) [pscustomobject]@{ ExitCode = 1; Out = ''; Err = 'agent-gh-token: no coder key in Credential Manager' } }

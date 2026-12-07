@@ -421,6 +421,10 @@ The session gets:
 - its own `GH_CONFIG_DIR` (`~/.config/astrid-agent-gh`), so Jon's `gh auth` is never read
 - `GIT_CONFIG_PARAMETERS`, which clears every inherited credential helper (Git Credential Manager
   holds Jon) and sets the token script as the github.com helper, so `git push` mints on demand
+- `GIT_AUTHOR_*` and `GIT_COMMITTER_*` as `Astrid Agent (claude-code)` /
+  `agent-claude-code@astrid.cc` (task `84cdfa06`). The token decides who *pushes*; git takes the
+  *author* from `user.email`, which here is Jon's personal address, so before this every loop commit
+  carried it. The environment beats every git config, and an interactive session never sees it.
 
 The trio `GIT_CONFIG_COUNT`/`KEY_n`/`VALUE_n` does not work from PowerShell. The empty value that
 clears the helpers would be an empty variable, PowerShell deletes those on assignment, and git then
@@ -436,6 +440,30 @@ app. It's stored as UTF-8, because as UTF-16 it exceeds Credential Manager's 2,5
 pwsh ../astrid-web/scripts/agent-gh-token.ps1 -StoreKey <app.pem> -AppId 6074308
 pwsh ../astrid-web/scripts/agent-gh-token.ps1 -Check -Repos astrid-windows,astrid-android,astrid-core
 ```
+
+### One CONSUMERS pin PR on astrid-core, landed by the ship bot (task `84cdfa06`)
+
+A pin bump also moves this app's row in astrid-core's `CONSUMERS.md`, and core's `main` takes it
+only through a PR. Put it up with:
+
+```bash
+node scripts/consumers-pin.mjs <new core sha> --task <windows task id>   # --dry-run prints the plan
+```
+
+It rebuilds the row change on a fresh `origin/main` with git plumbing under a private index (the
+shared core checkout is untouched), force-pushes it to the one branch `consumers/astrid-windows-core`,
+updates the open PR there or opens it, and closes every other open `CONSUMERS: astrid-windows/core`
+PR as superseded. If `main` already pins the sha it pushes nothing and closes them all.
+
+Before this, each bump opened its own PR off a `main` that had not taken the last one, so each
+conflicted with the one before and none landed: five were open on 2026-12-07 and the row was 29 hours
+stale. **The branch is deliberately not under `agent/`.** astrid-web's ship bot
+(`land-and-deploy.ts`, ADEV-482 `routineCorePullRequest`) lands a same-repo, CONSUMERS.md-only PR
+once CI and the `consumer pins` check are green, with no board handoff. An `agent/` branch instead
+waits for an `AWAITING-MERGE` handoff on an Astrid Web task, which a Windows task never has, so the
+ship bot held #196, #198 and #212 as "cloud handoff is absent" for ever. The script is node so a
+scheduled session can run it: nested PowerShell is refused there. Its tests are
+`scripts/tests/consumers-pin.test.mjs`, run by predeploy.
 
 ## Runners
 

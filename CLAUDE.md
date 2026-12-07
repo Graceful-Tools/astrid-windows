@@ -46,7 +46,9 @@ cargo test --workspace     # the FFI crate's tests, including the bindings contr
 [astrid-core](https://github.com/Graceful-Tools/astrid-core) and reaches this app when the pin is
 bumped. Work it beside this checkout at `../astrid-core` and point the pin at a local path while
 iterating (`[patch."https://github.com/Graceful-Tools/astrid-core.git"]` in `Cargo.toml`), never
-commit the patch.
+commit the patch. After a bump, move core's `CONSUMERS.md` row with
+`node scripts/consumers-pin.mjs <sha> --task <id>`: it keeps one PR, on `consumers/astrid-windows-core`,
+which the ship bot lands ([docs/AUTOMATION.md](./docs/AUTOMATION.md); task `84cdfa06`).
 
 First time on a machine, see [docs/context/stack.md](./docs/context/stack.md) for the three winget
 installs. The ARM64 MSVC component is required — `predeploy` cross-builds ARM64 every run.

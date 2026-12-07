@@ -49,7 +49,7 @@ foreach ($scriptTest in @('tests/fixall-loop-cleanup.Tests.ps1', 'tests/fixall-s
         'tests/fixall-schedule.Tests.ps1', 'tests/fixall-heartbeat.Tests.ps1',
         'tests/fixall-machine.Tests.ps1', 'tests/fixall-spill.Tests.ps1',
         'tests/fixall-chain.Tests.ps1', 'tests/fixall-android-toolchain.Tests.ps1',
-        'tests/fixall-identity.Tests.ps1',
+        'tests/fixall-identity.Tests.ps1', 'tests/fixall-consumers-pin.Tests.ps1',
         'tests/packaging-manifest.Tests.ps1', 'tests/packaging-scripts.Tests.ps1',
         'tests/store-listing.Tests.ps1')) {
     $testPath = Join-Path $PSScriptRoot $scriptTest
