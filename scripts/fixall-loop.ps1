@@ -159,6 +159,8 @@ if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Forc
 # More than one run per tick while Ready work is queued, as the cloud chains its runs. Task 2d92bb93;
 # the library's header has what ends a chain and why.
 . (Join-Path $PSScriptRoot 'lib\fixall-chain.ps1')
+# Pushes go out as the Astrid Agent Coder app, never as a person (astrid-web ADEV-563). Task fa8fcd84.
+. (Join-Path $PSScriptRoot 'lib\fixall-identity.ps1')
 
 # WHERE THE STATE A LATER TICK READS LIVES. Under %LOCALAPPDATA%, beside the log, and NOT in %TEMP%:
 # the wake journal, the task record and the claims record are each read by a LATER tick - that is
@@ -214,6 +216,11 @@ if (-not $ClaudeCmd) {
 if (-not $ClaudeCmd -or -not (Test-Path $ClaudeCmd)) {
     Finish 'RESULT: FAILED - no claude CLI found (set CLAUDE_BIN to claude.cmd)'
 }
+
+# A personal token in the scheduled task's environment would outrank the app's for gh (task
+# fa8fcd84). The app's token is minted per run, just before the child starts.
+Remove-Item -Path 'Env:GITHUB_TOKEN', 'Env:GH_ENTERPRISE_TOKEN', 'Env:GITHUB_ENTERPRISE_TOKEN' -ErrorAction SilentlyContinue
+$PwshExe = $(if ($found = Get-Command 'pwsh.exe' -ErrorAction SilentlyContinue) { $found.Source } else { '' })
 
 # Run astrid-web's tooling from ITS checkout: that is where its .env.local, its node_modules and
 # its OAuth pair are. Returns the captured output; the caller reads $LASTEXITCODE.
@@ -787,6 +794,24 @@ try {
             Set-Item -Path ("env:" + $kv.Key) -Value $kv.Value
         }
     }
+    # Who this run pushes as (task fa8fcd84): the coder app, minted per run because a token lasts an
+    # hour and a chained run may start later than that. Without one the tick stops: falling back to
+    # Jon's gh login or Git Credential Manager is exactly what astrid-web ADEV-563 prevents. The
+    # scope covers every repo a run here may push: home, core, and the spilled boards.
+    $identity = Get-FixallCoderIdentity -WebRepo $WebRepo -Pwsh $PwshExe `
+        -Repos 'astrid-windows,astrid-core,astrid-web,astrid-android' `
+        -GhConfigDir (Join-Path $env:USERPROFILE '.config\astrid-agent-gh')
+    # Returned, not Finish: a run reports by its RESULT line, and a FAILED one ends the chain. Nothing
+    # has been claimed yet this run, so there is nothing for it to release.
+    if (-not $identity.Ok) {
+        return "RESULT: FAILED - $($identity.Note)"
+    }
+    New-Item -ItemType Directory -Force -Path $identity.Env['GH_CONFIG_DIR'] | Out-Null
+    foreach ($kv in $identity.Env.GetEnumerator()) {
+        Set-Item -Path ("env:" + $kv.Key) -Value $kv.Value
+    }
+    Say "  IDENTITY: $($identity.Note)"
+
     if ($MaxUsd) { $claudeArgs += @('--max-budget-usd', $MaxUsd) }
     $runLine = '-> /fixall (' + $Model + ', watchdog ' + $MaxMinutes + 'm'
     if ($MaxUsd) { $runLine += ', cap $' + $MaxUsd }

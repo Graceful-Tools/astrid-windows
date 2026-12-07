@@ -411,6 +411,32 @@ the astrid-web checkout and load astrid-web's; in CI the values come from the se
 `ready-tasks.ts` reports `invalid_client` when run locally, the OAuth pair in astrid-web's
 `.env.local` has been rotated or revoked — renew it there, not here.
 
+### The local loop pushes as the coder app, never as Jon (task `fa8fcd84`)
+
+Before every run, `fixall-loop.ps1` mints a one-hour **Astrid Agent Coder** installation token
+(`scripts/lib/fixall-identity.ps1`, through astrid-web's `scripts/agent-gh-token.ps1`). It is
+scoped to astrid-windows, astrid-core, astrid-web and astrid-android, the repos a run here may push.
+The session gets:
+- `GH_TOKEN`, so `gh pr create` is authored by `app/astrid-agent-coder`
+- its own `GH_CONFIG_DIR` (`~/.config/astrid-agent-gh`), so Jon's `gh auth` is never read
+- `GIT_CONFIG_PARAMETERS`, which clears every inherited credential helper (Git Credential Manager
+  holds Jon) and sets the token script as the github.com helper, so `git push` mints on demand
+
+The trio `GIT_CONFIG_COUNT`/`KEY_n`/`VALUE_n` does not work from PowerShell. The empty value that
+clears the helpers would be an empty variable, PowerShell deletes those on assignment, and git then
+refuses to run at all. Personal `GITHUB_TOKEN` variables are dropped. **Without a token the tick ends
+`RESULT: FAILED`** rather than push as a person, the same rule as the Mac loop. The `IDENTITY:`
+line in the log says who the run pushed as.
+
+The key is stored once per machine, in Credential Manager, from the .pem GitHub generates for the
+app. It's stored as UTF-8, because as UTF-16 it exceeds Credential Manager's 2,560-byte cap
+(astrid-web ADEV-651):
+
+```powershell
+pwsh ../astrid-web/scripts/agent-gh-token.ps1 -StoreKey <app.pem> -AppId 6074308
+pwsh ../astrid-web/scripts/agent-gh-token.ps1 -Check -Repos astrid-windows,astrid-android,astrid-core
+```
+
 ## Runners
 
 The local loop runs on this machine, as the logged-on user, at Limited run level — no elevation,
