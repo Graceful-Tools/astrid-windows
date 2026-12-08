@@ -214,21 +214,11 @@ public sealed record TaskRow
     public bool LeadingIsPlainAvatar => LeadingIsAvatar && !IsRepeating;
 
     /// <summary>
-    /// The initials in somebody else's square: the core's, off the leading control. The first
-    /// letter below stands in only while the pinned core is older than that field.
+    /// The initials in somebody else's square: the core's, off the leading control
+    /// (<c>User::initials</c>; its neutral mark for a person it holds no record of). The shell
+    /// works out no letter of its own (DS38, task 5375ed43).
     /// </summary>
-    public string AvatarInitials =>
-        Leading.Initials.Length > 0 ? Leading.Initials : AssigneeInitial;
-
-    /// <summary>What goes in the square for somebody else's task: the first letter of their name.</summary>
-    public string AssigneeInitial
-    {
-        get
-        {
-            var name = Assignee?.Name ?? Assignee?.Email ?? string.Empty;
-            return name.Length == 0 ? "?" : name[..1].ToUpperInvariant();
-        }
-    }
+    public string AvatarInitials => Leading.Initials;
 
     // The mark this row wears used to be here, as one of sixteen PNG paths: `CheckboxAsset` and
     // `RepeatFrameAsset`, picking a picture that said priority, repeating and done at once. Task

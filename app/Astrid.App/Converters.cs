@@ -858,13 +858,13 @@ public sealed partial class EmptyFrameConverter : IValueConverter
 /// <summary>
 /// What goes in the priority-coloured square at the start of a row that is not yours
 /// (PRODUCT_CONTRACT.md §4): the unassigned mark — a resource, because it is the first letter of
-/// the reader's word for "unassigned", not a literal U — or the first letter of the assignee's name.
+/// the reader's word for "unassigned", not a literal U — or the core's initials for the assignee.
 /// </summary>
 public sealed partial class LeadingMarkConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language) =>
         value is TaskRow row && row.Leading.Kind == "avatar"
-            ? row.AssigneeInitial
+            ? row.AvatarInitials
             : Strings.Get("tasks.unassigned_mark");
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>

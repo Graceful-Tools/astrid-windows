@@ -98,7 +98,7 @@ public sealed class HotkeyAndFeaturesTests
         Assert.True(yours.LeadingIsCheckbox);
         Assert.False(yours.LeadingIsSquare);
         Assert.True(theirs.LeadingIsSquare);
-        Assert.Equal("D", theirs.AssigneeInitial);
+        Assert.True(theirs.LeadingIsAvatar);
         Assert.True(nobody.LeadingIsSquare);
     }
 
@@ -119,5 +119,19 @@ public sealed class HotkeyAndFeaturesTests
         Assert.True(theirs.LeadingIsAvatar);
         Assert.Equal("DA", theirs.AvatarInitials);
         Assert.False(nobody.LeadingIsAvatar);
+    }
+
+    /// <summary>
+    /// DS38 (task 5375ed43), after the pin reached astrid-core #206: the shell no longer guesses a
+    /// first letter from the assignee's name while the core's field is missing. The initials are
+    /// the core's or nothing — the core already sends its neutral mark for an unknown person.
+    /// </summary>
+    [Fact]
+    public void Somebody_elses_square_never_guesses_a_letter_from_the_name_task_5375ed43()
+    {
+        var theirs = JsonSerializer.Deserialize<TaskRow>(
+            """{"id":"t1","title":"t","leading":{"kind":"avatar","userId":"u2"},"assignee":{"id":"u2","name":"dana"}}""")!;
+
+        Assert.Equal(string.Empty, theirs.AvatarInitials);
     }
 }
