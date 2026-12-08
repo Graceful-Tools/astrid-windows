@@ -641,6 +641,112 @@ public sealed class TaskListViewModelTests
         Assert.True(view.IsFiltered);
     }
 
+    private static object ViewOptions(bool filtered, bool canSetDefault, bool followsDefault) => new
+    {
+        listId = "l1",
+        isFiltered = filtered,
+        groups = Array.Empty<object>(),
+        canSetDefaultView = canSetDefault,
+        followsDefaultView = followsDefault,
+    };
+
+    /// <summary>
+    /// Whether to offer "make this the default for everyone" is the core's answer, not a role check
+    /// in the shell (task a10dcdfb, ADEV-694). A member is never offered it.
+    /// </summary>
+    [Fact]
+    public async Task Only_who_the_core_says_may_is_offered_the_default_view_task_a10dcdfb()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", Window(1, "Buy milk"))
+            .AnswerOk("filterOptions", ViewOptions(false, canSetDefault: true, followsDefault: true))
+            .AnswerOk("filterOptions", ViewOptions(false, canSetDefault: false, followsDefault: true));
+        var view = new TaskListViewModel(core);
+        await view.OpenAsync("l1", "Home");
+
+        await view.LoadFiltersAsync();
+        Assert.True(view.CanSetDefaultView);
+
+        await view.LoadFiltersAsync();
+        Assert.False(view.CanSetDefaultView);
+    }
+
+    /// <summary>
+    /// The one new control sends the core's command and redraws (task a10dcdfb): the core decides
+    /// what is copied, and its Outbox carries it when the machine is offline.
+    /// </summary>
+    [Fact]
+    public async Task Making_my_view_the_default_sends_it_through_the_core_task_a10dcdfb()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", Window(1, "Buy milk"))
+            .AnswerOk("filterOptions", ViewOptions(true, canSetDefault: true, followsDefault: false))
+            .AnswerOk("setListDefaultView")
+            .AnswerOk("rowsForList", Window(1, "Buy milk"))
+            .AnswerOk("filterOptions", ViewOptions(true, canSetDefault: true, followsDefault: true));
+        var view = new TaskListViewModel(core);
+        await view.OpenAsync("l1", "Home");
+        await view.LoadFiltersAsync();
+
+        Assert.True(await view.SetAsDefaultViewAsync());
+
+        var sent = core.Sent.First(item => item.Contains("setListDefaultView"));
+        Assert.Contains("\"listId\":\"l1\"", sent);
+        Assert.Equal("filterOptions", core.SentKinds()[^1]);
+        // The admin now follows what they just set, so there is nothing of their own to return from.
+        Assert.False(view.CanReturnToDefaultView);
+    }
+
+    /// <summary>
+    /// A member who follows the default has nothing to return to; changing a filter makes the view
+    /// theirs alone, and from then on the reset is offered and sends the core's command
+    /// (task a10dcdfb, ADEV-694).
+    /// </summary>
+    [Fact]
+    public async Task Changing_a_filter_makes_it_mine_and_the_reset_returns_to_the_default_task_a10dcdfb()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", Window(2, "Buy milk", "Book flights"))
+            .AnswerOk("filterOptions", ViewOptions(true, canSetDefault: false, followsDefault: true))
+            .AnswerOk("setFilter")
+            .AnswerOk("rowsForList", Window(1, "Book flights"))
+            .AnswerOk("filterOptions", ViewOptions(true, canSetDefault: false, followsDefault: false))
+            .AnswerOk("returnToListDefaultView")
+            .AnswerOk("rowsForList", Window(2, "Buy milk", "Book flights"))
+            .AnswerOk("filterOptions", ViewOptions(true, canSetDefault: false, followsDefault: true));
+        var view = new TaskListViewModel(core);
+        await view.OpenAsync("l1", "Home");
+        await view.LoadFiltersAsync();
+        Assert.False(view.CanReturnToDefaultView);
+
+        Assert.True(await view.SetFilterAsync("filterDueDate", "today"));
+        Assert.True(view.CanReturnToDefaultView);
+
+        Assert.True(await view.ReturnToDefaultViewAsync());
+        var sent = core.Sent.First(item => item.Contains("returnToListDefaultView"));
+        Assert.Contains("\"listId\":\"l1\"", sent);
+        Assert.Equal(2, view.Rows.Count);
+        Assert.False(view.CanReturnToDefaultView);
+    }
+
+    /// <summary>
+    /// An unfiltered view of one's own offers no reset (task a10dcdfb): there is nothing on screen
+    /// for it to take away, and the flyout stays as it was.
+    /// </summary>
+    [Fact]
+    public async Task An_unfiltered_view_offers_no_reset_task_a10dcdfb()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", Window(1, "Buy milk"))
+            .AnswerOk("filterOptions", ViewOptions(false, canSetDefault: false, followsDefault: false));
+        var view = new TaskListViewModel(core);
+        await view.OpenAsync("l1", "Home");
+
+        await view.LoadFiltersAsync();
+
+        Assert.False(view.CanReturnToDefaultView);
+    }
+
     /// <summary>
     /// A refresh keeps as many rows as were on screen, so it does not scroll the list back to the
     /// top under somebody's cursor.

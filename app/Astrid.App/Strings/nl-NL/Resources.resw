@@ -1261,6 +1261,18 @@
   <data name="status_live_updates_off.Text" xml:space="preserve">
     <value>Live-updates staan uit</value>
   </data>
+  <data name="list_default_view_set.Content" xml:space="preserve">
+    <value>Maak dit de standaard voor iedereen</value>
+  </data>
+  <data name="list_default_view_set.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Iedereen die geen eigen sortering en filters heeft gekozen, ziet deze weergave</value>
+  </data>
+  <data name="list_default_view_return.Content" xml:space="preserve">
+    <value>Terug naar de standaard van de lijst</value>
+  </data>
+  <data name="list_default_view_return.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Je eigen sortering en filters loslaten en de standaardweergave van de lijst zien</value>
+  </data>
   <data name="reconnect_stream.Content" xml:space="preserve">
     <value>Opnieuw verbinden</value>
   </data>
