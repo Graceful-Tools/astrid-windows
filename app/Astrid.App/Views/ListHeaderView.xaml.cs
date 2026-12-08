@@ -97,6 +97,16 @@ public sealed partial class ListHeaderView : UserControl
         await Shell.Tasks.SetFilterAsync(pick.Field, pick.Value);
     }
 
+    private async void OnSetDefaultView(object sender, RoutedEventArgs args)
+    {
+        await Shell.Tasks.SetAsDefaultViewAsync();
+    }
+
+    private async void OnReturnToDefaultView(object sender, RoutedEventArgs args)
+    {
+        await Shell.Tasks.ReturnToDefaultViewAsync();
+    }
+
     // ── The conversation ─────────────────────────────────────────────────────────────────────
 
     private async void OnToggleChat(object sender, RoutedEventArgs args)

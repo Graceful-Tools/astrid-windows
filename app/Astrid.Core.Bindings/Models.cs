@@ -1683,6 +1683,18 @@ public sealed record FilterOptions
     [JsonPropertyName("isFiltered")] public bool IsFiltered { get; init; }
 
     [JsonPropertyName("groups")] public IReadOnlyList<FilterGroup> Groups { get; init; } = [];
+
+    /// <summary>
+    /// Whether this person may make their view the list's default (task a10dcdfb, ADEV-694): owner
+    /// or admin, as the core's rule says. Never true for My Tasks.
+    /// </summary>
+    [JsonPropertyName("canSetDefaultView")] public bool CanSetDefaultView { get; init; }
+
+    /// <summary>
+    /// True when this person has no view of their own and sees the list's default. False when the
+    /// view is theirs, or when the server did not say.
+    /// </summary>
+    [JsonPropertyName("followsDefaultView")] public bool FollowsDefaultView { get; init; }
 }
 
 /// <summary>One message in a list's conversation.</summary>

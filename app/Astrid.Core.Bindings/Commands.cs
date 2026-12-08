@@ -1053,6 +1053,24 @@ public static class Commands
     public static object UpdateList(string listId, IReadOnlyDictionary<string, object?> changes) =>
         new UpdateRequest("updateList", null, listId, changes);
 
+    /// <summary>
+    /// Make my current sort and filters the list's default view for everyone who has not chosen
+    /// their own (task a10dcdfb, ADEV-694).
+    /// </summary>
+    /// <remarks>
+    /// Owner or admin only, which the core decides: draw the control from
+    /// <see cref="Bindings.FilterOptions.CanSetDefaultView"/>. Journaled, so it works offline.
+    /// </remarks>
+    public static object SetListDefaultView(string listId) =>
+        new WithListId("setListDefaultView", listId);
+
+    /// <summary>
+    /// Drop my own sort and filters and follow the list's default again (task a10dcdfb, ADEV-694).
+    /// On a list with no default, this clears them. Journaled, so it works offline.
+    /// </summary>
+    public static object ReturnToListDefaultView(string listId) =>
+        new WithListId("returnToListDefaultView", listId);
+
     public static object DeleteList(string listId) => new WithListId("deleteList", listId);
 
     /// <summary>Put a picture from this machine on a list (task 3a913e52). Online-only, like the profile photo.</summary>

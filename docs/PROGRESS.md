@@ -86,6 +86,7 @@ as seconds rather than as a percentage.
 | Chat | `astrid_core::services::chat`, `rows::chat` → shell | done |
 | Attachments | `astrid_core::services::attachment` → shell | done — queued through the Outbox, bytes on disk |
 | Filters and saved views | `astrid_core::filters`, `rows::filter_picks` → shell | done |
+| A list's shared default view (ADEV-694) | `setListDefaultView`, `returnToListDefaultView`, `filterOptions` → the Filters flyout | done (task a10dcdfb). An owner or admin makes their view the default; a reset returns to it. No saved-filter member refusal existed here to remove |
 | My Tasks, and its account-wide filters | `astrid_core::filters::my_tasks` → shell | done |
 | Account and settings screens | `astrid_core::services::account` → shell | done |
 | `docs/PARITY.md` | `docs/PARITY.md` | done |

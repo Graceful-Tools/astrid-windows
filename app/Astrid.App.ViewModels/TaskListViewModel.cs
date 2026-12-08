@@ -342,6 +342,60 @@ public sealed class TaskListViewModel : ObservableObject
         private set => Set(ref _isFiltered, value);
     }
 
+    private bool _canSetDefaultView;
+    private bool _canReturnToDefaultView;
+
+    /// <summary>
+    /// Whether to offer "make this the default for everyone" (task a10dcdfb, ADEV-694).
+    /// </summary>
+    /// <remarks>
+    /// The core's answer (owner or admin), read from the filter options and never decided here.
+    /// </remarks>
+    public bool CanSetDefaultView
+    {
+        get => _canSetDefaultView;
+        private set => Set(ref _canSetDefaultView, value);
+    }
+
+    /// <summary>
+    /// Whether to offer a return to the list's default view (task a10dcdfb, ADEV-694).
+    /// </summary>
+    /// <remarks>
+    /// When the person has a view of their own that narrows the list. This app had no clear
+    /// control to reuse, so this one does that job too. On a list with no default, returning to it
+    /// clears the filters. Someone who already follows the default, or whose own view filters
+    /// nothing, has nothing to return from.
+    /// </remarks>
+    public bool CanReturnToDefaultView
+    {
+        get => _canReturnToDefaultView;
+        private set => Set(ref _canReturnToDefaultView, value);
+    }
+
+    /// <summary>Make my current view the list's default for everyone, then redraw.</summary>
+    public Task<bool> SetAsDefaultViewAsync(CancellationToken cancellationToken = default) =>
+        SendViewCommandAsync(Commands.SetListDefaultView(ListId), cancellationToken);
+
+    /// <summary>Drop my own view and follow the list's default again, then redraw.</summary>
+    public Task<bool> ReturnToDefaultViewAsync(CancellationToken cancellationToken = default) =>
+        SendViewCommandAsync(Commands.ReturnToListDefaultView(ListId), cancellationToken);
+
+    private async Task<bool> SendViewCommandAsync(object command, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(ListId))
+        {
+            return false;
+        }
+        var response = await _core.CallAsync(command, cancellationToken);
+        if (!Handle(response))
+        {
+            return false;
+        }
+        await RefreshAsync(cancellationToken);
+        await LoadFiltersAsync(cancellationToken);
+        return true;
+    }
+
     private bool _isManualSort;
     private List<string>? _orderBeforeDrag;
 
@@ -363,6 +417,8 @@ public sealed class TaskListViewModel : ObservableObject
             return;
         }
         IsFiltered = options.IsFiltered;
+        CanSetDefaultView = options.CanSetDefaultView;
+        CanReturnToDefaultView = !options.FollowsDefaultView && options.IsFiltered;
         FilterGroups.Clear();
         FrequentFilterGroups.Clear();
         OtherFilterGroups.Clear();
