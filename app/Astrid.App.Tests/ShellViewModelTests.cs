@@ -460,6 +460,105 @@ public sealed class ShellViewModelTests
         Assert.False(shell.Board.Has("t1"), "not the one it came from");
     }
 
+    private static object ViewOptions(bool filtered) => new
+    {
+        listId = "p1",
+        isFiltered = filtered,
+        groups = Array.Empty<object>(),
+        canSetDefaultView = false,
+        followsDefaultView = !filtered,
+    };
+
+    /// <summary>
+    /// The board follows the list's sort and filters (task c237e69d, ADEV-704): a filter chosen
+    /// while the board is on screen redraws the board, not only the list hidden behind it.
+    /// </summary>
+    /// <remarks>
+    /// The core's <c>board</c> answers with the list's view applied (D76). Choosing a filter writes
+    /// the list and raises no change notification on this device, so without this the board kept
+    /// every card it had until something else touched the list.
+    /// </remarks>
+    [Fact]
+    public async Task Choosing_a_filter_on_the_board_redraws_the_board_task_c237e69d()
+    {
+        var core = StartedCoreWith(Lists(("p1", "Launch", "proj-1")))
+            .AnswerOk("board", BoardWith("t1", "t2"))
+            .AnswerOk("setFilter")
+            .AnswerOk("rowsForList", EmptyWindow())
+            .AnswerOk("filterOptions", ViewOptions(filtered: true))
+            .AnswerOk("board", BoardWith("t2"));
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        await shell.ShowBoardAsync(true);
+        Assert.True(shell.Board.Has("t1"));
+
+        Assert.True(await shell.Tasks.SetFilterAsync("filterPriority", "3"));
+
+        Assert.False(shell.Board.Has("t1"), "the card the filter hides leaves the board");
+        Assert.True(shell.Board.Has("t2"));
+        Assert.True(shell.Tasks.IsFiltered, "and the shared Filters button says filters are on");
+    }
+
+    /// <summary>
+    /// Returning to the list's default view redraws the board too (task c237e69d): it is a change
+    /// of view like any filter.
+    /// </summary>
+    [Fact]
+    public async Task Returning_to_the_default_view_redraws_the_board_task_c237e69d()
+    {
+        var core = StartedCoreWith(Lists(("p1", "Launch", "proj-1")))
+            .AnswerOk("board", BoardWith("t2"))
+            .AnswerOk("returnToListDefaultView")
+            .AnswerOk("rowsForList", EmptyWindow())
+            .AnswerOk("filterOptions", ViewOptions(filtered: false))
+            .AnswerOk("board", BoardWith("t1", "t2"));
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        await shell.ShowBoardAsync(true);
+
+        Assert.True(await shell.Tasks.ReturnToDefaultViewAsync());
+
+        Assert.True(shell.Board.Has("t1"), "the card the old view hid is back");
+    }
+
+    /// <summary>
+    /// The board is the list's view, so a list change from elsewhere redraws it (task c237e69d):
+    /// a colleague setting the default view, or this person's own view changed on another client.
+    /// </summary>
+    [Fact]
+    public async Task A_change_to_the_boards_list_redraws_the_board_task_c237e69d()
+    {
+        var core = StartedCoreWith(Lists(("p1", "Launch", "proj-1")))
+            .AnswerOk("board", BoardWith("t1", "t2"))
+            .AnswerOk("lists", Lists(("p1", "Launch", "proj-1")))
+            .AnswerOk("board", BoardWith("t2"));
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        await shell.ShowBoardAsync(true);
+
+        core.Notify("list", "p1");
+
+        Assert.False(shell.Board.Has("t1"));
+        Assert.True(shell.Board.Has("t2"));
+    }
+
+    /// <summary>A change to some other list leaves the board alone (task c237e69d).</summary>
+    [Fact]
+    public async Task A_change_to_another_list_leaves_the_board_alone_task_c237e69d()
+    {
+        var core = StartedCoreWith(Lists(("p1", "Launch", "proj-1")))
+            .AnswerOk("board", BoardWith("t1"))
+            .AnswerOk("lists", Lists(("p1", "Launch", "proj-1")));
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        await shell.ShowBoardAsync(true);
+
+        core.Notify("list", "elsewhere");
+
+        Assert.Single(core.SentKinds(), kind => kind == "board");
+        Assert.True(shell.Board.Has("t1"));
+    }
+
     /// <summary>
     /// The feature flag still outranks the list: <c>project_mode</c> off hides the toggle on a
     /// list that does have a board (task a66f0a16).

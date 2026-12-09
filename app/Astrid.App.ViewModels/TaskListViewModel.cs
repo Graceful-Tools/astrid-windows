@@ -393,8 +393,19 @@ public sealed class TaskListViewModel : ObservableObject
         }
         await RefreshAsync(cancellationToken);
         await LoadFiltersAsync(cancellationToken);
+        ViewChanged?.Invoke();
         return true;
     }
+
+    /// <summary>
+    /// The list's sort or filters changed on this device (task c237e69d, ADEV-704).
+    /// </summary>
+    /// <remarks>
+    /// The board draws the same view (the core's D76), and a write of the list's own view raises
+    /// no change notification here, so whoever draws the board needs telling. Raised after the
+    /// list has redrawn.
+    /// </remarks>
+    public event Action? ViewChanged;
 
     private bool _isManualSort;
     private List<string>? _orderBeforeDrag;
@@ -525,6 +536,7 @@ public sealed class TaskListViewModel : ObservableObject
         }
         await RefreshAsync(cancellationToken);
         await LoadFiltersAsync(cancellationToken);
+        ViewChanged?.Invoke();
         return true;
     }
 

@@ -123,6 +123,16 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
             }
         });
 
+        // The board follows the list's sort and filters (task c237e69d, ADEV-704): the core applies
+        // the list's view to the board's columns, so a view chosen on the board redraws it.
+        Tasks.ViewChanged += () => _post(async () =>
+        {
+            if (IsBoardView)
+            {
+                await Board.RefreshAsync();
+            }
+        });
+
         // The board's expanded card and the open detail are one fact seen from two sides
         // (task 91a25b8a). Closing the detail — from its own menu, or by opening a different
         // list — collapses the card; a card the board no longer has closes the detail it was
@@ -1664,7 +1674,13 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 // nothing about the one that is open.
                 return notification.Id == Detail.TaskId ? Pending.Detail : Pending.None;
             case "list":
-                return Pending.Sidebar;
+                // The board's own list changing redraws the board too (task c237e69d): its sort
+                // and filters are the board's view since D76, and another client or a colleague
+                // setting the default view is a change on screen.
+                return Pending.Sidebar
+                    | (notification.Id is null || notification.Id == Board.ListId
+                        ? Pending.Board
+                        : Pending.None);
             case "chat":
                 return Pending.Chat;
             case "projectGoals":
