@@ -87,6 +87,7 @@ as seconds rather than as a percentage.
 | Attachments | `astrid_core::services::attachment` → shell | done — queued through the Outbox, bytes on disk |
 | Filters and saved views | `astrid_core::filters`, `rows::filter_picks` → shell | done |
 | A list's shared default view (ADEV-694) | `setListDefaultView`, `returnToListDefaultView`, `filterOptions` → the Filters flyout | done (task a10dcdfb). An owner or admin makes their view the default; a reset returns to it. No saved-filter member refusal existed here to remove |
+| The board follows the list's sort and filters (ADEV-695, D76) | `board` (core `15969cc`) → the board; the list header's Filters flyout | done (task c237e69d, ADEV-704). The core applies the list's view to the columns; a view chosen here, a default-view reset, or a `list` change from elsewhere redraws the board. The Filters button and its "filters are on" tint are the list's own, shared. Open: "Also in <list>" picks need the core to offer them (web `c01c37af`); the tint before the flyout first opens (`9d154e8d`) |
 | My Tasks, and its account-wide filters | `astrid_core::filters::my_tasks` → shell | done |
 | Account and settings screens | `astrid_core::services::account` → shell | done |
 | `docs/PARITY.md` | `docs/PARITY.md` | done |
