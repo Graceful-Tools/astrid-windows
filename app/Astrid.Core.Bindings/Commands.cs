@@ -914,9 +914,21 @@ public static class Commands
     /// safe to ask while a key is being handled.
     /// </remarks>
     public static object ResolveShortcut(string key, bool hasSelection = false,
-        bool isTextFieldFocused = false, bool isModalPresented = false) =>
-        new ShortcutRequest("resolveShortcut", key, hasSelection, isTextFieldFocused,
+        bool isTextFieldFocused = false, bool isModalPresented = false, int selectionCount = 0) =>
+        new ShortcutRequest("resolveShortcut", key, hasSelection, selectionCount, isTextFieldFocused,
             isModalPresented);
+
+    /// <summary>
+    /// Do one action to every selected task (task ea9b2075, astrid-core ADEV-696).
+    /// </summary>
+    /// <remarks>
+    /// There is no batch write: the core expands this into the single-task command each task would
+    /// have run alone, one journal entry each, and skips — never half-applies — a task the person
+    /// may not edit or a Waiting move with no condition for that task. Answers
+    /// <see cref="SelectionOutcome"/>.
+    /// </remarks>
+    public static object ApplySelection(IReadOnlyList<string> taskIds, SelectionAction action) =>
+        new ApplySelectionRequest("applySelection", taskIds, action);
 
     /// <summary>The whole scheme, for a shortcuts sheet.</summary>
     public static object Shortcuts() => new KindOnly("shortcuts");
@@ -1714,8 +1726,14 @@ public static class Commands
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("key")] string Key,
         [property: JsonPropertyName("hasSelection")] bool HasSelection,
+        [property: JsonPropertyName("selectionCount")] int SelectionCount,
         [property: JsonPropertyName("isTextFieldFocused")] bool IsTextFieldFocused,
         [property: JsonPropertyName("isModalPresented")] bool IsModalPresented);
+
+    private sealed record ApplySelectionRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("taskIds")] IReadOnlyList<string> TaskIds,
+        [property: JsonPropertyName("action")] SelectionAction Action);
 
     private sealed record CallbackRequest(
         [property: JsonPropertyName("kind")] string Kind,
@@ -1842,3 +1860,43 @@ public sealed record GuardrailDraft(
     [property: JsonPropertyName("statement")] string Statement,
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("check")] JsonElement? Check = null);
+
+/// <summary>
+/// What <see cref="Commands.ApplySelection"/> does to each selected task: one of the actions that
+/// already exist for one task, with the arguments the one-task command takes (task ea9b2075).
+/// </summary>
+/// <remarks>
+/// Mirrors <c>astrid_core::app::command::SelectionAction</c>, tagged by <c>kind</c>. One record
+/// with every field optional rather than a hierarchy, because the core reads only the fields its
+/// kind names and the serializer drops the nulls.
+/// </remarks>
+public sealed record SelectionAction(
+    [property: JsonPropertyName("kind")] string Kind,
+    [property: JsonPropertyName("priority")] int? Priority = null,
+    [property: JsonPropertyName("listId")] string? ListId = null,
+    [property: JsonPropertyName("columnId")] string? ColumnId = null,
+    [property: JsonPropertyName("waiting")] bool? Waiting = null,
+    [property: JsonPropertyName("dueDateTime")] string? DueDateTime = null,
+    [property: JsonPropertyName("isAllDay")] bool? IsAllDay = null,
+    [property: JsonPropertyName("waitOnTaskId")] string? WaitOnTaskId = null,
+    [property: JsonPropertyName("keepAssignee")] bool? KeepAssignee = null)
+{
+    public static SelectionAction Complete() => new("complete");
+    public static SelectionAction Reopen() => new("reopen");
+    public static SelectionAction Delete() => new("delete");
+    public static SelectionAction SetPriority(int priority) => new("setPriority", Priority: priority);
+
+    /// <summary>Remove the due date: <c>dueDateTime</c> absent is null, which removes it.</summary>
+    public static SelectionAction RemoveDueDate() => new("setDueDate");
+
+    public static SelectionAction AddToList(string listId) => new("addToList", ListId: listId);
+
+    /// <summary>
+    /// Move to a board column. <paramref name="waiting"/> is whether that column is Waiting (only
+    /// the shell has the board in hand) and <paramref name="wait"/> the condition, if one was named.
+    /// </summary>
+    public static SelectionAction MoveToColumn(string columnId, bool waiting, WaitCondition? wait = null) =>
+        new("moveToColumn", ColumnId: columnId, Waiting: waiting ? true : null,
+            DueDateTime: wait?.DueDateTime, IsAllDay: wait?.IsAllDay,
+            WaitOnTaskId: wait?.WaitOnTaskId, KeepAssignee: wait?.KeepAssigneeOrNull);
+}

@@ -1660,6 +1660,12 @@ public sealed record FilterPick
 
     [JsonPropertyName("titleKey")] public string TitleKey { get; init; } = string.Empty;
 
+    /// <summary>
+    /// The list's name on an "Also in {list}" pick, the argument its key interpolates; absent on
+    /// every other pick (core ADEV-736).
+    /// </summary>
+    [JsonPropertyName("title")] public string? Title { get; init; }
+
     [JsonPropertyName("isSelected")] public bool IsSelected { get; init; }
 }
 
@@ -3176,6 +3182,66 @@ public sealed record ConnectFields
 
     /// <summary>Fields that may be left empty. A credential is sent once and never read back.</summary>
     [JsonPropertyName("optional")] public IReadOnlyList<string> Optional { get; init; } = [];
+}
+
+/// <summary>
+/// The selected tasks — <c>astrid_rules::selection::Selection</c> (task ea9b2075, ADEV-696).
+/// </summary>
+/// <remarks>
+/// By task id, so a re-sort changes nothing. <see cref="Focus"/> is the task last selected, which
+/// the detail pane keeps showing; <see cref="Anchor"/> is where a Shift range measures from.
+/// </remarks>
+public sealed record SelectionState
+{
+    [JsonPropertyName("ids")] public IReadOnlyList<string> Ids { get; init; } = [];
+
+    [JsonPropertyName("anchor")] public string? Anchor { get; init; }
+
+    [JsonPropertyName("focus")] public string? Focus { get; init; }
+
+    public static SelectionState Only(string id) => new() { Ids = [id], Anchor = id, Focus = id };
+}
+
+/// <summary>What <c>applySelection</c> did: which tasks it reached, which it skipped and why.</summary>
+public sealed record SelectionOutcome
+{
+    [JsonPropertyName("applied")] public IReadOnlyList<string> Applied { get; init; } = [];
+
+    [JsonPropertyName("skipped")] public IReadOnlyList<SelectionSkip> Skipped { get; init; } = [];
+
+    [JsonPropertyName("failed")] public IReadOnlyList<SelectionFailure> Failed { get; init; } = [];
+
+    /// <summary>The data for the one line that says what was skipped; null when nothing was.</summary>
+    [JsonPropertyName("notice")] public SelectionNotice? Notice { get; init; }
+}
+
+/// <summary>A task an action skipped: <c>cannotEdit</c>, <c>needsWaitCondition</c> or <c>notFound</c>.</summary>
+public sealed record SelectionSkip
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    [JsonPropertyName("reason")] public string Reason { get; init; } = string.Empty;
+}
+
+/// <summary>A write the server refused for one task; the others still went.</summary>
+public sealed record SelectionFailure
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+}
+
+/// <summary>How many were skipped, and how many for each reason, in the core's order.</summary>
+public sealed record SelectionNotice
+{
+    [JsonPropertyName("skipped")] public int Skipped { get; init; }
+
+    [JsonPropertyName("reasons")] public IReadOnlyList<SkipReasonCount> Reasons { get; init; } = [];
+}
+
+public sealed record SkipReasonCount
+{
+    [JsonPropertyName("reason")] public string Reason { get; init; } = string.Empty;
+
+    [JsonPropertyName("count")] public int Count { get; init; }
 }
 
 /// <summary>A service a source may be connected to, as the server names it.</summary>

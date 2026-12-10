@@ -89,6 +89,16 @@ fn fallback_keys() -> BTreeSet<String> {
 /// pass: say what this shell draws instead, or name the task that will say it.
 const NOT_SAID: &[(&str, &str)] = &[
     (
+        "comment_attach.camera",
+        "The comment bar's attach menu, `commentAttachMenu` (core ADEV-755), which this shell does \
+         not ask for: its comment bar has its own attach button and words. Arrived with the pin \
+         bump of task ea9b2075; drawing the menu is its own render task.",
+    ),
+    ("comment_attach.decision", "As `comment_attach.camera`: the attach menu is not drawn here."),
+    ("comment_attach.documents", "As `comment_attach.camera`: the attach menu is not drawn here."),
+    ("comment_attach.file", "As `comment_attach.camera`: the attach menu is not drawn here."),
+    ("comment_attach.photos", "As `comment_attach.camera`: the attach menu is not drawn here."),
+    (
         "tasks.addNewTask",
         "The core's quick-add prompts. `quick_add::PLACEHOLDER_KEYS` is reached through the \
          quick-add parse, which this shell does not bind — `Commands.cs` has no record for it, and \

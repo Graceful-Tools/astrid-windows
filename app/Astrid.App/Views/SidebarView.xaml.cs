@@ -159,8 +159,10 @@ public sealed partial class SidebarView : UserControl
         var deferral = args.GetDeferral();
         try
         {
-            var taskId = await args.DataView.GetTextAsync();
-            if (!string.IsNullOrEmpty(taskId))
+            // One id per line: several selected rows travel together (task ea9b2075), and each
+            // is filed exactly as it would have been dropped alone.
+            var text = await args.DataView.GetTextAsync();
+            foreach (var taskId in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
                 await Shell.DropTaskOnListAsync(taskId, list.Id, add);
             }

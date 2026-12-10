@@ -3013,4 +3013,61 @@
   <data name="medium" xml:space="preserve">
     <value>보통</value>
   </data>
+  <data name="selection_delete_confirm_few" xml:space="preserve">
+    <value>작업 {0}개를 삭제할까요?</value>
+  </data>
+  <data name="selection_delete_confirm_many" xml:space="preserve">
+    <value>작업 {0}개를 삭제할까요?</value>
+  </data>
+  <data name="selection_delete_confirm_one" xml:space="preserve">
+    <value>작업 {0}개를 삭제할까요?</value>
+  </data>
+  <data name="selection_delete_confirm_other" xml:space="preserve">
+    <value>작업 {0}개를 삭제할까요?</value>
+  </data>
+  <data name="selection_delete_yes" xml:space="preserve">
+    <value>삭제</value>
+  </data>
+  <data name="selection_skipped_cannot_edit_few" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 편집 권한이 없습니다</value>
+  </data>
+  <data name="selection_skipped_cannot_edit_many" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 편집 권한이 없습니다</value>
+  </data>
+  <data name="selection_skipped_cannot_edit_one" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 편집 권한이 없습니다</value>
+  </data>
+  <data name="selection_skipped_cannot_edit_other" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 편집 권한이 없습니다</value>
+  </data>
+  <data name="selection_skipped_needs_wait_few" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 대기하려면 날짜나 차단 항목이 필요합니다</value>
+  </data>
+  <data name="selection_skipped_needs_wait_many" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 대기하려면 날짜나 차단 항목이 필요합니다</value>
+  </data>
+  <data name="selection_skipped_needs_wait_one" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 대기하려면 날짜나 차단 항목이 필요합니다</value>
+  </data>
+  <data name="selection_skipped_needs_wait_other" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 대기하려면 날짜나 차단 항목이 필요합니다</value>
+  </data>
+  <data name="selection_skipped_not_found_few" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 더 이상 없습니다</value>
+  </data>
+  <data name="selection_skipped_not_found_many" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 더 이상 없습니다</value>
+  </data>
+  <data name="selection_skipped_not_found_one" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 더 이상 없습니다</value>
+  </data>
+  <data name="selection_skipped_not_found_other" xml:space="preserve">
+    <value>작업 {0}개를 건너뛰었습니다: 더 이상 없습니다</value>
+  </data>
+  <data name="filter_lists_also_in" xml:space="preserve">
+    <value>{0}에도 포함</value>
+  </data>
+  <data name="filter_lists_also_in_unavailable" xml:space="preserve">
+    <value>볼 수 없는 목록에도 포함</value>
+  </data>
 </root>

@@ -233,6 +233,26 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// The selection after one gesture — the rules door's <c>selection</c>
+    /// (<c>astrid_rules::selection::step</c>; task ea9b2075, astrid-core ADEV-696).
+    /// </summary>
+    /// <remarks>
+    /// <paramref name="gesture"/> is the core's tagged <c>Gesture</c>: <c>click</c>, <c>extend</c>
+    /// and <c>toggle</c> carry an <c>id</c>, <c>step</c> a <c>direction</c>, <c>clear</c> and
+    /// <c>refresh</c> nothing. <paramref name="displayed"/> is the one sequence the gesture happens
+    /// in (a range never leaves it); <paramref name="visible"/> is everything on screen. A refusal
+    /// keeps the selection as it was: a click that does nothing beats a selection that vanishes.
+    /// </remarks>
+    public static SelectionState SelectionStep(SelectionState selection, object gesture,
+        IReadOnlyList<string> displayed, IReadOnlyList<string>? visible = null)
+    {
+        var request = JsonSerializer.Serialize(
+            new { kind = "selection", selection, gesture, displayed, visible }, CommandJson.Options);
+        var answer = AstridResponse.Parse(Rule(request));
+        return (answer.Ok ? answer.ValueAs<SelectionState>() : null) ?? selection;
+    }
+
+    /// <summary>
     /// Markdown drawn as the core draws a description or a comment — the <c>renderMarkdown</c>
     /// rule (task b0f521c6).
     /// </summary>

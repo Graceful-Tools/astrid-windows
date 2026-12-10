@@ -3013,4 +3013,61 @@
   <data name="medium" xml:space="preserve">
     <value>中</value>
   </data>
+  <data name="selection_delete_confirm_few" xml:space="preserve">
+    <value>{0} 件のタスクを削除しますか？</value>
+  </data>
+  <data name="selection_delete_confirm_many" xml:space="preserve">
+    <value>{0} 件のタスクを削除しますか？</value>
+  </data>
+  <data name="selection_delete_confirm_one" xml:space="preserve">
+    <value>{0} 件のタスクを削除しますか？</value>
+  </data>
+  <data name="selection_delete_confirm_other" xml:space="preserve">
+    <value>{0} 件のタスクを削除しますか？</value>
+  </data>
+  <data name="selection_delete_yes" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="selection_skipped_cannot_edit_few" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 編集権限がありません</value>
+  </data>
+  <data name="selection_skipped_cannot_edit_many" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 編集権限がありません</value>
+  </data>
+  <data name="selection_skipped_cannot_edit_one" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 編集権限がありません</value>
+  </data>
+  <data name="selection_skipped_cannot_edit_other" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 編集権限がありません</value>
+  </data>
+  <data name="selection_skipped_needs_wait_few" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 待機には日付またはブロッカーが必要です</value>
+  </data>
+  <data name="selection_skipped_needs_wait_many" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 待機には日付またはブロッカーが必要です</value>
+  </data>
+  <data name="selection_skipped_needs_wait_one" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 待機には日付またはブロッカーが必要です</value>
+  </data>
+  <data name="selection_skipped_needs_wait_other" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 待機には日付またはブロッカーが必要です</value>
+  </data>
+  <data name="selection_skipped_not_found_few" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 見つかりません</value>
+  </data>
+  <data name="selection_skipped_not_found_many" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 見つかりません</value>
+  </data>
+  <data name="selection_skipped_not_found_one" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 見つかりません</value>
+  </data>
+  <data name="selection_skipped_not_found_other" xml:space="preserve">
+    <value>{0} 件のタスクをスキップしました: 見つかりません</value>
+  </data>
+  <data name="filter_lists_also_in" xml:space="preserve">
+    <value>{0} にも含まれる</value>
+  </data>
+  <data name="filter_lists_also_in_unavailable" xml:space="preserve">
+    <value>表示できないリストにも含まれる</value>
+  </data>
 </root>

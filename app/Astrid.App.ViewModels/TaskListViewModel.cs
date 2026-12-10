@@ -119,14 +119,135 @@ public sealed class TaskListViewModel : ObservableObject
         get => _selected;
         set
         {
-            if (Set(ref _selected, value))
+            // Choosing one row from outside — a plain click, j and k, the ListView — is the core's
+            // `click`: back to that task alone. A gesture sets the field itself, through Steer.
+            var changed = Set(ref _selected, value);
+            if (!_steering)
+            {
+                var selection = value is null ? new SelectionState() : SelectionState.Only(value.Id);
+                if (!selection.Ids.SequenceEqual(_selection.Ids) || selection.Focus != _selection.Focus)
+                {
+                    _selection = selection;
+                    changed = true;
+                }
+            }
+            if (changed)
             {
                 Raise(nameof(HasSelection));
+                Raise(nameof(SelectionCount));
+                SelectionChanged?.Invoke();
             }
         }
     }
 
     public bool HasSelection => Selected is not null;
+
+    // ── Bulk edit by extending the selection (task ea9b2075, astrid-core ADEV-696) ────────────
+    //
+    // The selection is the core's `{ ids, anchor, focus }`, and every gesture is a question to its
+    // `selection` rule over the rows as displayed. `Selected` stays the focused task, so the detail
+    // pane keeps showing the last task selected and every single-task path is untouched.
+
+    private SelectionState _selection = new();
+    private bool _steering;
+    private SelectionNotice? _selectionNotice;
+
+    /// <summary>Raised when the set of selected tasks changes, so the list can draw it.</summary>
+    public event Action? SelectionChanged;
+
+    /// <summary>The selected task ids, in the order the selection holds them.</summary>
+    public IReadOnlyList<string> SelectedIds => _selection.Ids;
+
+    /// <summary>How many tasks are selected. The shortcut context reports this, not only "any".</summary>
+    public int SelectionCount => _selection.Ids.Count;
+
+    public bool IsSelected(string taskId) => _selection.Ids.Contains(taskId);
+
+    /// <summary>
+    /// What the last selection-wide action skipped, as the core counted it, or null. The view words
+    /// it in the notice surface it already has.
+    /// </summary>
+    public SelectionNotice? SelectionNotice
+    {
+        get => _selectionNotice;
+        private set => Set(ref _selectionNotice, value);
+    }
+
+    public void ClearSelectionNotice() => SelectionNotice = null;
+
+    /// <summary>Shift+click: the range from the anchor to <paramref name="taskId"/>.</summary>
+    public void ExtendSelectionTo(string taskId) => Steer(new { kind = "extend", id = taskId });
+
+    /// <summary>Ctrl+click: add <paramref name="taskId"/>, or take it out.</summary>
+    public void ToggleSelection(string taskId) => Steer(new { kind = "toggle", id = taskId });
+
+    /// <summary>Shift+arrow: extend to the focused task's neighbour.</summary>
+    public void StepSelection(bool down) =>
+        Steer(new { kind = "step", direction = down ? "down" : "up" });
+
+    /// <summary>
+    /// Escape: back to the focused task alone. False when there was only one to begin with, so
+    /// the key can go on to do whatever it did before.
+    /// </summary>
+    public bool ClearSelection()
+    {
+        if (SelectionCount < 2)
+        {
+            return false;
+        }
+        Steer(new { kind = "clear" });
+        return true;
+    }
+
+    private void Steer(object gesture)
+    {
+        var displayed = Rows.Select(row => row.Id).ToList();
+        Adopt(AstridClient.SelectionStep(_selection, gesture, displayed));
+    }
+
+    /// <summary>Take the core's answer: the ids, and the focused row as <see cref="Selected"/>.</summary>
+    private void Adopt(SelectionState next)
+    {
+        var changed = !next.Ids.SequenceEqual(_selection.Ids) || next.Focus != _selection.Focus;
+        _selection = next;
+        _steering = true;
+        try
+        {
+            Selected = next.Focus is null ? null : Rows.FirstOrDefault(row => row.Id == next.Focus);
+        }
+        finally
+        {
+            _steering = false;
+        }
+        if (changed)
+        {
+            Raise(nameof(SelectionCount));
+            SelectionChanged?.Invoke();
+        }
+    }
+
+    /// <summary>
+    /// Do <paramref name="action"/> to every selected task, through the one command that expands
+    /// into each task's own write in the core. Skipped tasks leave <see cref="SelectionNotice"/>.
+    /// </summary>
+    public async Task<SelectionOutcome?> ApplyToSelectionAsync(SelectionAction action,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = _selection.Ids.ToList();
+        if (ids.Count == 0)
+        {
+            return null;
+        }
+        var response = await _core.CallAsync(Commands.ApplySelection(ids, action), cancellationToken);
+        if (!Handle(response))
+        {
+            return null;
+        }
+        var outcome = response.Read<SelectionOutcome>() ?? new SelectionOutcome();
+        SelectionNotice = outcome.Notice;
+        await RefreshAsync(cancellationToken);
+        return outcome;
+    }
 
     /// <summary>
     /// What is being searched for, or empty.
@@ -577,14 +698,22 @@ public sealed class TaskListViewModel : ObservableObject
 
             Total = window.Total;
             IsManualSort = window.SortBy == "manual";
-            var selectedId = Selected?.Id;
             Replace(window.Rows);
             // Keep the selection across a refresh, by id: the row object is replaced every time,
             // and a selection that vanishes whenever a colleague edits something in the same list
-            // makes the keyboard unusable.
-            Selected = selectedId is null
-                ? null
-                : Rows.FirstOrDefault(row => row.Id == selectedId);
+            // makes the keyboard unusable. The core's `refresh` drops only what left the view
+            // (task ea9b2075); one selected task needs no question.
+            if (SelectionCount > 1)
+            {
+                Steer(new { kind = "refresh" });
+            }
+            else
+            {
+                var selectedId = Selected?.Id;
+                Selected = selectedId is null
+                    ? null
+                    : Rows.FirstOrDefault(row => row.Id == selectedId);
+            }
         }
         finally
         {

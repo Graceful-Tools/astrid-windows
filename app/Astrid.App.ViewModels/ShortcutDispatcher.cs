@@ -44,7 +44,8 @@ public sealed class ShortcutDispatcher
         CancellationToken cancellationToken = default)
     {
         var response = await _core.CallAsync(
-            Commands.ResolveShortcut(key, _shell.Tasks.HasSelection, isTextFieldFocused, isModalPresented),
+            Commands.ResolveShortcut(key, _shell.Tasks.HasSelection, isTextFieldFocused, isModalPresented,
+                _shell.Tasks.SelectionCount),
             cancellationToken);
         if (!response.Ok
             || !response.Value.TryGetProperty("action", out var element)
@@ -72,6 +73,10 @@ public sealed class ShortcutDispatcher
     public async Task<bool> RunAsync(string action, CancellationToken cancellationToken = default)
     {
         var selected = _shell.Tasks.Selected;
+        if (_shell.Tasks.SelectionCount > 1 && await RunOnSelectionAsync(action, cancellationToken))
+        {
+            return true;
+        }
         switch (action)
         {
             case "selectNext":
@@ -130,6 +135,57 @@ public sealed class ShortcutDispatcher
                 // nothing happening.
                 return true;
         }
+    }
+
+    /// <summary>
+    /// Asks the person to confirm deleting several tasks at once, given how many; the window sets
+    /// it. Unset, nothing is deleted: a bulk delete never happens without the question.
+    /// </summary>
+    public Func<int, Task<bool>>? ConfirmDeleteMany { get; set; }
+
+    /// <summary>
+    /// The task-scoped actions, done to every selected task (task ea9b2075). False for an action
+    /// that is not task-scoped, which then runs as it always did.
+    /// </summary>
+    /// <remarks>
+    /// Completing follows the focused task, as one key press on it would: finished tasks come
+    /// back, unfinished ones finish. Each task's own rules still apply in the core — a repeating
+    /// one rolls forward — because <c>applySelection</c> runs the single-task command for each.
+    /// </remarks>
+    private async Task<bool> RunOnSelectionAsync(string action, CancellationToken cancellationToken)
+    {
+        var tasks = _shell.Tasks;
+        SelectionAction? bulk = action switch
+        {
+            "completeTask" => tasks.Selected is { Completed: true }
+                ? SelectionAction.Reopen()
+                : SelectionAction.Complete(),
+            "deleteTask" => SelectionAction.Delete(),
+            "priorityNone" or "priorityLow" or "priorityMedium" or "priorityHigh" =>
+                SelectionAction.SetPriority(PriorityOf(action)),
+            "removeDueDate" => SelectionAction.RemoveDueDate(),
+            _ => null,
+        };
+        if (bulk is null)
+        {
+            return false;
+        }
+        await ApplyAsync(bulk, cancellationToken);
+        return true;
+    }
+
+    /// <summary>
+    /// Do one action to the whole selection, asking first if it deletes. The row menu and the
+    /// keyboard share it, so a delete asks once wherever it starts.
+    /// </summary>
+    public async Task ApplyAsync(SelectionAction action, CancellationToken cancellationToken = default)
+    {
+        if (action.Kind == "delete"
+            && (ConfirmDeleteMany is null || !await ConfirmDeleteMany(_shell.Tasks.SelectionCount)))
+        {
+            return;
+        }
+        await _shell.Tasks.ApplyToSelectionAsync(action, cancellationToken);
     }
 
     private static int PriorityOf(string action) => action switch

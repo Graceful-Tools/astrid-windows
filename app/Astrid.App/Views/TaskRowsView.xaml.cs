@@ -40,7 +40,91 @@ public sealed partial class TaskRowsView : UserControl
         // The empty list's word, from the strings table: the web's emptyState.defaultNoName.
         EmptyMessage.Text = Strings.Get("rows.empty");
         AddedPrefix.Text = Strings.Get("quickadd.added");
+        Loaded += (_, _) =>
+        {
+            if (_watching || Shell is null)
+            {
+                return;
+            }
+            _watching = true;
+            Shell.Tasks.SelectionChanged += MirrorSelection;
+            Shell.Tasks.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName == nameof(TaskListViewModel.SelectionNotice))
+                {
+                    ShowSelectionNotice();
+                }
+            };
+            MirrorSelection();
+        };
     }
+
+    private bool _watching;
+
+    /// <summary>
+    /// Does one action to every selected task, asking first if it deletes; <see cref="ShellPage"/>
+    /// points it at the shortcut dispatcher, so the menu and the keyboard share one path.
+    /// </summary>
+    internal Func<SelectionAction, Task>? ApplyToSelection { get; set; }
+
+    // ── The selection, drawn (task ea9b2075) ────────────────────────────────────────────────
+
+    private bool _mirroring;
+
+    /// <summary>Copy the view model's selected ids into the list, which draws them as selected.</summary>
+    private void MirrorSelection()
+    {
+        _mirroring = true;
+        try
+        {
+            var wanted = Shell.Tasks.SelectedIds.ToHashSet(StringComparer.Ordinal);
+            for (var i = TaskRows.SelectedItems.Count - 1; i >= 0; i--)
+            {
+                if (TaskRows.SelectedItems[i] is not TaskRow row || !wanted.Contains(row.Id))
+                {
+                    TaskRows.SelectedItems.RemoveAt(i);
+                }
+            }
+            foreach (var row in Shell.Tasks.Rows)
+            {
+                if (wanted.Contains(row.Id) && !TaskRows.SelectedItems.Contains(row))
+                {
+                    TaskRows.SelectedItems.Add(row);
+                }
+            }
+        }
+        finally
+        {
+            _mirroring = false;
+        }
+    }
+
+    /// <summary>
+    /// The one line that says what a selection-wide action skipped, in the place the "added"
+    /// notice already uses, for as long as that notice stays.
+    /// </summary>
+    private async void ShowSelectionNotice()
+    {
+        var notice = Shell.Tasks.SelectionNotice;
+        SelectionNoticeText.Text = notice is null ? string.Empty : SelectionWords.Notice(notice);
+        SelectionNoticeText.Visibility = notice is null ? Visibility.Collapsed : Visibility.Visible;
+        if (notice is null)
+        {
+            return;
+        }
+        var ticket = ++_selectionNoticeTicket;
+        await Task.Delay(NoticeShown);
+        if (ticket == _selectionNoticeTicket)
+        {
+            Shell.Tasks.ClearSelectionNotice();
+        }
+    }
+
+    private int _selectionNoticeTicket;
+
+    private static bool Held(VirtualKey key) => Microsoft.UI.Input.InputKeyboardSource
+        .GetKeyStateForCurrentThread(key)
+        .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
 
     /// <summary>Put the caret in the quick-add box.</summary>
     internal void FocusQuickAdd() => QuickAddBox.Focus(FocusState.Programmatic);
@@ -79,14 +163,20 @@ public sealed partial class TaskRowsView : UserControl
     /// </remarks>
     private void OnRowDragStarting(object sender, DragItemsStartingEventArgs args)
     {
-        if (args.Items.Count != 1 || args.Items[0] is not TaskRow row)
+        var rows = args.Items.OfType<TaskRow>().ToList();
+        if (rows.Count == 0 || rows.Count != args.Items.Count)
         {
             args.Cancel = true;
             return;
         }
-        args.Data.SetText(row.Id);
+        // Several selected rows travel together, one id per line (task ea9b2075).
+        args.Data.SetText(string.Join('\n', rows.Select(row => row.Id)));
         args.Data.RequestedOperation = DataPackageOperation.Move | DataPackageOperation.Copy;
-        Shell.Tasks.BeginReorder();
+        if (rows.Count == 1)
+        {
+            // Reordering by hand moves one row; several go to the sidebar.
+            Shell.Tasks.BeginReorder();
+        }
     }
 
     /// <summary>
@@ -145,7 +235,7 @@ public sealed partial class TaskRowsView : UserControl
             // The notice stays as long as the web's toast does. A second add in the meantime
             // restarts the clock rather than having the first one's clock take the second down.
             var ticket = ++_addedNoticeTicket;
-            await Task.Delay(TimeSpan.FromSeconds(2.5));
+            await Task.Delay(NoticeShown);
             if (ticket == _addedNoticeTicket)
             {
                 Shell.Tasks.ClearCreatedNotice();
@@ -156,6 +246,9 @@ public sealed partial class TaskRowsView : UserControl
     }
 
     private int _addedNoticeTicket;
+
+    /// <summary>How long a notice under quick add stays: the web toast's time.</summary>
+    private static readonly TimeSpan NoticeShown = TimeSpan.FromSeconds(2.5);
 
     /// <summary>
     /// The mark on a row, tapped.
@@ -206,10 +299,18 @@ public sealed partial class TaskRowsView : UserControl
 
     private async void OnDeleteRow(object sender, RoutedEventArgs args)
     {
-        if (sender is FrameworkElement { Tag: string taskId })
+        if (sender is not FrameworkElement { Tag: string taskId })
         {
-            await Shell.Tasks.DeleteTaskAsync(taskId);
+            return;
         }
+        // The menu of a row inside a selection of several acts on all of them, asking once with
+        // the count (task ea9b2075). Any other row is deleted alone, as it always was.
+        if (Shell.Tasks.SelectionCount > 1 && Shell.Tasks.IsSelected(taskId) && ApplyToSelection is { } apply)
+        {
+            await apply(SelectionAction.Delete());
+            return;
+        }
+        await Shell.Tasks.DeleteTaskAsync(taskId);
     }
 
     /// <summary>
@@ -244,10 +345,20 @@ public sealed partial class TaskRowsView : UserControl
     /// </remarks>
     private async void OnRowSelected(object sender, SelectionChangedEventArgs args)
     {
+        if (_mirroring)
+        {
+            return;
+        }
         if (_selectionFromPointer)
         {
             _selectionFromPointer = false;
             return;
+        }
+        // The list moved its own selection — arrow keys inside it. That is a plain choice of one
+        // row, which the view model turns back into a selection of one.
+        if (TaskRows.SelectedItem is TaskRow chosen && !ReferenceEquals(chosen, Shell.Tasks.Selected))
+        {
+            Shell.Tasks.Selected = chosen;
         }
         if (Shell.Tasks.Selected is { } row)
         {
@@ -334,6 +445,29 @@ public sealed partial class TaskRowsView : UserControl
         {
             return;
         }
+        // Shift+click extends, Ctrl+click toggles (task ea9b2075): gestures for the core's
+        // selection rule, which the list then mirrors. The pane follows the focused task.
+        var shift = Held(VirtualKey.Shift);
+        if (shift || Held(VirtualKey.Control))
+        {
+            if (shift)
+            {
+                Shell.Tasks.ExtendSelectionTo(row.Id);
+            }
+            else
+            {
+                Shell.Tasks.ToggleSelection(row.Id);
+            }
+            MirrorSelection();
+            if (Shell.Tasks.Selected is { } focus)
+            {
+                await Shell.SelectRowAsync(focus.Id);
+            }
+            RowActivated?.Invoke();
+            return;
+        }
+        Shell.Tasks.Selected = row;
+        MirrorSelection();
         await Shell.OpenOrCloseTaskAsync(row.Id);
         RowActivated?.Invoke();
     }
