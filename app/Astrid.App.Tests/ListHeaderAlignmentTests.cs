@@ -100,10 +100,14 @@ public sealed class ListHeaderAlignmentTests
     private static XElement HeaderFrame() =>
         View("ListHeaderView.xaml").Elements().Single(element => !element.Name.LocalName.Contains('.'));
 
-    /// <summary>The grid that holds the picture, the list name and the tools.</summary>
+    /// <summary>The grid that holds the picture, the title and the tools.</summary>
+    /// <remarks>
+    /// The title binds <c>HeaderTitle</c> since task dd6b054f: the list's name, or the project's
+    /// while the project view is open.
+    /// </remarks>
     private static XElement TitleGrid() =>
         View("ListHeaderView.xaml").Descendants(Ui + "Grid").Single(grid =>
-            grid.Elements(Ui + "TextBlock").Any(text => ((string?)text.Attribute("Text"))?.Contains("ListName", StringComparison.Ordinal) == true));
+            grid.Elements(Ui + "TextBlock").Any(text => ((string?)text.Attribute("Text"))?.Contains("HeaderTitle", StringComparison.Ordinal) == true));
 
     [Fact]
     public void The_header_title_starts_in_the_rows_text_column_task_6e0bf660()
