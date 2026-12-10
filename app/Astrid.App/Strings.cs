@@ -321,8 +321,6 @@ internal static class Strings
         ["filter.lists.in_a_list"] = "In a list",
         ["filter.lists.not_in_a_list"] = "Not in a list",
         ["filter.lists.public"] = "In a public list",
-        ["filter.lists.also_in"] = "Also in {0}",
-        ["filter.lists.also_in_unavailable"] = "Also in a list you can't see",
         ["priority.none"] = "No priority",
         ["priority.low"] = "Low",
         ["priority.medium"] = "Medium",
