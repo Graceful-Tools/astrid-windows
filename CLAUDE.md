@@ -104,7 +104,11 @@ then regenerate in astrid-core, then bump the pin here, then astrid-ios.
 
 **Per-task process** (canonical, cross-repo — see `astrid-web/docs/FIXALL_WORKFLOW.md`): post a
 strategy comment, RED-GREEN-refactor with a task-id-linked regression test, run the gate, post a
-completion report, then mark the task complete.
+completion report, then move the task to **Testing** with
+`node scripts/land-to-testing.mjs <taskId> --sha <main sha>` — **never complete it: only a person
+moves a task to Done** (FIXALL_WORKFLOW.md → *Work on `main` moves to Testing*, Jon 2026-12-10;
+task `4a33895d`). The script also wakes the tasks waiting on it, and completes only the two
+exceptions (a repeating task, a task closed as not done).
 
 Tasks reach this repo from the **Astrid Windows To-do** board through the two loops in
 [docs/AUTOMATION.md](./docs/AUTOMATION.md). The queue itself is astrid-web's, called rather than

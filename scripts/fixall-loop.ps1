@@ -916,8 +916,9 @@ try {
     }
 
     # ── Anything this run claimed and did not finish goes back to Ready ──────────────────────
-    # A finished task is completed, a blocked one is in Waiting: anything still in `Doing` was
-    # abandoned mid-task. AFTER the save above, which is what pushes the branch — the release
+    # A finished task is in Testing (scripts/land-to-testing.mjs; never completed, a person moves it
+    # to Done, task 4a33895d), a blocked one is in Waiting: anything still in `Doing` was abandoned
+    # mid-task. The release touches Doing only, so a Testing task is left alone. AFTER the save above, which is what pushes the branch — the release
     # comments with the branch that carries the task's id, so that branch has to exist first.
     #
     # AND BEFORE THE WATCHDOG BRANCH BELOW, which ends the tick: a killed run is the likeliest way a
