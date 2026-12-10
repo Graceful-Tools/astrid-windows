@@ -318,6 +318,8 @@ internal static class Strings
         ["filter.assigned_by.me"] = "Me",
         ["filter.assigned_by.someone_else"] = "Somebody else",
         ["filter.lists"] = "Lists",
+        ["filter.lists.also_in"] = "Also in {0}",
+        ["filter.lists.also_in_unavailable"] = "Also in a list you can't see",
         ["filter.lists.in_a_list"] = "In a list",
         ["filter.lists.not_in_a_list"] = "Not in a list",
         ["filter.lists.public"] = "In a public list",

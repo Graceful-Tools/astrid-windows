@@ -454,6 +454,14 @@ public sealed record RowWindow
     /// change (task 7883f710). Absent for a window that is not a list's, such as search results.
     /// </summary>
     [JsonPropertyName("sortBy")] public string? SortBy { get; init; }
+
+    /// <summary>
+    /// Whether the view these rows were filtered by narrows the list, by the same test
+    /// <c>filterOptions</c> uses (task 9d154e8d, core ADEV-738). So the Filters button can say so
+    /// as soon as a list opens, not only once its flyout has been opened. False for a window that
+    /// is not a list's, such as search results.
+    /// </summary>
+    [JsonPropertyName("isFiltered")] public bool IsFiltered { get; init; }
 }
 
 /// <summary>
@@ -1660,6 +1668,13 @@ public sealed record FilterPick
 
     [JsonPropertyName("titleKey")] public string TitleKey { get; init; } = string.Empty;
 
+    /// <summary>
+    /// The argument <see cref="TitleKey"/> interpolates, when it has one: a list's name for the
+    /// in-lists filter's "Also in {list}" picks (core ADEV-736). Null on every static pick, whose
+    /// key is the whole title.
+    /// </summary>
+    [JsonPropertyName("title")] public string? Title { get; init; }
+
     [JsonPropertyName("isSelected")] public bool IsSelected { get; init; }
 }
 
@@ -2188,6 +2203,12 @@ public sealed record Board
     [JsonPropertyName("projectId")] public string? ProjectId { get; init; }
 
     [JsonPropertyName("columns")] public IReadOnlyList<BoardColumn> Columns { get; init; } = [];
+
+    /// <summary>
+    /// Whether the list's view, which the board's cards follow (D76), narrows the list (task
+    /// 9d154e8d, core ADEV-738). False for a row of a project's multi-list board.
+    /// </summary>
+    [JsonPropertyName("isFiltered")] public bool IsFiltered { get; init; }
 }
 
 /// <summary>

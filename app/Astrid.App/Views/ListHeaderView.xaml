@@ -27,7 +27,7 @@
                 <ItemsControl ItemsSource="{x:Bind Picks}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="bindings:FilterPick">
-                            <RadioButton Content="{x:Bind TitleKey, Converter={StaticResource PickTitle}}"
+                            <RadioButton Content="{x:Bind Converter={StaticResource PickTitle}}"
                                          IsChecked="{x:Bind IsSelected}"
                                          GroupName="{x:Bind Field}"
                                          Checked="OnFilterChosen" />

@@ -258,6 +258,7 @@ public sealed class TaskListViewModel : ObservableObject
 
             Total = window.Total;
             IsManualSort = window.SortBy == "manual";
+            IsFiltered = window.IsFiltered;
             foreach (var row in window.Rows)
             {
                 Rows.Add(row);
@@ -577,6 +578,7 @@ public sealed class TaskListViewModel : ObservableObject
 
             Total = window.Total;
             IsManualSort = window.SortBy == "manual";
+            IsFiltered = window.IsFiltered;
             var selectedId = Selected?.Id;
             Replace(window.Rows);
             // Keep the selection across a refresh, by id: the row object is replaced every time,

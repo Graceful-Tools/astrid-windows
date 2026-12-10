@@ -699,8 +699,15 @@ public sealed partial class AssigneeNameConverter : IValueConverter
 
 public sealed partial class PickTitleConverter : IValueConverter
 {
-    public object Convert(object value, Type targetType, object parameter, string language) =>
-        value is string key ? Strings.Get(key) : value ?? string.Empty;
+    // A filter pick comes whole, because its title can carry an argument: "Also in {list}" with the
+    // list's name (core ADEV-736). Every other caller hands over a bare key.
+    public object Convert(object value, Type targetType, object parameter, string language) => value switch
+    {
+        FilterPick { Title: { } title } pick => Strings.Get(pick.TitleKey, title),
+        FilterPick pick => Strings.Get(pick.TitleKey),
+        string key => Strings.Get(key),
+        _ => value ?? string.Empty,
+    };
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         throw new NotSupportedException("titles are read-only in the UI");
