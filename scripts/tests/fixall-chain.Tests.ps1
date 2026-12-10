@@ -321,7 +321,8 @@ Invoke-Case 'the guards between runs are the tick''s own' {
     $guard = Get-NamedArgument $Chain 'Guard'
     Assert-True 'the chain is given a -Guard block' ($null -ne $guard)
     if (-not $guard) { return }
-    Assert-Match 'disk' 'Get-DiskSpaceVerdict' $guard.Extent.Text
+    # The healing form since task 63bf5a0d: under the floor it prunes before it refuses.
+    Assert-Match 'disk' 'Get-(Healed)?DiskSpaceVerdict' $guard.Extent.Text
     Assert-Match 'an interactive session or a pause' "fixall-pause\.ts', 'yield'" $guard.Extent.Text
     Assert-Match 'a dirty checkout' 'Get-CheckoutGuardVerdict' $guard.Extent.Text
 }
