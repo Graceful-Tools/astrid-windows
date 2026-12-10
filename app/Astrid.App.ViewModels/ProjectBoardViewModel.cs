@@ -47,6 +47,13 @@ public sealed class ProjectBoardViewModel : ObservableObject
     private readonly Dictionary<string, ListSummary> _lists = new(StringComparer.Ordinal);
     private string _projectId = string.Empty;
     private ProjectBoardRowsAnswer? _answer;
+    /// <summary>The core's project view as last drawn (task d354ed6c), or null if it did not answer.</summary>
+    private ProjectViewAnswer? _view;
+    /// <summary>
+    /// The mode the switch asked for this session, which wins over the saved one so the view flips
+    /// before the save returns, and stays flipped offline, where the save cannot go.
+    /// </summary>
+    private string? _viewModeAsked;
     private bool _isLoading;
     private string? _errorMessage;
 
@@ -75,6 +82,52 @@ public sealed class ProjectBoardViewModel : ObservableObject
 
     /// <summary>The project this board was last loaded for, or empty if it has not been.</summary>
     public string ProjectId => _projectId;
+
+    /// <summary>
+    /// The list view's sections (task d354ed6c): one per list when sorted by List, otherwise one
+    /// with no head. Empty in board view.
+    /// </summary>
+    public ObservableCollection<ProjectViewSection> Sections { get; } = [];
+
+    /// <summary>Whether the project is drawn as a list rather than a board — the core's answer.</summary>
+    public bool IsListMode => _view?.ViewMode == "list";
+
+    /// <summary>Whether the project is drawn as a board: lanes, or one flat board.</summary>
+    public bool IsBoardMode => !IsListMode;
+
+    /// <summary>Whether this is the flat board: one board for the whole project, no lanes.</summary>
+    private bool IsFlatBoard => _view is { Grouped: false } && IsBoardMode;
+
+    /// <summary>
+    /// The lists whose tasks are on screen: the lanes', or every row list of the project view,
+    /// whose flat board and sections name no list of their own.
+    /// </summary>
+    public IEnumerable<string> DrawnListIds => _view is not null && (IsListMode || IsFlatBoard)
+        ? _answer?.RowListIds ?? []
+        : Rows.Select(row => row.ListId);
+
+    /// <summary>Whether the saved filters narrow the project view.</summary>
+    public bool IsFiltered => _view?.IsFiltered == true;
+
+    /// <summary>
+    /// Flip between list and board (task d354ed6c): the header's existing switch, not a new
+    /// control. Drawn at once from the core, then saved as this person's view of the project.
+    /// </summary>
+    /// <remarks>
+    /// The save is online only — a view preference the server checks — so offline it fails and the
+    /// mode asked for still holds for this session; nothing is lost that was ever saved.
+    /// </remarks>
+    public async Task SetViewModeAsync(string viewMode, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(_projectId))
+        {
+            return;
+        }
+        _viewModeAsked = viewMode;
+        await ReloadRowsAsync(cancellationToken);
+        await _core.CallAsync(Commands.SaveProjectView(_projectId, viewMode: viewMode),
+            cancellationToken);
+    }
 
     public bool IsLoading
     {
@@ -120,11 +173,12 @@ public sealed class ProjectBoardViewModel : ObservableObject
 
     /// <summary>Whether to say that this board has no rows yet.</summary>
     public bool ShowsNoRowsNotice =>
-        Rows.Count == 0 && !IsEmptiedOnPurpose && ErrorMessage is null && _answer is not null;
+        IsBoardMode && Rows.Count == 0 && !IsEmptiedOnPurpose && ErrorMessage is null
+        && _answer is not null;
 
     /// <summary>Whether to say that this board was emptied, and how to put a list back.</summary>
     public bool ShowsEmptiedNotice =>
-        Rows.Count == 0 && IsEmptiedOnPurpose && ErrorMessage is null;
+        IsBoardMode && Rows.Count == 0 && IsEmptiedOnPurpose && ErrorMessage is null;
 
     /// <summary>
     /// The condition the shell must ask for before a move into Waiting can happen, if one is
@@ -135,6 +189,11 @@ public sealed class ProjectBoardViewModel : ObservableObject
     /// <summary>Open a project's board: which lists are rows, then each row's cards.</summary>
     public async Task LoadAsync(string projectId, CancellationToken cancellationToken = default)
     {
+        if (projectId != _projectId)
+        {
+            // The switch's choice was for the project it was made on.
+            _viewModeAsked = null;
+        }
         _projectId = projectId;
         IsLoading = true;
         try
@@ -164,7 +223,8 @@ public sealed class ProjectBoardViewModel : ObservableObject
 
     /// <summary>Whether a card for this task is on the board as last loaded.</summary>
     public bool Has(string taskId) => Rows
-        .Any(row => row.Columns.Any(column => column.Cards.Any(card => card.Id == taskId)));
+        .Any(row => row.Columns.Any(column => column.Cards.Any(card => card.Id == taskId)))
+        || Sections.Any(section => section.Rows.Any(row => row.Id == taskId));
 
     /// <summary>Add a list as a row, at the end.</summary>
     /// <remarks>
@@ -211,9 +271,12 @@ public sealed class ProjectBoardViewModel : ObservableObject
     public async Task<bool> MoveAsync(string taskId, string columnId, string rowListId,
         WaitCondition? wait = null, CancellationToken cancellationToken = default)
     {
-        var response = await _core.CallAsync(
-            Commands.MoveTaskToColumn(taskId, columnId, ColumnContextListId(rowListId), wait),
-            cancellationToken);
+        // The flat board has no list to reorder: only another column writes anything, and the core
+        // says what (spec rule 6). The lanes keep their column move.
+        var command = IsFlatBoard
+            ? Commands.MoveProjectViewCard(_projectId, taskId, columnId, wait: wait)
+            : Commands.MoveTaskToColumn(taskId, columnId, ColumnContextListId(rowListId), wait);
+        var response = await _core.CallAsync(command, cancellationToken);
         if (response.NeedsWaitCondition)
         {
             // Nothing was written, so the card is still where it was. Ask, rather than report.
@@ -305,11 +368,109 @@ public sealed class ProjectBoardViewModel : ObservableObject
         {
             ErrorMessage = response.Error?.Message;
             _answer = null;
+            _view = null;
+            Sections.Clear();
             await RebuildAsync([], cancellationToken);
             return;
         }
         ErrorMessage = null;
-        await AdoptAsync(answer, cancellationToken);
+
+        // The rows read comes first: it refreshes the saved view the project view is built from.
+        var viewResponse = await _core.CallAsync(
+            Commands.ProjectView(_projectId, wide: true, viewMode: _viewModeAsked),
+            cancellationToken);
+        _view = viewResponse.Ok ? viewResponse.Read<ProjectViewAnswer>() : null;
+        RaiseMode();
+        if (_view is null || (_view.Grouped && IsBoardMode))
+        {
+            // Board view sorted by List is the lane board — the core proves the two equal — so the
+            // lanes are drawn as they always were, a row each with its head.
+            Sections.Clear();
+            await AdoptAsync(answer, cancellationToken);
+            return;
+        }
+        _answer = answer;
+        AddListCandidates = answer.CandidateListIds
+            .Select(id => _lists.TryGetValue(id, out var list)
+                ? list
+                : new ListSummary { Id = id, Name = id })
+            .ToList();
+        DrawView(_view);
+    }
+
+    /// <summary>Raise everything that follows the project view's mode.</summary>
+    private void RaiseMode()
+    {
+        Raise(nameof(IsListMode));
+        Raise(nameof(IsBoardMode));
+        Raise(nameof(IsFiltered));
+    }
+
+    /// <summary>
+    /// Draw the project view the core arranged: the list view's sections, or the flat board.
+    /// </summary>
+    /// <remarks>
+    /// Ids become rows from the answer's <c>rows</c>, which carry every list chip; a group names
+    /// which of them to draw (its own list's is dropped), so the row is drawn with those alone.
+    /// </remarks>
+    private void DrawView(ProjectViewAnswer view)
+    {
+        var rows = view.Rows
+            .GroupBy(row => row.Id, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+
+        IReadOnlyList<TaskRow> RowsOf(ProjectViewGroup group, IEnumerable<string> ids) => ids
+            .Where(rows.ContainsKey)
+            .Select(id => WithChips(rows[id], group))
+            .ToList();
+
+        Sections.Clear();
+        Rows.Clear();
+        if (IsListMode)
+        {
+            foreach (var group in view.Groups)
+            {
+                Sections.Add(new ProjectViewSection(this, group.ListId, RowsOf(group, group.TaskIds)));
+            }
+            Columns = [];
+        }
+        else
+        {
+            var group = view.Groups.FirstOrDefault() ?? new ProjectViewGroup();
+            var columns = group.Columns
+                .Select(column => new BoardColumn
+                {
+                    Id = column.Id,
+                    Name = column.Name,
+                    Description = column.Description,
+                    Kind = column.Kind,
+                    Total = column.TaskIds.Count,
+                    Cards = RowsOf(group, column.TaskIds),
+                })
+                .ToList();
+            Rows.Add(new ProjectBoardRowView(this, string.Empty, columns));
+            Columns = columns;
+        }
+        Raise(nameof(Columns));
+        Raise(nameof(CanAddRow));
+        Raise(nameof(AddListCandidates));
+        Raise(nameof(IsFromCache));
+        Raise(nameof(IsEmptiedOnPurpose));
+        Raise(nameof(ShowsNoRowsNotice));
+        Raise(nameof(ShowsEmptiedNotice));
+    }
+
+    /// <summary>A row with only the chips its group names, in the group's order.</summary>
+    private static TaskRow WithChips(TaskRow row, ProjectViewGroup group)
+    {
+        var named = group.Chips.TryGetValue(row.Id, out var ids) ? ids : [];
+        return row with
+        {
+            ListChips = named
+                .Select(id => row.ListChips.FirstOrDefault(chip => chip.Id == id))
+                .OfType<ListChip>()
+                .ToList(),
+        };
     }
 
     /// <summary>
@@ -404,8 +565,11 @@ public sealed class ProjectBoardRowView
         Columns = columns.Select(column => new ProjectBoardColumnView(listId, column)).ToList();
     }
 
-    /// <summary>The list this row draws.</summary>
+    /// <summary>The list this row draws; empty for the flat board's one lane (task d354ed6c).</summary>
     public string ListId { get; }
+
+    /// <summary>Whether the row has a head: a lane does, the flat board's one row does not.</summary>
+    public bool ShowsHead => !string.IsNullOrEmpty(ListId);
 
     /// <summary>Its name, or its id when the cached lists do not have it.</summary>
     public string Name => _board.NameOfList(ListId);
@@ -421,6 +585,37 @@ public sealed class ProjectBoardRowView
 
     /// <summary>Take this row off the board. The list itself is untouched.</summary>
     public Task<bool> RemoveAsync() => _board.RemoveRowAsync(ListId);
+}
+
+/// <summary>
+/// One section of the project's list view (task d354ed6c): a list's tasks when sorted by List, or
+/// the whole project's with no head.
+/// </summary>
+public sealed class ProjectViewSection
+{
+    private readonly ProjectBoardViewModel _board;
+
+    internal ProjectViewSection(ProjectBoardViewModel board, string? listId,
+        IReadOnlyList<TaskRow> rows)
+    {
+        _board = board;
+        ListId = listId ?? string.Empty;
+        Rows = rows;
+    }
+
+    /// <summary>The section's list; empty for the flat list's one section.</summary>
+    public string ListId { get; }
+
+    /// <summary>Whether the section is a list's, and so has a head naming it.</summary>
+    public bool ShowsHead => !string.IsNullOrEmpty(ListId);
+
+    public string Name => ShowsHead ? _board.NameOfList(ListId) : string.Empty;
+
+    /// <summary>The dot on the head, as the sidebar draws a list's.</summary>
+    public string Color => _board.ColorOfList(ListId);
+
+    /// <summary>The rows, in the core's order, each with the chips its section names.</summary>
+    public IReadOnlyList<TaskRow> Rows { get; }
 }
 
 /// <summary>

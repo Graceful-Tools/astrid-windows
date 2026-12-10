@@ -131,7 +131,8 @@ public sealed partial class ListHeaderView : UserControl
 
     private async void OnToggleBoard(object sender, RoutedEventArgs args)
     {
-        await Shell.ShowBoardAsync(BoardToggle.IsChecked == true);
+        // The list's board, or the project view's mode (task d354ed6c): the shell decides which.
+        await Shell.SwitchBoardAsync(BoardToggle.IsChecked == true);
     }
 
     /// <summary>

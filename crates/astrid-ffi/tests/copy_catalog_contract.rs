@@ -138,6 +138,14 @@ const NOT_SAID: &[(&str, &str)] = &[
         "list_settings.agent_policy.change_for_list",
         "As `changed_for_list`: not drawn by web's layout either.",
     ),
+    // The comment bar's attach menu as a rule (core ADEV-755, ADEV-762), arrived with the pin bump
+    // for task d354ed6c.
+    (
+        "comment_attach.",
+        "The attach menu's items (camera, photos, documents, file, decision), from the \
+         `commentAttachMenu` rule. This shell's comment bar has one attach button with its own \
+         `comment_attach_file` resw word and asks the rule for no menu, so none of these is drawn.",
+    ),
     (
         "list_settings.ideas.inherited",
         "How ideas are judged's 'Inherited (…)', for a LIST's own trade-off layer, which web's list \
