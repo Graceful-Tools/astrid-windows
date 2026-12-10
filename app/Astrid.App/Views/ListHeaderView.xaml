@@ -85,7 +85,7 @@
                        Source="{x:Bind Shell.ListImageSource, Mode=OneWay, Converter={StaticResource RemoteImage}}" />
             </Border>
             <TextBlock Grid.Column="1"
-                       Text="{x:Bind Shell.Tasks.ListName, Mode=OneWay}"
+                       Text="{x:Bind Shell.HeaderTitle, Mode=OneWay}"
                        Style="{ThemeResource TitleTextBlockStyle}"
                        TextTrimming="CharacterEllipsis"
                        TextWrapping="NoWrap"
