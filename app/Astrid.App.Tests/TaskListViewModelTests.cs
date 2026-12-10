@@ -641,6 +641,32 @@ public sealed class TaskListViewModelTests
         Assert.True(view.IsFiltered);
     }
 
+    /// <summary>
+    /// A list opened with a filter already saved on it says so before the flyout is opened (task
+    /// 9d154e8d, core ADEV-738).
+    /// </summary>
+    /// <remarks>
+    /// The flag was set only by <c>filterOptions</c>, which is asked when the Filters flyout opens.
+    /// A filter set last week, on another client, or by the list's default view hid tasks behind an
+    /// untinted button. The core now answers <c>isFiltered</c> on the window itself, so no second
+    /// call is made: nothing but <c>rowsForList</c> is scripted here.
+    /// </remarks>
+    [Fact]
+    public async Task A_list_opened_with_a_saved_filter_says_so_before_the_flyout_opens_task_9d154e8d()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", new { total = 0, offset = 0, sortBy = "auto", isFiltered = true, rows = Array.Empty<object>() })
+            .AnswerOk("rowsForList", new { total = 0, offset = 0, sortBy = "auto", isFiltered = false, rows = Array.Empty<object>() });
+        var view = new TaskListViewModel(core);
+
+        await view.OpenAsync("l1", "Home");
+        Assert.True(view.IsFiltered, "the window said its view narrows the list");
+        Assert.DoesNotContain("filterOptions", core.SentKinds());
+
+        await view.RefreshAsync();
+        Assert.False(view.IsFiltered, "and a refresh after the filter is cleared elsewhere says so too");
+    }
+
     private static object ViewOptions(bool filtered, bool canSetDefault, bool followsDefault) => new
     {
         listId = "l1",

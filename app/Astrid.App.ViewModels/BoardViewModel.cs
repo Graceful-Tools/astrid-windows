@@ -62,6 +62,12 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Whether the open list belongs to a board at all.</summary>
     public bool HasBoard => _board?.ProjectId is not null;
 
+    /// <summary>
+    /// Whether the list's view narrows the cards on this board, as the core's <c>board</c> answer
+    /// says (task 9d154e8d, core ADEV-738).
+    /// </summary>
+    public bool IsFiltered => _board?.IsFiltered == true;
+
     public bool IsLoading
     {
         get => _isLoading;
@@ -494,6 +500,7 @@ public sealed class BoardViewModel : ObservableObject
             Columns.Add(new BoardColumnView(column, ExpandedTaskId, this));
         }
         Raise(nameof(HasBoard));
+        Raise(nameof(IsFiltered));
     }
 }
 

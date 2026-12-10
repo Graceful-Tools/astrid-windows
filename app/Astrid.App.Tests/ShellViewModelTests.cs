@@ -500,6 +500,32 @@ public sealed class ShellViewModelTests
     }
 
     /// <summary>
+    /// A list opened on its board with a filter already saved says so on the shared Filters button
+    /// before the flyout is ever opened (task 9d154e8d, core ADEV-738).
+    /// </summary>
+    /// <remarks>
+    /// The board hides the same cards the list does (D76), and the button sits in the list header
+    /// over both. The core now answers <c>isFiltered</c> on the list window and on the board, so no
+    /// <c>filterOptions</c> is scripted: asking it would be the flyout-only path this replaces.
+    /// </remarks>
+    [Fact]
+    public async Task A_board_opened_with_a_saved_filter_says_so_before_the_flyout_opens_task_9d154e8d()
+    {
+        var core = StartedCoreWith(Lists(("p1", "Launch", "proj-1")))
+            .AnswerOk("rowsForList", new { total = 0, offset = 0, sortBy = "auto", isFiltered = true, rows = Array.Empty<object>() })
+            .AnswerOk("board", new { projectId = "p1", columns = Array.Empty<object>(), isFiltered = true });
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+
+        await shell.OpenListAsync("p1", "Launch");
+        await shell.ShowBoardAsync(true);
+
+        Assert.True(shell.Board.IsFiltered, "the board said its view narrows the list");
+        Assert.True(shell.Tasks.IsFiltered, "and the shared Filters button says filters are on");
+        Assert.DoesNotContain("filterOptions", core.SentKinds());
+    }
+
+    /// <summary>
     /// Returning to the list's default view redraws the board too (task c237e69d): it is a change
     /// of view like any filter.
     /// </summary>
