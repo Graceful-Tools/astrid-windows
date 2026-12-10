@@ -191,7 +191,7 @@
                           ToolTipService.ToolTip="Board view"
                           Content="&#xF0E2;"
                           FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                          IsChecked="{x:Bind Shell.IsBoardView, Mode=OneWay}"
+                          IsChecked="{x:Bind Shell.IsBoardSwitchOn, Mode=OneWay}"
                           Visibility="{x:Bind Shell.ShowsBoardToggle, Mode=OneWay, Converter={StaticResource Visible}}"
                           Click="OnToggleBoard" />
             <!--

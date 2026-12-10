@@ -725,6 +725,29 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="Foreground" Value="{ThemeResource AstridTextPrimary}" />
     </Style>
+    <!--
+        The project view (task d354ed6c). A card's list chips, as a list row draws them: the list's
+        colour at a tenth strength. And the list view's sections: a column of cards as wide as
+        reading wants, not a board's cell.
+    -->
+    <Style x:Key="ProjectChipStripStyle" TargetType="StackPanel">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="4" />
+    </Style>
+    <Style x:Key="ProjectChipStyle" TargetType="Border">
+        <Setter Property="CornerRadius" Value="{StaticResource AstridRadiusSmall}" />
+        <Setter Property="Padding" Value="6,1" />
+    </Style>
+    <Style x:Key="ProjectChipTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource AstridTypeCompactLabelSize}" />
+        <Setter Property="Foreground" Value="{ThemeResource AstridTextSecondary}" />
+    </Style>
+    <Style x:Key="ProjectSectionRowsStyle" TargetType="StackPanel">
+        <Setter Property="MinWidth" Value="480" />
+        <Setter Property="MaxWidth" Value="720" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Spacing" Value="4" />
+    </Style>
     <Style x:Key="SwimlaneRowRemoveStyle" TargetType="Button">
         <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
         <Setter Property="FontSize" Value="{StaticResource AstridTypeCompactLabelSize}" />

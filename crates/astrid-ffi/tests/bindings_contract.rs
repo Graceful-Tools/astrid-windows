@@ -96,6 +96,14 @@ fn every_command_the_shell_sends_is_one_the_core_understands() {
 /// the core Windows deliberately leaves alone, so "not needed" is not a reason and will not pass:
 /// say what this shell does instead, or name the task that will bind it.
 const NOT_BOUND: &[(&str, &str)] = &[
+    // ── Bulk edit by extending the selection (core ADEV-696) ─────────────────────────────────
+    // Arrived with the pin bump for task d354ed6c.
+    (
+        "applySelection",
+        "Applies one edit to every selected task. This shell's list selects one task at a time \
+         and has no bulk edit yet, so it has no selection to apply; binding it is that surface's \
+         task.",
+    ),
     // ── Goal signals: goal links, estimates, experiments (core ADEV-285, ADEV-328) ───────────
     // Arrived with the pin bump for task b9893539. Web's GoalChips and the Apple apps' goal chips
     // are their consumers; this shell's task detail draws no goal chip, estimate or experiment

@@ -309,7 +309,31 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// astrid-web's header draws nothing at all in either case — a control whose only outcome is
     /// a notice saying there is nothing to show is worse than no control.
     /// </remarks>
-    public bool ShowsBoardToggle => ProjectModeEnabled && OpenListHasBoard;
+    // And in the project view, whose list/board switch it is too (task d354ed6c): a project opens
+    // like a list, so it takes the list's switch rather than a control of its own.
+    public bool ShowsBoardToggle =>
+        ProjectModeEnabled && (OpenListHasBoard || IsProjectBoardView);
+
+    /// <summary>
+    /// Whether the list/board switch reads "board": the open list's board, or in the project view
+    /// the core's mode for the project (task d354ed6c).
+    /// </summary>
+    public bool IsBoardSwitchOn => IsProjectBoardView ? ProjectBoard.IsBoardMode : IsBoardView;
+
+    /// <summary>
+    /// The list/board switch: the open list's board, or in the project view its mode, saved as this
+    /// person's view of the project (task d354ed6c).
+    /// </summary>
+    public async Task SwitchBoardAsync(bool board, CancellationToken cancellationToken = default)
+    {
+        if (IsProjectBoardView)
+        {
+            await ProjectBoard.SetViewModeAsync(board ? "board" : "list", cancellationToken);
+            Raise(nameof(IsBoardSwitchOn));
+            return;
+        }
+        await ShowBoardAsync(board, cancellationToken);
+    }
 
     /// <summary>
     /// Whether the header offers the project's whole board — every chosen list as a row
@@ -647,6 +671,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 Raise(nameof(ShowsNoBoardNotice));
                 Raise(nameof(ShowsEmptyList));
                 Raise(nameof(ShowsListRows));
+                Raise(nameof(IsBoardSwitchOn));
                 RaiseDetailPlacement();
             }
         }
@@ -673,6 +698,8 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 // The toggle is offered while this is open even on a list with no project, so
                 // there is always a way back; so its visibility moves with this.
                 Raise(nameof(ShowsProjectBoardToggle));
+                Raise(nameof(ShowsBoardToggle));
+                Raise(nameof(IsBoardSwitchOn));
                 RaiseDetailPlacement();
             }
         }
@@ -852,6 +879,8 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         // The toggle's visibility depends on this view being open as well as on the open list, so
         // that a board reached from the sidebar still has a control that dismisses it.
         RaiseBoardAvailability();
+        // The project's mode is known only once the core has answered.
+        Raise(nameof(IsBoardSwitchOn));
         RaiseDetailPlacement();
     }
 
@@ -1665,7 +1694,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                     // The project board has several lists on screen rather than one, so a change
                     // in any of its rows is a change on screen — and a board with no rows drawn
                     // asks for nothing (task f8b844dd).
-                    | (ProjectBoard.Rows.Any(row => notification.TouchesList(row.ListId))
+                    | (ProjectBoard.DrawnListIds.Any(notification.TouchesList)
                         ? Pending.ProjectBoard
                         : Pending.None)
                     | (notification.Touches(Detail.TaskId) ? Pending.Detail : Pending.None);
