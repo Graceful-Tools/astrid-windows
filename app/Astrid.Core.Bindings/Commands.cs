@@ -771,6 +771,22 @@ public static class Commands
             new ProjectViewPatch(viewMode, sortBy));
 
     /// <summary>
+    /// Save one field of this person's project view — its sort or one of its filters, as a pick
+    /// in Sort &amp; Filters names it — or clear it with a null <paramref name="value"/> (task
+    /// 4519f4a6).
+    /// </summary>
+    /// <remarks>
+    /// The same patch as <see cref="SaveProjectView"/>, but able to send an explicit
+    /// <c>null</c>: the core reads <c>null</c> as "clear it" and an absent key as "leave it", and
+    /// the serializer drops null properties. A dictionary's values are not dropped, so the field
+    /// travels as one. Which fields exist, and what each value means, is the core's and the
+    /// server's to check. Online only; answers as <see cref="ProjectBoardRows"/>.
+    /// </remarks>
+    public static object SaveProjectViewField(string projectId, string field, string? value) =>
+        new ProjectViewFieldSaveRequest("saveProjectBoardRows", projectId,
+            new Dictionary<string, string?> { [field] = value });
+
+    /// <summary>
     /// A project opened like a list whose tasks are the tasks of its lists (core ADEV-782, spec
     /// PROJECT_VIEW.md; task d354ed6c). Built from the store, so offline is the ordinary case.
     /// </summary>
@@ -1797,6 +1813,11 @@ public static class Commands
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("projectId")] string ProjectId,
         [property: JsonPropertyName("view")] ProjectViewPatch View);
+
+    private sealed record ProjectViewFieldSaveRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("view")] IReadOnlyDictionary<string, string?> View);
 
     private sealed record ProjectViewRequest(
         [property: JsonPropertyName("kind")] string Kind,
