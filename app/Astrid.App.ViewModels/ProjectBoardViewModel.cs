@@ -262,6 +262,12 @@ public sealed class ProjectBoardViewModel : ObservableObject
     /// Move a card to another column of the row it is in.
     /// </summary>
     /// <param name="rowListId">The row the card was dragged on, which is the list it is in.</param>
+    /// <param name="index">
+    /// The slot it was dropped on among the cell's other cards (<see cref="DropSlot"/>), or null
+    /// for a move that names no place — the keyboard's menu. In a lane a slot makes the drop that
+    /// list's reorder (task dd6b054f, spec rule 6), which writes its manual order; no slot keeps
+    /// the column move, which leaves the list's order and sort alone.
+    /// </param>
     /// <remarks>
     /// The whole board is reloaded rather than the card moved in place, for the reason the
     /// single-list board reloads: a move can change more than one column — a repeating card dropped
@@ -269,20 +275,24 @@ public sealed class ProjectBoardViewModel : ObservableObject
     /// rows, so one move can redraw two swimlanes.
     /// </remarks>
     public async Task<bool> MoveAsync(string taskId, string columnId, string rowListId,
-        WaitCondition? wait = null, CancellationToken cancellationToken = default)
+        WaitCondition? wait = null, int? index = null, CancellationToken cancellationToken = default)
     {
         // The flat board has no list to reorder: only another column writes anything, and the core
-        // says what (spec rule 6). The lanes keep their column move.
+        // says what (spec rule 6). A lane drop with a slot is that lane's list's reorder; a lane
+        // move with none keeps the column move.
         var command = IsFlatBoard
             ? Commands.MoveProjectViewCard(_projectId, taskId, columnId, wait: wait)
-            : Commands.MoveTaskToColumn(taskId, columnId, ColumnContextListId(rowListId), wait);
+            : index is { } slot && !string.IsNullOrEmpty(rowListId)
+                ? Commands.MoveProjectViewCard(_projectId, taskId, columnId, slot,
+                    groupListId: rowListId, wait: wait)
+                : Commands.MoveTaskToColumn(taskId, columnId, ColumnContextListId(rowListId), wait);
         var response = await _core.CallAsync(command, cancellationToken);
         if (response.NeedsWaitCondition)
         {
             // Nothing was written, so the card is still where it was. Ask, rather than report.
             _pendingWait.Ask(
                 new WaitPrompt(columnId, NameOf(columnId), taskId, null),
-                (condition, token) => MoveAsync(taskId, columnId, rowListId, condition, token));
+                (condition, token) => MoveAsync(taskId, columnId, rowListId, condition, index, token));
             return false;
         }
         if (!response.Ok)
@@ -656,4 +666,27 @@ public sealed class ProjectBoardColumnView
 
     /// <summary>The cards, as the core sent them and in its order; Done's with their pill.</summary>
     public IReadOnlyList<TaskRow> Cards { get; }
+}
+
+/// <summary>
+/// Which slot a card was dropped on in a cell (task dd6b054f): the index the core's reorder takes,
+/// 0 the top and the count of the cell's OTHER cards the bottom.
+/// </summary>
+/// <remarks>
+/// Geometry only — where the pointer was against where each card is drawn. What a slot writes is
+/// the core's <c>project_view::reorder</c>. The dragged card is left out because the core counts
+/// the column without it: a card dropped just below itself has not moved.
+/// </remarks>
+public static class DropSlot
+{
+    /// <summary>One card as drawn: its task, and its top and height in the cell's coordinates.</summary>
+    public readonly record struct Card(string Id, double Top, double Height);
+
+    /// <summary>
+    /// The slot for a drop at <paramref name="y"/>: how many of the other cards, in drawn order,
+    /// have their middle above the pointer.
+    /// </summary>
+    public static int Among(IEnumerable<Card> cards, double y, string draggedId) => cards
+        .Where(card => card.Id != draggedId)
+        .Count(card => card.Top + card.Height / 2 < y);
 }

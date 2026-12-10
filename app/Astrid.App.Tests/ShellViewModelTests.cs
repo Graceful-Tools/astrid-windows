@@ -2232,6 +2232,39 @@ public sealed class ShellViewModelTests
     }
 
     /// <summary>
+    /// The header names the project while the project view is open, and the list again once it is
+    /// closed (task dd6b054f, ADEV-713 part 2).
+    /// </summary>
+    [Fact]
+    public async Task The_header_names_the_project_while_its_view_is_open_task_dd6b054f()
+    {
+        var core = new FakeCore()
+            .AnswerOk("isSignedIn", new { signedIn = true, waitingForCallback = false })
+            .AnswerOk("sidebar", SidebarWithProjects())
+            .AnswerOk("rowsForList", EmptyWindow())
+            .AnswerOk("outboxStats", new { hasUnsentWork = false })
+            .AnswerOk("sync", new { fetched = false })
+            .AnswerOk("lists", Lists(("p1", "Launch", "proj-1")))
+            .AnswerOk("projectBoardRows", BoardRows("p1"))
+            .AnswerOk("projectBoardRow", BoardWith("t1"));
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        await shell.OpenListAsync("l1", "Home");
+        Assert.Equal("Home", shell.HeaderTitle);
+        var raised = new List<string?>();
+        shell.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        await shell.OpenProjectBoardAsync("proj-2");
+
+        Assert.Equal("Empty", shell.HeaderTitle);
+        Assert.Contains(nameof(ShellViewModel.HeaderTitle), raised);
+
+        await shell.ShowProjectBoardAsync(false);
+
+        Assert.Equal("Home", shell.HeaderTitle);
+    }
+
+    /// <summary>
     /// A post that queues work for a later turn, as a real dispatcher does (task 303f20c2).
     /// </summary>
     /// <remarks>

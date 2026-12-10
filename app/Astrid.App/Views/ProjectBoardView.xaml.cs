@@ -212,7 +212,7 @@ public sealed partial class ProjectBoardView : UserControl
     /// </remarks>
     private async void OnCardDropped(object sender, DragEventArgs args)
     {
-        if ((sender as FrameworkElement)?.DataContext is not ProjectBoardColumnView cell
+        if (sender is not FrameworkElement { DataContext: ProjectBoardColumnView cell } cellElement
             || !args.DataView.Contains(StandardDataFormats.Text))
         {
             return;
@@ -222,10 +222,15 @@ public sealed partial class ProjectBoardView : UserControl
         var deferral = args.GetDeferral();
         try
         {
+            // Where it landed among the cell's cards, read before the await while the drag's
+            // position is still this event's (task dd6b054f).
+            var drop = args.GetPosition(cellElement).Y;
+            var drawn = DrawnCards(cellElement);
             var taskId = await args.DataView.GetTextAsync();
             if (!string.IsNullOrEmpty(taskId))
             {
-                await Shell.ProjectBoard.MoveAsync(taskId, cell.Id, cell.RowListId);
+                await Shell.ProjectBoard.MoveAsync(taskId, cell.Id, cell.RowListId,
+                    index: DropSlot.Among(drawn, drop, taskId));
                 await AskForWaitConditionAsync();
             }
         }
@@ -295,6 +300,30 @@ public sealed partial class ProjectBoardView : UserControl
             menu.Items.Add(item);
         }
         menu.ShowAt(card, args.GetPosition(card));
+    }
+
+    /// <summary>
+    /// Each card a cell draws, top to bottom, with where it sits in the cell — what
+    /// <see cref="DropSlot"/> turns a drop's position into a slot with (task dd6b054f).
+    /// </summary>
+    private static List<DropSlot.Card> DrawnCards(FrameworkElement cellElement)
+    {
+        var cards = new List<DropSlot.Card>();
+        if ((cellElement as Border)?.Child is not ItemsControl items)
+        {
+            return cards;
+        }
+        for (var index = 0; index < items.Items.Count; index++)
+        {
+            if (items.ContainerFromIndex(index) is FrameworkElement container
+                && items.Items[index] is Astrid.Core.Bindings.TaskRow row)
+            {
+                var top = container.TransformToVisual(cellElement)
+                    .TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+                cards.Add(new DropSlot.Card(row.Id, top, container.ActualHeight));
+            }
+        }
+        return cards;
     }
 
     /// <summary>The cell a card is drawn in, by walking up from the card.</summary>

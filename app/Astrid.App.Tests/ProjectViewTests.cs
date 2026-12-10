@@ -245,4 +245,81 @@ public sealed class ProjectViewTests
         Assert.All(view.Rows, row => Assert.True(row.ShowsHead));
         Assert.True(view.IsBoardMode);
     }
+
+    private static object LaneView() => new
+    {
+        viewMode = "board",
+        sortBy = "list",
+        grouped = true,
+        groups = Array.Empty<object>(),
+        defaultListId = "web",
+        rows = Array.Empty<object>(),
+        isFiltered = false,
+    };
+
+    private static object LaneBoard() => new
+    {
+        projectId = "p1",
+        columns = new[] { new { id = "ready", name = "Ready", description = "", kind = "status", total = 0, cards = Array.Empty<object>() } },
+    };
+
+    private static FakeCore LaneCore() => Core(LaneView())
+        .AnswerOk("projectBoardRow", LaneBoard())
+        .AnswerOk("projectBoardRow", LaneBoard());
+
+    [Fact]
+    public async Task A_drag_inside_a_lane_reorders_that_list_through_moveProjectViewCard_task_dd6b054f()
+    {
+        var core = LaneCore()
+            .AnswerOk("moveProjectViewCard", new { task = new { id = "a" }, list = new { id = "ios" } });
+        var view = new ProjectBoardViewModel(core);
+        await view.LoadAsync("p1");
+
+        // Dropped second in iOS's Ready cell: the slot the board showed, which the core turns into
+        // iOS's manual order (spec rule 6).
+        await view.MoveAsync("a", "ready", "ios", index: 1);
+
+        var sent = LastSent(core, "moveProjectViewCard");
+        Assert.Equal("p1", sent.GetProperty("projectId").GetString());
+        Assert.Equal("ready", sent.GetProperty("column").GetString());
+        Assert.Equal("ios", sent.GetProperty("groupListId").GetString());
+        Assert.Equal(1, sent.GetProperty("index").GetInt32());
+        Assert.DoesNotContain("moveTaskToColumn", core.SentKinds());
+    }
+
+    [Fact]
+    public async Task A_lane_move_with_no_slot_stays_a_column_move_task_dd6b054f()
+    {
+        // The keyboard's Move-to menu names a column and no place in it, so it must not rewrite
+        // the list's manual order — which a reorder would, and would turn the list's sort manual.
+        var core = LaneCore()
+            .AnswerOk("moveTaskToColumn", new { task = new { id = "a" } });
+        var view = new ProjectBoardViewModel(core);
+        await view.LoadAsync("p1");
+
+        await view.MoveAsync("a", "ready", "ios");
+
+        Assert.Contains("moveTaskToColumn", core.SentKinds());
+        Assert.DoesNotContain("moveProjectViewCard", core.SentKinds());
+    }
+
+    [Fact]
+    public void The_drop_slot_counts_the_other_cards_above_the_pointer_task_dd6b054f()
+    {
+        var cards = new[]
+        {
+            new DropSlot.Card("x", 0, 40),
+            new DropSlot.Card("a", 48, 40),
+            new DropSlot.Card("y", 96, 40),
+        };
+
+        // Above every card's middle: the top.
+        Assert.Equal(0, DropSlot.Among(cards, 10, "a"));
+        // Past x's middle but above y's: second, once the dragged card itself is left out.
+        Assert.Equal(1, DropSlot.Among(cards, 100, "a"));
+        // Below everything: the end, which is the column's length without the dragged card.
+        Assert.Equal(2, DropSlot.Among(cards, 500, "a"));
+        // A card arriving from another cell is not among these, so all three count.
+        Assert.Equal(3, DropSlot.Among(cards, 500, "elsewhere"));
+    }
 }
