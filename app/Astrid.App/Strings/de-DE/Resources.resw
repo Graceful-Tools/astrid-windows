@@ -603,6 +603,12 @@
   <data name="sort_manual" xml:space="preserve">
     <value>Meine Reihenfolge</value>
   </data>
+  <data name="sort_list" xml:space="preserve">
+    <value>Nach Liste gruppiert</value>
+  </data>
+  <data name="tasks_addTaskToList" xml:space="preserve">
+    <value>Aufgabe zu {0} hinzufügen</value>
+  </data>
   <data name="chat_sending" xml:space="preserve">
     <value>{0} · wird gesendet</value>
   </data>

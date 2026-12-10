@@ -1712,6 +1712,20 @@ public sealed record FilterOptions
     [JsonPropertyName("followsDefaultView")] public bool FollowsDefaultView { get; init; }
 }
 
+/// <summary>
+/// The project view's Sort &amp; Filters (core ADEV-786, task 4519f4a6): the shape
+/// <see cref="FilterOptions"/> has, for a project's saved view rather than a list's.
+/// </summary>
+public sealed record ProjectViewFilterOptions
+{
+    [JsonPropertyName("projectId")] public string ProjectId { get; init; } = string.Empty;
+
+    /// <summary>Whether the saved view narrows what the project shows.</summary>
+    [JsonPropertyName("isFiltered")] public bool IsFiltered { get; init; }
+
+    [JsonPropertyName("groups")] public IReadOnlyList<FilterGroup> Groups { get; init; } = [];
+}
+
 /// <summary>One message in a list's conversation.</summary>
 public sealed record MessageRow
 {

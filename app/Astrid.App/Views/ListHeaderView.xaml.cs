@@ -77,7 +77,8 @@ public sealed partial class ListHeaderView : UserControl
 
     private async void OnFiltersOpening(object sender, object args)
     {
-        await Shell.Tasks.LoadFiltersAsync();
+        // The list's sheet, or the project view's own while it is open (task 4519f4a6).
+        await Shell.Filters.LoadFiltersAsync();
     }
 
     /// <summary>
@@ -94,7 +95,7 @@ public sealed partial class ListHeaderView : UserControl
         {
             return;
         }
-        await Shell.Tasks.SetFilterAsync(pick.Field, pick.Value);
+        await Shell.Filters.SetFilterAsync(pick.Field, pick.Value);
     }
 
     private async void OnSetDefaultView(object sender, RoutedEventArgs args)

@@ -601,6 +601,12 @@
   <data name="sort_manual" xml:space="preserve">
     <value>我排列的順序</value>
   </data>
+  <data name="sort_list" xml:space="preserve">
+    <value>依清單分組</value>
+  </data>
+  <data name="tasks_addTaskToList" xml:space="preserve">
+    <value>新增任務到 {0}</value>
+  </data>
   <data name="chat_sending" xml:space="preserve">
     <value>{0} · 傳送中</value>
   </data>

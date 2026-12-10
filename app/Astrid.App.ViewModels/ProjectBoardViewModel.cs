@@ -30,7 +30,7 @@ namespace Astrid.App.ViewModels;
 /// <see cref="ShowsEmptiedNotice"/>.
 /// </para>
 /// </remarks>
-public sealed class ProjectBoardViewModel : ObservableObject
+public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
 {
     private readonly IAstridCore _core;
     /// <summary>A move into Waiting that is waiting on a date or a task.</summary>
@@ -108,6 +108,157 @@ public sealed class ProjectBoardViewModel : ObservableObject
 
     /// <summary>Whether the saved filters narrow the project view.</summary>
     public bool IsFiltered => _view?.IsFiltered == true;
+
+    // ── Sort & Filters (task 4519f4a6, spec rules 4, 5, 8) ──────────────────────────────────────
+
+    /// <summary>The header popover's first tier, from the project view's own sheet.</summary>
+    public ObservableCollection<FilterGroup> FrequentFilterGroups { get; } = [];
+
+    /// <summary>Everything else the project view's sheet holds, behind "All filters".</summary>
+    public ObservableCollection<FilterGroup> OtherFilterGroups { get; } = [];
+
+    /// <summary>A project view is one person's; it has no default for everyone to set.</summary>
+    public bool CanSetDefaultView => false;
+
+    /// <summary>And so no default to go back to.</summary>
+    public bool CanReturnToDefaultView => false;
+
+    /// <summary>
+    /// Fetch the project view's Sort &amp; Filters: a list's groups, with List among the sorts and
+    /// "Also in" limited to the project's lists — the core's <c>projectViewFilterOptions</c>.
+    /// </summary>
+    public async Task LoadFiltersAsync(CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(_projectId))
+        {
+            return;
+        }
+        var response = await _core.CallAsync(
+            Commands.ProjectViewFilterOptions(_projectId, wide: true), cancellationToken);
+        if (!response.Ok || response.Read<ProjectViewFilterOptions>() is not { } options)
+        {
+            return;
+        }
+        FilterTiers.Split(options.Groups, FrequentFilterGroups, OtherFilterGroups);
+    }
+
+    /// <summary>
+    /// Save a pick as this person's view of the project, then redraw from the core.
+    /// </summary>
+    /// <remarks>
+    /// The pick's field and value go back untranslated, one field of the view's patch, so the rest
+    /// of the view stays as saved. Online only, like every project-view save: a refusal is said and
+    /// nothing is redrawn, because the view on screen is still the one that was saved.
+    /// </remarks>
+    public async Task<bool> SetFilterAsync(string field, string value,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(_projectId))
+        {
+            return false;
+        }
+        var response = await _core.CallAsync(
+            Commands.SaveProjectViewField(_projectId, field, value), cancellationToken);
+        if (!response.Ok)
+        {
+            ErrorMessage = response.Error?.Message;
+            return false;
+        }
+        ErrorMessage = null;
+        await ReloadRowsAsync(cancellationToken);
+        await LoadFiltersAsync(cancellationToken);
+        return true;
+    }
+
+    // ── The composer (task 4519f4a6, spec rule 7) ───────────────────────────────────────────────
+
+    /// <summary>Where the core says a new task goes, as of the last draw.</summary>
+    private string? _newTaskListId;
+
+    /// <summary>A list chosen in the composer's picker, which wins until the project changes.</summary>
+    private string? _newTaskListPicked;
+
+    /// <summary>The list the composer adds to: the one picked, else the core's answer.</summary>
+    public string? NewTaskListId => _newTaskListPicked ?? _newTaskListId;
+
+    /// <summary>That list's name, for "Add a task to {list}".</summary>
+    public string NewTaskListName => NewTaskListId is { Length: > 0 } id ? NameOfList(id) : string.Empty;
+
+    /// <summary>Whether the composer has a list to add to.</summary>
+    public bool CanAddTask => !string.IsNullOrEmpty(NewTaskListId);
+
+    /// <summary>What the composer's picker offers: the project's lists, in the rows' order.</summary>
+    public IReadOnlyList<ListSummary> NewTaskListChoices => (_answer?.RowListIds ?? [])
+        .Select(id => _lists.TryGetValue(id, out var list) ? list : new ListSummary { Id = id, Name = id })
+        .ToList();
+
+    /// <summary>Send the next task to another of the project's lists.</summary>
+    public void PickNewTaskList(string listId)
+    {
+        _newTaskListPicked = string.IsNullOrEmpty(listId) ? null : listId;
+        RaiseComposer();
+    }
+
+    /// <summary>
+    /// Add a task from the composer, to the list it names — or, for a section's own add, to the
+    /// list the core resolves for <paramref name="groupListId"/>.
+    /// </summary>
+    /// <remarks>
+    /// Created through the core like the list's quick-add, so it goes through the Outbox and works
+    /// offline. Which list is the core's <c>projectViewNewTaskList</c>, asked at the moment of adding
+    /// so a filter saved on another device since the last draw still counts.
+    /// </remarks>
+    public async Task<bool> CreateTaskAsync(string title, string? groupListId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var trimmed = title.Trim();
+        if (trimmed.Length == 0 || string.IsNullOrEmpty(_projectId))
+        {
+            // An empty title is a stray Enter, not a task.
+            return false;
+        }
+        var listId = _newTaskListPicked
+            ?? await NewTaskListIdAsync(groupListId, cancellationToken)
+            ?? _newTaskListId;
+        if (string.IsNullOrEmpty(listId))
+        {
+            return false;
+        }
+        var response = await _core.CallAsync(
+            Commands.CreateTask(trimmed, [listId], quickAdd: true,
+                locale: System.Globalization.CultureInfo.CurrentUICulture.Name),
+            cancellationToken);
+        if (!response.Ok && !response.IsStillPending)
+        {
+            ErrorMessage = response.Error?.Message;
+            return false;
+        }
+        ErrorMessage = null;
+        await RefreshAsync(cancellationToken);
+        return true;
+    }
+
+    /// <summary>Ask the core which list a new task goes to; null if it could not say.</summary>
+    private async Task<string?> NewTaskListIdAsync(string? groupListId,
+        CancellationToken cancellationToken)
+    {
+        var response = await _core.CallAsync(
+            Commands.ProjectViewNewTaskList(_projectId, groupListId), cancellationToken);
+        return response.Ok
+               && response.Value.ValueKind == System.Text.Json.JsonValueKind.Object
+               && response.Value.TryGetProperty("listId", out var id)
+               && id.GetString() is { Length: > 0 } named
+            ? named
+            : null;
+    }
+
+    private void RaiseComposer()
+    {
+        Raise(nameof(NewTaskListId));
+        Raise(nameof(NewTaskListName));
+        Raise(nameof(CanAddTask));
+        Raise(nameof(NewTaskListChoices));
+    }
 
     /// <summary>
     /// Flip between list and board (task d354ed6c): the header's existing switch, not a new
@@ -191,8 +342,9 @@ public sealed class ProjectBoardViewModel : ObservableObject
     {
         if (projectId != _projectId)
         {
-            // The switch's choice was for the project it was made on.
+            // The switch's choice was for the project it was made on, and so was the composer's.
             _viewModeAsked = null;
+            _newTaskListPicked = null;
         }
         _projectId = projectId;
         IsLoading = true;
@@ -391,6 +543,8 @@ public sealed class ProjectBoardViewModel : ObservableObject
             cancellationToken);
         _view = viewResponse.Ok ? viewResponse.Read<ProjectViewAnswer>() : null;
         RaiseMode();
+        // Where the composer adds, from the same saved view (spec rule 7).
+        _newTaskListId = _view is null ? null : await NewTaskListIdAsync(null, cancellationToken);
         if (_view is null || (_view.Grouped && IsBoardMode))
         {
             // Board view sorted by List is the lane board — the core proves the two equal — so the
@@ -461,6 +615,7 @@ public sealed class ProjectBoardViewModel : ObservableObject
             Rows.Add(new ProjectBoardRowView(this, string.Empty, columns));
             Columns = columns;
         }
+        RaiseComposer();
         Raise(nameof(Columns));
         Raise(nameof(CanAddRow));
         Raise(nameof(AddListCandidates));
@@ -524,6 +679,7 @@ public sealed class ProjectBoardViewModel : ObservableObject
             Rows.Add(row);
         }
         Columns = drawn.Count > 0 ? drawn[0].Source : [];
+        RaiseComposer();
         Raise(nameof(Columns));
         Raise(nameof(CanAddRow));
         Raise(nameof(AddListCandidates));

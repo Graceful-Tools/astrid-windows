@@ -601,6 +601,12 @@
   <data name="sort_manual" xml:space="preserve">
     <value>내가 정한 순서</value>
   </data>
+  <data name="sort_list" xml:space="preserve">
+    <value>목록별로 그룹화</value>
+  </data>
+  <data name="tasks_addTaskToList" xml:space="preserve">
+    <value>{0}에 작업 추가</value>
+  </data>
   <data name="chat_sending" xml:space="preserve">
     <value>{0} · 보내는 중</value>
   </data>

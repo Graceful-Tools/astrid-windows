@@ -110,11 +110,6 @@ const NOT_SAID: &[(&str, &str)] = &[
          `strings/README.md` singles this one out as having been returned by `placeholder()` for \
          months with no catalog on any platform carrying it.",
     ),
-    (
-        "tasks.addTaskToList",
-        "As `tasks.addNewTask`, and it interpolates a list name — `Add a task to {list}` — which \
-         the resw's positional `{0}` would have to be matched to at the same time.",
-    ),
     // The agentPolicy editor (core ADEV-593). Tasks 995db69f and 67378cb6 draw the list's layer —
     // the Autonomy preset, the nine actions, routing, escalation and "In effect on this list" —
     // and task 52979461 the project's layer with its headings and "Default (…)"; each gave its

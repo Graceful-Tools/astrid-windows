@@ -2001,6 +2001,29 @@ public sealed class ShellViewModelTests
     }
 
     /// <summary>
+    /// The header's Sort &amp; Filters is the project view's own while it is open, and the list's
+    /// otherwise (task 4519f4a6, ADEV-713).
+    /// </summary>
+    [Fact]
+    public async Task The_filter_sheet_follows_the_view_on_screen_task_4519f4a6()
+    {
+        var core = WithProjectBoard(StartedCoreWith(Lists(("p1", "Launch", "proj-1"))), "p1");
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        var raised = new List<string?>();
+        shell.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        Assert.Same(shell.Tasks, shell.Filters);
+
+        await shell.ShowProjectBoardAsync(true);
+        Assert.Same(shell.ProjectBoard, shell.Filters);
+        Assert.Contains(nameof(ShellViewModel.Filters), raised);
+
+        await shell.ShowProjectBoardAsync(false);
+        Assert.Same(shell.Tasks, shell.Filters);
+    }
+
+    /// <summary>
     /// Opening a list that belongs to no project while a project board is on screen goes back to
     /// the list, as it does for the single-list board (task a66f0a16).
     /// </summary>

@@ -800,6 +800,15 @@ public static class Commands
         new ProjectViewRequest("projectView", projectId, wide, viewMode, limit);
 
     /// <summary>
+    /// The project view's Sort &amp; Filters (core ADEV-786, task 4519f4a6): a list's groups, filled
+    /// from this person's saved view of the project, with <c>sortBy</c> offering List and "Also in"
+    /// limited to the project's lists. Every pick's field and value is what
+    /// <see cref="SaveProjectViewField"/> takes. Answers <see cref="ProjectViewFilterOptions"/>.
+    /// </summary>
+    public static object ProjectViewFilterOptions(string projectId, bool wide = true) =>
+        new ProjectViewFilterOptionsRequest("projectViewFilterOptions", projectId, wide);
+
+    /// <summary>
     /// The list a task added in the project view goes to: the group it was added in, else the one
     /// list the view is filtered to, else the person's default list. Answers <c>{ listId }</c>.
     /// </summary>
@@ -1825,6 +1834,11 @@ public static class Commands
         [property: JsonPropertyName("wide")] bool Wide,
         [property: JsonPropertyName("viewMode")] string? ViewMode,
         [property: JsonPropertyName("limit")] int? Limit);
+
+    private sealed record ProjectViewFilterOptionsRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("wide")] bool Wide);
 
     private sealed record ProjectViewNewTaskListRequest(
         [property: JsonPropertyName("kind")] string Kind,

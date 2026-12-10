@@ -303,6 +303,130 @@ public sealed class ProjectViewTests
         Assert.DoesNotContain("moveProjectViewCard", core.SentKinds());
     }
 
+    private static object Pick(string field, string value, string titleKey, bool selected) =>
+        new { field, value, titleKey, isSelected = selected };
+
+    /// <summary>The core's project-view sheet: sort with List, and the in-lists group.</summary>
+    private static object ProjectFilters(bool filtered) => new
+    {
+        projectId = "p1",
+        isFiltered = filtered,
+        groups = new object[]
+        {
+            new
+            {
+                field = "sortBy",
+                titleKey = "sort",
+                picks = new[]
+                {
+                    Pick("sortBy", "auto", "sort.auto", false),
+                    Pick("sortBy", "list", "sort.list", true),
+                },
+            },
+            new
+            {
+                field = "filterInLists",
+                titleKey = "filter.lists",
+                picks = new[] { Pick("filterInLists", "dont_filter", "filter.lists.all", true) },
+            },
+        },
+    };
+
+    [Fact]
+    public async Task The_project_views_sort_and_filters_come_from_the_core_task_4519f4a6()
+    {
+        var core = Core(GroupedList())
+            .AnswerOk("projectViewFilterOptions", ProjectFilters(filtered: true));
+        var view = new ProjectBoardViewModel(core);
+        await view.LoadAsync("p1");
+
+        await view.LoadFiltersAsync();
+
+        var sent = LastSent(core, "projectViewFilterOptions");
+        Assert.Equal("p1", sent.GetProperty("projectId").GetString());
+        Assert.True(sent.GetProperty("wide").GetBoolean());
+        // The sort leads, as it does on a list, and it offers List (spec rule 5).
+        var sort = Assert.Single(view.FrequentFilterGroups);
+        Assert.Contains(sort.Picks, pick => pick.Value == "list" && pick.IsSelected);
+        Assert.Equal(["filterInLists"], view.OtherFilterGroups.Select(group => group.Field));
+        // A project view never has a list's default view to set or return to.
+        Assert.False(view.CanSetDefaultView);
+        Assert.False(view.CanReturnToDefaultView);
+        // A list's own sheet is not asked for.
+        Assert.DoesNotContain("filterOptions", core.SentKinds());
+    }
+
+    [Fact]
+    public async Task A_pick_saves_the_project_views_own_field_and_redraws_task_4519f4a6()
+    {
+        var core = Core(GroupedList())
+            .AnswerOk("saveProjectBoardRows", Rows())
+            .AnswerOk("projectBoardRows", Rows())
+            .AnswerOk("projectView", FlatBoard())
+            .AnswerOk("projectViewFilterOptions", ProjectFilters(filtered: false));
+        var view = new ProjectBoardViewModel(core);
+        await view.LoadAsync("p1");
+
+        Assert.True(await view.SetFilterAsync("sortBy", "auto"));
+
+        var saved = LastSent(core, "saveProjectBoardRows").GetProperty("view");
+        Assert.Equal("auto", saved.GetProperty("sortBy").GetString());
+        // One field: the rest of the view stays as saved.
+        Assert.Single(saved.EnumerateObject());
+        // A list's filter is never written for the project's view.
+        Assert.DoesNotContain("updateList", core.SentKinds());
+        // Redrawn from the core's new arrangement.
+        Assert.True(view.IsBoardMode);
+        Assert.Equal(2, core.SentKinds().Count(kind => kind == "projectView"));
+    }
+
+    [Fact]
+    public async Task The_composer_names_its_list_and_adds_through_the_core_task_4519f4a6()
+    {
+        var core = Core(GroupedList())
+            .AnswerOk("projectViewNewTaskList", new { listId = "ios" })
+            .AnswerOk("projectViewNewTaskList", new { listId = "ios" })
+            .AnswerOk("createTask", new { id = "n1", title = "Buy" })
+            .AnswerOk("projectBoardRows", Rows())
+            .AnswerOk("projectView", GroupedList())
+            .AnswerOk("projectViewNewTaskList", new { listId = "ios" });
+        var view = new ProjectBoardViewModel(core);
+        await view.LoadAsync("p1");
+
+        // Where a new task goes is the core's answer (spec rule 7), named by the list's name.
+        Assert.Equal("ios", view.NewTaskListId);
+        Assert.Equal("iOS", view.NewTaskListName);
+
+        Assert.True(await view.CreateTaskAsync("  Buy  "));
+
+        var created = LastSent(core, "createTask");
+        Assert.Equal("Buy", created.GetProperty("title").GetString());
+        Assert.Equal(["ios"], created.GetProperty("listIds").EnumerateArray().Select(id => id.GetString()));
+        // An empty title is a stray Enter, not a task.
+        Assert.False(await view.CreateTaskAsync("   "));
+        Assert.Single(core.SentKinds(), kind => kind == "createTask");
+    }
+
+    [Fact]
+    public async Task Choosing_another_list_sends_the_task_there_task_4519f4a6()
+    {
+        var core = Core(GroupedList())
+            .AnswerOk("projectViewNewTaskList", new { listId = "ios" })
+            .AnswerOk("createTask", new { id = "n1", title = "Buy" });
+        var view = new ProjectBoardViewModel(core);
+        await view.LoadAsync("p1");
+
+        // The picker offers the project's lists, in the rows' order.
+        Assert.Equal(["web", "ios"], view.NewTaskListChoices.Select(list => list.Id));
+        view.PickNewTaskList("web");
+        Assert.Equal("Web", view.NewTaskListName);
+
+        await view.CreateTaskAsync("Buy");
+
+        var created = LastSent(core, "createTask");
+        Assert.Equal(["web"], created.GetProperty("listIds").EnumerateArray().Select(id => id.GetString()));
+    }
+
     [Fact]
     public void The_drop_slot_counts_the_other_cards_above_the_pointer_task_dd6b054f()
     {

@@ -697,6 +697,19 @@ public sealed partial class AssigneeNameConverter : IValueConverter
         throw new NotSupportedException("the assignee is chosen from the picker");
 }
 
+/// <summary>
+/// The project view composer's prompt, "Add a task to {list}" (task 4519f4a6): the core's
+/// <c>tasks.addTaskToList</c> with the list's name.
+/// </summary>
+public sealed partial class AddTaskToListConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        Strings.Get("tasks.addTaskToList", value as string ?? string.Empty);
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
 public sealed partial class PickTitleConverter : IValueConverter
 {
     // A filter pick comes whole, because its title can carry an argument: "Also in {list}" with the
