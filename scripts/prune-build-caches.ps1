@@ -42,6 +42,17 @@
     The checkout(s) to measure and prune. Defaults to this repo and ../astrid-core, which are the
     two trees a tick builds in.
 
+.PARAMETER AndroidRepo
+    The astrid-android checkout whose merged task worktrees are reported and, with -Apply,
+    removed (task 63bf5a0d: five of them held 36 GB on 2026-12-09, and this script never looked).
+    Defaults to ../astrid-android, but ONLY when -Root is also left at its default - a run pointed
+    at a scratch tree must never reach the real checkout. A worktree is removed only when its HEAD
+    is an ancestor of origin/main, it has no uncommitted changes, and nothing has touched it for
+    -WorktreeIdleHours; the rest are kept and named. See scripts/lib/fixall-disk.ps1.
+
+.PARAMETER WorktreeIdleHours
+    How long a merged worktree must have sat untouched before it is removed. 2 by default.
+
 .PARAMETER Days
     Keep anything cargo has written in this many days. 14 by default: comfortably longer than the
     gap between pin bumps, so the current revision's artefacts are never in range.
@@ -56,15 +67,19 @@
 [CmdletBinding()]
 param(
     [string[]]$Root,
+    [string]$AndroidRepo,
+    [double]$WorktreeIdleHours = 2,
     [int]$Days = 14,
     [switch]$Apply
 )
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'lib\fixall-disk.ps1')
 
 if (-not $Root -or $Root.Count -eq 0) {
     $Root = @($repoRoot, (Join-Path (Split-Path -Parent $repoRoot) 'astrid-core'))
+    if (-not $AndroidRepo) { $AndroidRepo = Join-Path (Split-Path -Parent $repoRoot) 'astrid-android' }
 }
 
 $cutoff = (Get-Date).AddDays(-$Days)
@@ -213,6 +228,41 @@ foreach ($checkout in $Root) {
         Write-Host "      clear with: Get-ChildItem app -Recurse -Directory |" -ForegroundColor DarkGray
         Write-Host "        Where-Object Name -in bin,obj | Remove-Item -Recurse -Force" -ForegroundColor DarkGray
         Write-Host "      (`dotnet clean` leaves the other configurations and RIDs behind)" -ForegroundColor DarkGray
+    }
+}
+
+# Merged Android task worktrees (task 63bf5a0d). Each carries its own ~9 GB of Gradle and cargo
+# output, and on 2026-12-09 five merged ones held 36 GB while this script measured only the two
+# target trees - so its advice to prune could not reach the space that was actually gone.
+if ($AndroidRepo) {
+    Write-Host ''
+    $verdicts = @(Get-MergedWorktreeVerdicts -Repo $AndroidRepo -MinIdleHours $WorktreeIdleHours)
+    if ($verdicts.Count -eq 0) {
+        Write-Host "  $AndroidRepo - no task worktrees" -ForegroundColor DarkGray
+    }
+    else {
+        Write-Host "  $AndroidRepo - $($verdicts.Count) task worktree(s)" -ForegroundColor White
+    }
+    foreach ($v in $verdicts) {
+        $wtSize = ((Get-TreeFiles $v.Path) | Measure-Object -Property Length -Sum).Sum
+        if (-not $wtSize) { $wtSize = 0L }
+        $totalSeen += $wtSize
+        if (-not $v.Remove) {
+            Write-Host "    kept $($v.Path) ($(Format-Size $wtSize)) - $($v.Why)" -ForegroundColor DarkGray
+        }
+        elseif ($Apply) {
+            if (Remove-MergedWorktree -Repo $AndroidRepo -Path $v.Path) {
+                $totalFreed += $wtSize
+                Write-Host "    removed $($v.Path) ($(Format-Size $wtSize)) - $($v.Why)" -ForegroundColor Green
+            }
+            else {
+                Write-Host "    could not remove $($v.Path) - delete it from Git Bash with rm -rf, then git worktree prune" -ForegroundColor DarkYellow
+            }
+        }
+        else {
+            $totalFreed += $wtSize
+            Write-Host "    would remove $($v.Path) ($(Format-Size $wtSize)) - $($v.Why)" -ForegroundColor Yellow
+        }
     }
 }
 

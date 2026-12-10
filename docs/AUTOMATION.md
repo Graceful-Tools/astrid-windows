@@ -86,6 +86,17 @@ all:
      `powershell -File scripts/prune-build-caches.ps1 -Apply` — age-based, so cargo keeps what the
      current build touches; a bare `cargo clean` would cost the next tick a cold build of the whole
      graph. Task `4d9d42e6`.
+
+     **The tick now does that itself before it refuses, and it removes merged Android worktrees
+     every time** (task `63bf5a0d`). On 2026-12-09 the loop stood down from 00:10 to 02:10 because
+     five merged task worktrees in `astrid-android/.wt/` held **36 GB**, about 9 GB of build output
+     each, and the pruner never measured them. So: (a) every tick, before reading the disk, removes
+     each astrid-android worktree whose `HEAD` is an ancestor of `origin/main`, that has no
+     uncommitted changes and that has not been touched for 2 hours. The rest are kept and named in
+     the log. (b) Under the floor the tick runs `prune-build-caches.ps1 -Apply`, which now covers
+     those worktrees too, then reads the disk again, and refuses only if that did not free enough.
+     The removal uses `core.longpaths` and falls back to a `\\?\` `rmdir`, because
+     `git worktree remove` fails there with "Filename too long".
 2. **Never clobber work in progress.** A dirty tree, or a `HEAD` that is not `main`, skips — and it
    **names which checkout** stopped the tick, because `astrid-core is dirty` is a different
    instruction to a human than `working tree is dirty`. An interactive session takes no lock, so

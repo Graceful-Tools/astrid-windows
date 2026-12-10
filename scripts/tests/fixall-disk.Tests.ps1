@@ -184,7 +184,8 @@ function Find-LoopCommand([string[]]$AllOf) {
 }
 
 $DotSource = Find-LoopCommand @('fixall-disk\.ps1')
-$Verdict = Find-LoopCommand @('Get-DiskSpaceVerdict')
+# Either form: guard 1c asks the healing verdict since task 63bf5a0d, which wraps this one.
+$Verdict = Find-LoopCommand @('Get-(Healed)?DiskSpaceVerdict')
 $Yield = Find-LoopCommand @('fixall-pause\.ts', "'yield'")
 $Sweep = Find-LoopCommand @('Invoke-StartOfTickSweep')
 
@@ -316,6 +317,171 @@ Invoke-Case 'a build script output is never pruned, however old it is' {
         Assert-Equal 'and the current one is still kept' 'True' (Test-Path $t.Fresh)
     }
     finally { Remove-Item $t.Root -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+# ── Merged Android worktrees, and a disk that heals itself (task 63bf5a0d) ────────────────────
+#
+# WHAT HAPPENED. The loop stood down from 2026-12-09 00:10 to 02:10, every tick "only 4-8 GB free,
+# under the 15 GB floor". astrid-android/.wt/ held five task worktrees (ADEV-342, -509, -674, -703,
+# -739), all merged and clean, each with its own ~9 GB build folder: 36 GB nothing ever removed, and
+# that the pruner never measured, so its advice to prune could not reach them. And the guard only
+# ever REFUSED - it named the pruner and then stopped, tick after tick, until a person ran it.
+
+Write-Host ''
+Write-Host 'merged worktrees are pruned, and a full disk heals before it refuses (task 63bf5a0d)' -ForegroundColor Cyan
+
+function Invoke-Git([string]$Repo) {
+    # Native stderr ("Preparing worktree", "Switched to") is chatter, not failure: keep it out of
+    # the error stream so it cannot read as a thrown case.
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & git -C $Repo @args 2>$null | Out-Null }
+    finally { $ErrorActionPreference = $old }
+}
+
+function New-WorktreeRepo {
+    $root = Join-Path ([System.IO.Path]::GetTempPath()) ("astrid-wt-63bf5a0d-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $root -Force | Out-Null
+    Invoke-Git $root init -q -b main
+    Invoke-Git $root config user.email 'test@example.invalid'
+    Invoke-Git $root config user.name 'test'
+    Set-Content -LiteralPath (Join-Path $root 'README') -Value 'one' -Encoding ascii
+    Invoke-Git $root add README
+    Invoke-Git $root commit -q -m one
+
+    $wt = Join-Path $root '.wt'
+    # MERGED: its branch is already in main - ADEV-739 after its PR landed.
+    Invoke-Git $root worktree add -q -b merged (Join-Path $wt 'merged') main
+    # UNMERGED: work that is still in review. Never ours to remove.
+    Invoke-Git $root worktree add -q -b unmerged (Join-Path $wt 'unmerged') main
+    Set-Content -LiteralPath (Join-Path $wt 'unmerged\NEW') -Value 'wip' -Encoding ascii
+    Invoke-Git (Join-Path $wt 'unmerged') add NEW
+    Invoke-Git (Join-Path $wt 'unmerged') commit -q -m wip
+    # DIRTY: merged HEAD, but somebody has edits in it that exist nowhere else.
+    Invoke-Git $root worktree add -q -b dirty (Join-Path $wt 'dirty') main
+    Set-Content -LiteralPath (Join-Path $wt 'dirty\EDIT') -Value 'unsaved' -Encoding ascii
+
+    # origin/main without a remote: the ref is all the ancestor test reads.
+    Invoke-Git $root update-ref refs/remotes/origin/main main
+
+    return [pscustomobject]@{
+        Root     = $root
+        Merged   = (Join-Path $wt 'merged')
+        Unmerged = (Join-Path $wt 'unmerged')
+        Dirty    = (Join-Path $wt 'dirty')
+    }
+}
+
+function Find-Verdict($Verdicts, [string]$Path) {
+    $want = [System.IO.Path]::GetFullPath($Path).TrimEnd('\')
+    return $Verdicts | Where-Object { [System.IO.Path]::GetFullPath($_.Path).TrimEnd('\') -ieq $want } | Select-Object -First 1
+}
+
+Invoke-Case 'a merged, clean worktree is removable; unmerged and dirty ones are kept, with reasons' {
+    $r = New-WorktreeRepo
+    try {
+        $v = @(Get-MergedWorktreeVerdicts -Repo $r.Root -MinIdleHours 0)
+        Assert-Equal 'every linked worktree is judged, and the main checkout is not one of them' '3' $v.Count
+        Assert-Equal 'the merged one goes' 'True' (Find-Verdict $v $r.Merged).Remove
+        Assert-Equal 'the unmerged one stays' 'False' (Find-Verdict $v $r.Unmerged).Remove
+        Assert-Match 'and says why' '(?i)not merged|not an ancestor' (Find-Verdict $v $r.Unmerged).Why
+        Assert-Equal 'the dirty one stays' 'False' (Find-Verdict $v $r.Dirty).Remove
+        Assert-Match 'and says why' '(?i)uncommitted' (Find-Verdict $v $r.Dirty).Why
+    }
+    finally { Remove-Item $r.Root -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+Invoke-Case 'a worktree touched in the last hours is kept even when merged' {
+    # A run that has just done `worktree add ... origin/main` has a merged, clean worktree and is
+    # about to work in it. The idle window is what keeps a tick from pulling it out from under it.
+    $r = New-WorktreeRepo
+    try {
+        $v = @(Get-MergedWorktreeVerdicts -Repo $r.Root -MinIdleHours 2)
+        Assert-Equal 'the fresh merged worktree stays' 'False' (Find-Verdict $v $r.Merged).Remove
+        Assert-Match 'because it was just used' '(?i)touched|in use|recent' (Find-Verdict $v $r.Merged).Why
+    }
+    finally { Remove-Item $r.Root -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+Invoke-Case 'no Android checkout is a quiet no-op' {
+    $missing = Join-Path ([System.IO.Path]::GetTempPath()) ("astrid-wt-absent-" + [guid]::NewGuid().ToString('N'))
+    $p = Invoke-MergedWorktreePrune -Repo $missing
+    Assert-Equal 'nothing was removed' '0' $p.Removed
+}
+
+Invoke-Case 'the prune removes the merged worktree and keeps the rest' {
+    $r = New-WorktreeRepo
+    try {
+        $p = Invoke-MergedWorktreePrune -Repo $r.Root -MinIdleHours 0
+        Assert-Equal 'one removed' '1' $p.Removed
+        Assert-Equal 'its folder is gone' 'False' (Test-Path -LiteralPath $r.Merged)
+        Assert-Equal 'the unmerged one is still on disk' 'True' (Test-Path -LiteralPath $r.Unmerged)
+        Assert-Equal 'the dirty one too' 'True' (Test-Path -LiteralPath $r.Dirty)
+        Assert-Match 'and the kept ones are named' 'unmerged' ($p.Lines -join "`n")
+        $listed = (& git -C $r.Root worktree list --porcelain) -join "`n"
+        Assert-True 'git no longer lists the removed worktree' ($listed -notmatch '/merged')
+    }
+    finally { Remove-Item $r.Root -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+Invoke-Case 'prune-build-caches reports worktrees and removes only the merged one with -Apply' {
+    $r = New-WorktreeRepo
+    $t = New-ScratchTree
+    try {
+        $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $PrunePath -Root $t.Root -AndroidRepo $r.Root -WorktreeIdleHours 0 2>&1 | Out-String
+        Assert-True 'a bare run removes no worktree' (Test-Path -LiteralPath $r.Merged)
+        Assert-Match 'but it reports them' '(?i)worktree' $out
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $PrunePath -Root $t.Root -AndroidRepo $r.Root -WorktreeIdleHours 0 -Apply 2>&1 | Out-Null
+        Assert-Equal '-Apply removes the merged one' 'False' (Test-Path -LiteralPath $r.Merged)
+        Assert-Equal 'and keeps the unmerged one' 'True' (Test-Path -LiteralPath $r.Unmerged)
+    }
+    finally {
+        Remove-Item $r.Root -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item $t.Root -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+Invoke-Case 'under the floor the guard prunes, reads again, and runs if that freed enough' {
+    $script:reads = 0
+    $script:pruned = 0
+    $read = { $script:reads++; if ($script:pruned -gt 0) { 55 * 1073741824L } else { 5 * 1073741824L } }
+    $prune = { $script:pruned++ }
+    $v = Get-HealedDiskSpaceVerdict -ReadFree $read -Prune $prune -FloorBytes (15 * $GB) -WarnBytes (40 * $GB)
+    Assert-Equal 'the prune ran' '1' $script:pruned
+    Assert-Equal 'the tick runs' 'True' $v.Ok
+    Assert-Match 'and the log says it healed' '(?i)pruned' $v.Reason
+}
+
+Invoke-Case 'a prune that frees too little still refuses, as FAILED' {
+    $script:pruned = 0
+    $v = Get-HealedDiskSpaceVerdict -ReadFree { 5 * 1073741824L } -Prune { $script:pruned++ } -FloorBytes (15 * $GB) -WarnBytes (40 * $GB)
+    Assert-Equal 'the prune was tried' '1' $script:pruned
+    Assert-Equal 'the tick does not start' 'False' $v.Ok
+    Assert-Match 'and the reason still names the floor' '15 GB' $v.Reason
+}
+
+Invoke-Case 'above the floor nothing is pruned' {
+    $script:pruned = 0
+    $v = Get-HealedDiskSpaceVerdict -ReadFree { 30 * 1073741824L } -Prune { $script:pruned++ } -FloorBytes (15 * $GB) -WarnBytes (40 * $GB)
+    Assert-Equal 'no prune on a merely low disk' '0' $script:pruned
+    Assert-Equal 'and the tick runs' 'True' $v.Ok
+}
+
+$Healed = Find-LoopCommand @('Get-HealedDiskSpaceVerdict')
+$WorktreePrune = Find-LoopCommand @('Invoke-MergedWorktreePrune')
+
+Invoke-Case 'the loop heals before it refuses, and prunes merged worktrees every tick' {
+    Assert-True 'guard 1c asks the healing verdict' ($null -ne $Healed)
+    Assert-True 'the loop prunes merged worktrees' ($null -ne $WorktreePrune)
+    if ($Healed) { Assert-Match 'with a prune to run' '-Prune\s+\$pruneUnderFloor' $Healed.Extent.Text }
+    $loopText = $Ast.Extent.Text
+    Assert-Match 'which is the cache pruner' "\`$prunePath\s*=\s*Join-Path \`$PSScriptRoot 'prune-build-caches\.ps1'" $loopText
+    Assert-Match 'run with -Apply' '-File \$prunePath -Apply' $loopText
+    # The pruner prints its own RESULT: OK, and the scheduler reads this tick's RESULT line.
+    Assert-Match 'whose own RESULT line is kept out of the log' "notmatch '\^\\s\*RESULT:'" $loopText
+    if ($WorktreePrune -and $Verdict) {
+        Assert-True 'the worktree prune runs before the disk is read' ($WorktreePrune.Extent.StartOffset -lt $Verdict.Extent.StartOffset)
+    }
 }
 
 # ── And the gate runs this file ───────────────────────────────────────────────────────────────
