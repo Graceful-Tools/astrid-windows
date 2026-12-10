@@ -208,6 +208,18 @@ as it takes the task. Not list chat — that needs a board id, and this board's 
 nowhere in this repo. Not the pre-run queue either, which holds candidates rather than the choice;
 a note on the wrong task is worse than none, so with no task file the loop stays quiet.
 
+**Finished work goes to Testing, never to Done** (Jon, 2026-12-10; the rule is astrid-web's
+`docs/FIXALL_WORKFLOW.md` → *Work on `main` moves to Testing; only a person moves it to Done*, web
+ADEV-783; task `4a33895d`). Once a task is merged into `main`, the gate is green on the merged tree
+and `main` is pushed, the run calls `node scripts/land-to-testing.mjs <taskId> --sha <main sha>`.
+That moves the task to Testing, removes it as a blocker of every open task waiting on it (which
+wakes them), and comments the sha once. It completes only the two exceptions the rule names: a
+repeating task, and one closed as not done. A Windows push reaches nobody until a release, which is
+manual, so there is no later "it is live" step for the loop: the task waits in Testing until a
+person moves it to Done. The loop's after-run release touches Doing only, so it leaves a Testing
+task alone. `scripts/tests/land-to-testing.test.mjs` pins the move, and it also scans `scripts/` and
+`.claude/commands/` so that nothing else here gains a way to complete a task.
+
 ### The start-of-tick sweep
 
 **A cleanup that only runs at death is the wrong shape.** Everything above happens *after* the
