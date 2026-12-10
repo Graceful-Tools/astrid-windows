@@ -721,10 +721,22 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 Raise(nameof(ShowsBoardToggle));
                 Raise(nameof(IsBoardSwitchOn));
                 Raise(nameof(HeaderTitle));
+                Raise(nameof(Filters));
                 RaiseDetailPlacement();
             }
         }
     }
+
+    /// <summary>
+    /// What the header's Sort &amp; Filters draws and saves: the project view's own while it is open,
+    /// else the open list's (task 4519f4a6, ADEV-713 part 3).
+    /// </summary>
+    /// <remarks>
+    /// The project view is a project's, so filtering it through the list that happened to be open
+    /// would narrow a list nobody is looking at. The single-list board draws the list's own view
+    /// (the core's D76), so it keeps the list's sheet.
+    /// </remarks>
+    public IFilterSheet Filters => IsProjectBoardView ? ProjectBoard : Tasks;
 
     /// <summary>
     /// Whether the list's own rows are what is drawn — neither board is.

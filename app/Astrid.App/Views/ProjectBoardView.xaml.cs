@@ -388,6 +388,34 @@ public sealed partial class ProjectBoardView : UserControl
         }
     }
 
+    /// <summary>The composer's list picker: the project's lists (task 4519f4a6).</summary>
+    private void OnNewTaskListMenuOpening(object sender, object args)
+    {
+        NewTaskListMenu.Items.Clear();
+        foreach (var list in Shell.ProjectBoard.NewTaskListChoices)
+        {
+            var item = new MenuFlyoutItem { Text = list.Name, Tag = list.Id };
+            item.Click += (_, _) => Shell.ProjectBoard.PickNewTaskList(list.Id);
+            NewTaskListMenu.Items.Add(item);
+        }
+    }
+
+    /// <summary>Enter in the composer adds the task (task 4519f4a6).</summary>
+    private async void OnComposerKeyDown(object sender, KeyRoutedEventArgs args)
+    {
+        if (args.Key != Windows.System.VirtualKey.Enter)
+        {
+            return;
+        }
+        args.Handled = true;
+        // Cleared only on success, so a task that could not be added need not be retyped.
+        if (await Shell.ProjectBoard.CreateTaskAsync(ComposerBox.Text))
+        {
+            ComposerBox.Text = string.Empty;
+        }
+        ComposerBox.Focus(FocusState.Programmatic);
+    }
+
     /// <summary>The cross on a row header.</summary>
     private async void OnRemoveRow(object sender, RoutedEventArgs args)
     {

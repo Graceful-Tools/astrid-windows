@@ -333,6 +333,9 @@ internal static class Strings
         ["sort.when"] = "When it is due",
         ["sort.created"] = "When it was added",
         ["sort.manual"] = "The order I arranged",
+        // The project view's List sort and its composer (core ADEV-786, task 4519f4a6).
+        ["sort.list"] = "Grouped by list",
+        ["tasks.addTaskToList"] = "Add a task to {0}",
         ["chat.sending"] = "{0} · sending",
         ["role.owner"] = "Owner",
         ["role.admin"] = "Admin",
