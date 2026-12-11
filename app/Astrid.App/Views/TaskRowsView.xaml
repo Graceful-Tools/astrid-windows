@@ -167,13 +167,24 @@
                            Visibility="{x:Bind Shell.Tasks.HasCreatedNotice, Mode=OneWay, Converter={StaticResource Visible}}">
                     <Run x:Name="AddedPrefix" /><Run Text="&#x201C;" /><Run Text="{x:Bind Shell.Tasks.LastCreatedTitle, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="&#x201D;" />
                 </TextBlock>
+                <!--
+                    The same line, for what a selection-wide action skipped (task ea9b2075): one
+                    sentence, worded from the core's counts in code-behind.
+                -->
+                <TextBlock x:Name="SelectionNoticeText" Grid.Row="1" Grid.ColumnSpan="3"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource AstridTextSecondary}"
+                           TextWrapping="Wrap"
+                           Visibility="Collapsed" />
             </Grid>
         </Border>
 
         <!--
-            The selection is two-way. The keyboard moves it in the view model and the list
-            has to follow; clicking a row moves it in the list and the keyboard has to
-            follow. One binding rather than two handlers keeping each other in step.
+            The selection is the view model's (the core's selection rule, task ea9b2075), and
+            the list mirrors it: code-behind copies the selected ids into SelectedItems when
+            they change. A clicked row is a gesture handed to the view model, never the
+            list's own Shift/Ctrl handling, and Extended mode is only what draws several rows
+            in the selected style.
         -->
         <!--
             The rows, as astrid-web draws them.
@@ -249,8 +260,7 @@
                   Margin="{StaticResource TaskColumnMargin}"
                   Padding="0,0,0,12"
                   ItemsSource="{x:Bind Shell.Tasks.Rows, Mode=OneWay}"
-                  SelectedItem="{x:Bind Shell.Tasks.Selected, Mode=TwoWay}"
-                  SelectionMode="Single"
+                  SelectionMode="Extended"
                   SelectionChanged="OnRowSelected"
                   ContainerContentChanging="OnRowContainerChanging"
                   ShowsScrollingPlaceholders="True">

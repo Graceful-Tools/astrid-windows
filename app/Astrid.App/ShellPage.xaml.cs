@@ -76,6 +76,9 @@ public sealed partial class ShellPage : UserControl
         _shortcuts = new ShortcutDispatcher(core, Shell);
         Shell.PaletteCommandRequested += OnPaletteCommand;
         _shortcuts.ShellActionRequested += OnShellAction;
+        // Bulk delete asks once, with the count (task ea9b2075); the row menu takes the same path.
+        _shortcuts.ConfirmDeleteMany = ConfirmDeleteManyAsync;
+        Rows.ApplyToSelection = action => _shortcuts.ApplyAsync(action);
         Loaded += OnLoaded;
 
         // Every part binds to the one view model, handed over here — before any of them loads, so
@@ -234,6 +237,20 @@ public sealed partial class ShellPage : UserControl
     /// something only the window can see.
     /// </para>
     /// </remarks>
+    /// <summary>"Delete 3 tasks?" — the one question a bulk delete asks (task ea9b2075).</summary>
+    private async Task<bool> ConfirmDeleteManyAsync(int count)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = SelectionWords.DeleteQuestion(count),
+            PrimaryButtonText = SelectionWords.DeleteYes,
+            CloseButtonText = Strings.Get("dialog.cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
+
     private async void OnKeyDown(object sender, KeyRoutedEventArgs args)
     {
         // Escape leaves the settings, as it leaves every full-window thing. A flyout open inside
@@ -270,6 +287,26 @@ public sealed partial class ShellPage : UserControl
                 default:
                     // Any other chord belongs to Windows or to a control. Not ours to swallow.
                     return;
+            }
+        }
+
+        // Bulk selection (task ea9b2075): Shift+arrow extends, Escape returns to one task. The
+        // selection itself is the core's; these only say which gesture the key was.
+        if (!IsTypingSomewhere())
+        {
+            var shift = Microsoft.UI.Input.InputKeyboardSource
+                .GetKeyStateForCurrentThread(VirtualKey.Shift)
+                .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+            if (shift && args.Key is VirtualKey.Up or VirtualKey.Down)
+            {
+                args.Handled = true;
+                Shell.Tasks.StepSelection(down: args.Key == VirtualKey.Down);
+                return;
+            }
+            if (args.Key == VirtualKey.Escape && Shell.Tasks.ClearSelection())
+            {
+                args.Handled = true;
+                return;
             }
         }
 
