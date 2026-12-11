@@ -3076,10 +3076,4 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>Пропущено {0} задачи: не найдены</value>
   </data>
-  <data name="filter_lists_also_in" xml:space="preserve">
-    <value>Также в {0}</value>
-  </data>
-  <data name="filter_lists_also_in_unavailable" xml:space="preserve">
-    <value>Также в списке, который вам недоступен</value>
-  </data>
 </root>
