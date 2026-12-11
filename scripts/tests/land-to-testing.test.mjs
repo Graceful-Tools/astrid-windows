@@ -175,3 +175,10 @@ test('4a33895d: no script here completes a task, except through land-to-testing\
   const offenders = files.flatMap(f => completionCallsIn(readFileSync(join(REPO, f), 'utf8')).map(hit => `${f}: ${hit}`))
   assert.deepEqual(offenders, [])
 })
+
+test('ADEV-791: the fixall command moves finished work to Testing and never calls it Done', () => {
+  const fixall = readFileSync(join(REPO, '.claude/commands/fixall.md'), 'utf8')
+  assert.doesNotMatch(fixall, /A task is DONE when/)
+  assert.match(fixall, /node scripts\/land-to-testing\.mjs <taskId> --sha <main sha>/)
+  assert.match(fixall, /never complete it/)
+})

@@ -188,8 +188,13 @@ and only the Windows board is yours.
     task — `Decided (agent, <date>): <choice and why>. Jon can override.` — and carry on.
   - **Visual checks are this loop's job:** build, install, screenshot, compare (`/astridwin`).
     Hand back only when the check genuinely needs a human.
-- **A task is DONE when it is merged into `main` with `npm run predeploy` green.** Re-run the
-  gate on the merged tree, not just the branch.
+- **A task's work is finished when it is merged into `main` with `npm run predeploy` green.**
+  Re-run the gate on the merged tree, not just the branch. Then, once `main` is pushed, **move it
+  to Testing, never complete it**: `node scripts/land-to-testing.mjs <taskId> --sha <main sha>
+  --agent claude`. Only a person moves a task to Done (astrid-web `docs/FIXALL_WORKFLOW.md` →
+  *Work on `main` moves to Testing; only a person moves it to Done*, Jon 2026-12-10; task
+  `4a33895d`). The script wakes the tasks waiting on it and comments the sha. It completes only a
+  repeating task or one closed as not done.
 - **One isolated branch/worktree per task.** In a Copilot app session, use the branch and
   worktree the session already created; do not run raw branch-creation commands inside it.
   Other harnesses should reuse an already-isolated task branch or create one with their native
