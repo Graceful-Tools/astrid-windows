@@ -105,6 +105,27 @@
                                        AutomationProperties.Name="{x:Bind CompletedPill, Converter={StaticResource CompletedPillName}}"
                                        Style="{StaticResource DonePillTextStyle}" />
                         </Border>
+                        <!--
+                            The lists the card is in (task d354ed6c). In the project view the core
+                            names which — every list the reader can see, the project's first, a
+                            lane's or section's own dropped — so a card in two lists says so.
+                        -->
+                        <ItemsControl ItemsSource="{x:Bind ListChips}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Style="{StaticResource ProjectChipStripStyle}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="bindings:ListChip">
+                                    <Border Style="{StaticResource ProjectChipStyle}"
+                                            Background="{x:Bind Color, Converter={StaticResource ChipTint}}">
+                                        <TextBlock Style="{StaticResource ProjectChipTextStyle}"
+                                                   Text="{x:Bind Name}" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Grid>
             </views:BoardCard>
@@ -148,12 +169,42 @@
             The one control the board itself needs: which lists are rows. The cross on each row
             header is the second way, and a list dragged from the sidebar is the third.
         -->
-        <Grid Grid.Row="0" Style="{StaticResource BoardToolbarStyle}">
+        <Grid Grid.Row="0" Style="{StaticResource BoardToolbarStyle}"
+              RowSpacing="{StaticResource AstridSpace8}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <!--
+                The composer (task 4519f4a6, spec rule 7): "Add a task to {list}", where the list is
+                the core's projectViewNewTaskList (the one list the view is filtered to, else the
+                default) and the button beside it picks another of the project's lists. The task is
+                created through the core, so it goes through the Outbox like any quick-add.
+            -->
+            <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnSpacing="{StaticResource AstridSpace8}"
+                  Visibility="{x:Bind Shell.ProjectBoard.CanAddTask, Mode=OneWay, Converter={StaticResource Visible}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="ComposerBox" Grid.Column="0"
+                         AutomationProperties.AutomationId="ProjectComposer"
+                         PlaceholderText="{x:Bind Shell.ProjectBoard.NewTaskListName, Mode=OneWay, Converter={StaticResource AddTaskToList}}"
+                         KeyDown="OnComposerKeyDown" />
+                <DropDownButton Grid.Column="1"
+                                AutomationProperties.AutomationId="ProjectComposerList"
+                                Content="{x:Bind Shell.ProjectBoard.NewTaskListName, Mode=OneWay}">
+                    <DropDownButton.Flyout>
+                        <MenuFlyout x:Name="NewTaskListMenu" Placement="Bottom"
+                                    Opening="OnNewTaskListMenuOpening" />
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+            </Grid>
             <DropDownButton x:Uid="add_board_row" Grid.Column="0"
                             Content="Add list"
                             AutomationProperties.Name="Add list"
@@ -186,7 +237,49 @@
             board rather than a particular spot, because the core appends a row wherever it was
             dropped.
         -->
+        <!--
+            The project in list view (task d354ed6c): the core's sections, one per list when sorted
+            by List and one with no head otherwise, each task a card with its list chips. The
+            header's list/board switch is what brings it here; there is no control of its own.
+        -->
+        <ScrollViewer Grid.Row="1"
+                      AutomationProperties.AutomationId="ProjectListSurface"
+                      Style="{StaticResource BoardSurfaceStyle}"
+                      VerticalScrollBarVisibility="Auto"
+                      Visibility="{x:Bind Shell.ProjectBoard.IsListMode, Mode=OneWay, Converter={StaticResource Visible}}">
+            <ItemsControl ItemsSource="{x:Bind Shell.ProjectBoard.Sections, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="viewmodels:ProjectViewSection">
+                        <StackPanel Style="{StaticResource SwimlaneRowStyle}">
+                            <Grid Style="{StaticResource SwimlaneRowHeadStyle}"
+                                  Visibility="{x:Bind ShowsHead, Converter={StaticResource Visible}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0"
+                                        Style="{StaticResource SwimlaneRowDotStyle}"
+                                        Background="{x:Bind Color, Converter={StaticResource PriorityBrush}}" />
+                                <TextBlock Grid.Column="1"
+                                           Style="{StaticResource SwimlaneRowNameStyle}"
+                                           Text="{x:Bind Name}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{x:Bind Rows}"
+                                          ItemTemplate="{StaticResource SwimlaneCardTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Style="{StaticResource ProjectSectionRowsStyle}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
         <ScrollViewer x:Name="BoardScroller" Grid.Row="1"
+                      Visibility="{x:Bind Shell.ProjectBoard.IsBoardMode, Mode=OneWay, Converter={StaticResource Visible}}"
                       AutomationProperties.AutomationId="ProjectBoardSurface"
                       Style="{StaticResource BoardSurfaceStyle}"
                       HorizontalScrollBarVisibility="Auto"
@@ -235,6 +328,7 @@
                                     moves it by the horizontal offset.
                                 -->
                                 <Grid Style="{StaticResource SwimlaneRowHeadStyle}"
+                                      Visibility="{x:Bind ShowsHead, Converter={StaticResource Visible}}"
                                       Loaded="OnRowHeadLoaded"
                                       Unloaded="OnRowHeadUnloaded">
                                     <Grid.ColumnDefinitions>

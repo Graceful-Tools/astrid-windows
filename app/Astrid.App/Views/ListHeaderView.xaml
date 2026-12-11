@@ -85,7 +85,7 @@
                        Source="{x:Bind Shell.ListImageSource, Mode=OneWay, Converter={StaticResource RemoteImage}}" />
             </Border>
             <TextBlock Grid.Column="1"
-                       Text="{x:Bind Shell.Tasks.ListName, Mode=OneWay}"
+                       Text="{x:Bind Shell.HeaderTitle, Mode=OneWay}"
                        Style="{ThemeResource TitleTextBlockStyle}"
                        TextTrimming="CharacterEllipsis"
                        TextWrapping="NoWrap"
@@ -106,25 +106,27 @@
             <Button x:Uid="filter_button_2" x:Name="FilterButton"
                     VerticalAlignment="Center"
                     AutomationProperties.Name="Filters"
-                    ToolTipService.ToolTip="{x:Bind Shell.Tasks.IsFiltered, Mode=OneWay, Converter={StaticResource FilterText}}"
+                    ToolTipService.ToolTip="{x:Bind Shell.Filters.IsFiltered, Mode=OneWay, Converter={StaticResource FilterText}}"
                     Content="&#xE71C;"
                     FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                    Foreground="{x:Bind Shell.Tasks.IsFiltered, Mode=OneWay, Converter={StaticResource FilterTint}}">
+                    Foreground="{x:Bind Shell.Filters.IsFiltered, Mode=OneWay, Converter={StaticResource FilterTint}}">
                 <Button.Flyout>
                     <Flyout Opening="OnFiltersOpening">
                         <!--
                             Two tiers from one source (task fdd8ef7f, Option 3): sort, show tasks and
                             assignee lead, one click from the list; everything rarer is behind All
                             filters. Both are the core's groups, so the tiers cannot drift apart.
+                            The source is the open list's, or the project view's own while it is
+                            open (task 4519f4a6), whose sort offers List.
                         -->
                         <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
                             <StackPanel MinWidth="240">
-                                <ItemsControl ItemsSource="{x:Bind Shell.Tasks.FrequentFilterGroups, Mode=OneWay}"
+                                <ItemsControl ItemsSource="{x:Bind Shell.Filters.FrequentFilterGroups, Mode=OneWay}"
                                               ItemTemplate="{StaticResource FilterGroupTemplate}" />
                                 <Expander x:Uid="all_filters" Header="All filters"
                                           HorizontalAlignment="Stretch"
                                           HorizontalContentAlignment="Stretch">
-                                    <ItemsControl ItemsSource="{x:Bind Shell.Tasks.OtherFilterGroups, Mode=OneWay}"
+                                    <ItemsControl ItemsSource="{x:Bind Shell.Filters.OtherFilterGroups, Mode=OneWay}"
                                                   ItemTemplate="{StaticResource FilterGroupTemplate}" />
                                 </Expander>
                                 <!--
@@ -137,12 +139,12 @@
                                                  Content="Make this the default for everyone"
                                                  ToolTipService.ToolTip="Everyone who has not chosen their own sort and filters sees this view"
                                                  Click="OnSetDefaultView"
-                                                 Visibility="{x:Bind Shell.Tasks.CanSetDefaultView, Mode=OneWay, Converter={StaticResource Visible}}" />
+                                                 Visibility="{x:Bind Shell.Filters.CanSetDefaultView, Mode=OneWay, Converter={StaticResource Visible}}" />
                                 <HyperlinkButton x:Uid="list_default_view_return"
                                                  Content="Reset to the list's default"
                                                  ToolTipService.ToolTip="Drop your own sort and filters and see the list's default view"
                                                  Click="OnReturnToDefaultView"
-                                                 Visibility="{x:Bind Shell.Tasks.CanReturnToDefaultView, Mode=OneWay, Converter={StaticResource Visible}}" />
+                                                 Visibility="{x:Bind Shell.Filters.CanReturnToDefaultView, Mode=OneWay, Converter={StaticResource Visible}}" />
                             </StackPanel>
                         </ScrollViewer>
                     </Flyout>
@@ -191,7 +193,7 @@
                           ToolTipService.ToolTip="Board view"
                           Content="&#xF0E2;"
                           FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                          IsChecked="{x:Bind Shell.IsBoardView, Mode=OneWay}"
+                          IsChecked="{x:Bind Shell.IsBoardSwitchOn, Mode=OneWay}"
                           Visibility="{x:Bind Shell.ShowsBoardToggle, Mode=OneWay, Converter={StaticResource Visible}}"
                           Click="OnToggleBoard" />
             <!--

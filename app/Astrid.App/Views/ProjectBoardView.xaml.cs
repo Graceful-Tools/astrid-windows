@@ -212,7 +212,7 @@ public sealed partial class ProjectBoardView : UserControl
     /// </remarks>
     private async void OnCardDropped(object sender, DragEventArgs args)
     {
-        if ((sender as FrameworkElement)?.DataContext is not ProjectBoardColumnView cell
+        if (sender is not FrameworkElement { DataContext: ProjectBoardColumnView cell } cellElement
             || !args.DataView.Contains(StandardDataFormats.Text))
         {
             return;
@@ -222,10 +222,15 @@ public sealed partial class ProjectBoardView : UserControl
         var deferral = args.GetDeferral();
         try
         {
+            // Where it landed among the cell's cards, read before the await while the drag's
+            // position is still this event's (task dd6b054f).
+            var drop = args.GetPosition(cellElement).Y;
+            var drawn = DrawnCards(cellElement);
             var taskId = await args.DataView.GetTextAsync();
             if (!string.IsNullOrEmpty(taskId))
             {
-                await Shell.ProjectBoard.MoveAsync(taskId, cell.Id, cell.RowListId);
+                await Shell.ProjectBoard.MoveAsync(taskId, cell.Id, cell.RowListId,
+                    index: DropSlot.Among(drawn, drop, taskId));
                 await AskForWaitConditionAsync();
             }
         }
@@ -297,6 +302,30 @@ public sealed partial class ProjectBoardView : UserControl
         menu.ShowAt(card, args.GetPosition(card));
     }
 
+    /// <summary>
+    /// Each card a cell draws, top to bottom, with where it sits in the cell — what
+    /// <see cref="DropSlot"/> turns a drop's position into a slot with (task dd6b054f).
+    /// </summary>
+    private static List<DropSlot.Card> DrawnCards(FrameworkElement cellElement)
+    {
+        var cards = new List<DropSlot.Card>();
+        if ((cellElement as Border)?.Child is not ItemsControl items)
+        {
+            return cards;
+        }
+        for (var index = 0; index < items.Items.Count; index++)
+        {
+            if (items.ContainerFromIndex(index) is FrameworkElement container
+                && items.Items[index] is Astrid.Core.Bindings.TaskRow row)
+            {
+                var top = container.TransformToVisual(cellElement)
+                    .TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+                cards.Add(new DropSlot.Card(row.Id, top, container.ActualHeight));
+            }
+        }
+        return cards;
+    }
+
     /// <summary>The cell a card is drawn in, by walking up from the card.</summary>
     /// <remarks>
     /// The card's own template has no access to its row: it is bound to a <c>TaskRow</c>, which
@@ -357,6 +386,34 @@ public sealed partial class ProjectBoardView : UserControl
             item.Click += async (_, _) => await Shell.ProjectBoard.AddRowAsync(list.Id);
             AddRowMenu.Items.Add(item);
         }
+    }
+
+    /// <summary>The composer's list picker: the project's lists (task 4519f4a6).</summary>
+    private void OnNewTaskListMenuOpening(object sender, object args)
+    {
+        NewTaskListMenu.Items.Clear();
+        foreach (var list in Shell.ProjectBoard.NewTaskListChoices)
+        {
+            var item = new MenuFlyoutItem { Text = list.Name, Tag = list.Id };
+            item.Click += (_, _) => Shell.ProjectBoard.PickNewTaskList(list.Id);
+            NewTaskListMenu.Items.Add(item);
+        }
+    }
+
+    /// <summary>Enter in the composer adds the task (task 4519f4a6).</summary>
+    private async void OnComposerKeyDown(object sender, KeyRoutedEventArgs args)
+    {
+        if (args.Key != Windows.System.VirtualKey.Enter)
+        {
+            return;
+        }
+        args.Handled = true;
+        // Cleared only on success, so a task that could not be added need not be retyped.
+        if (await Shell.ProjectBoard.CreateTaskAsync(ComposerBox.Text))
+        {
+            ComposerBox.Text = string.Empty;
+        }
+        ComposerBox.Focus(FocusState.Programmatic);
     }
 
     /// <summary>The cross on a row header.</summary>

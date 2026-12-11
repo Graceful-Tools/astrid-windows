@@ -556,6 +556,12 @@
   <data name="filter_lists" xml:space="preserve">
     <value>Списки</value>
   </data>
+  <data name="filter_lists_also_in" xml:space="preserve">
+    <value>Также в {0}</value>
+  </data>
+  <data name="filter_lists_also_in_unavailable" xml:space="preserve">
+    <value>Также в списке, который вам недоступен</value>
+  </data>
   <data name="filter_lists_in_a_list" xml:space="preserve">
     <value>В списке</value>
   </data>
@@ -594,6 +600,12 @@
   </data>
   <data name="sort_manual" xml:space="preserve">
     <value>Мой порядок</value>
+  </data>
+  <data name="sort_list" xml:space="preserve">
+    <value>По спискам</value>
+  </data>
+  <data name="tasks_addTaskToList" xml:space="preserve">
+    <value>Добавить задачу в {0}</value>
   </data>
   <data name="chat_sending" xml:space="preserve">
     <value>{0} · отправка</value>

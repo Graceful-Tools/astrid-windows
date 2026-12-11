@@ -86,6 +86,17 @@ all:
      `powershell -File scripts/prune-build-caches.ps1 -Apply` — age-based, so cargo keeps what the
      current build touches; a bare `cargo clean` would cost the next tick a cold build of the whole
      graph. Task `4d9d42e6`.
+
+     **The tick now does that itself before it refuses, and it removes merged Android worktrees
+     every time** (task `63bf5a0d`). On 2026-12-09 the loop stood down from 00:10 to 02:10 because
+     five merged task worktrees in `astrid-android/.wt/` held **36 GB**, about 9 GB of build output
+     each, and the pruner never measured them. So: (a) every tick, before reading the disk, removes
+     each astrid-android worktree whose `HEAD` is an ancestor of `origin/main`, that has no
+     uncommitted changes and that has not been touched for 2 hours. The rest are kept and named in
+     the log. (b) Under the floor the tick runs `prune-build-caches.ps1 -Apply`, which now covers
+     those worktrees too, then reads the disk again, and refuses only if that did not free enough.
+     The removal uses `core.longpaths` and falls back to a `\\?\` `rmdir`, because
+     `git worktree remove` fails there with "Filename too long".
 2. **Never clobber work in progress.** A dirty tree, or a `HEAD` that is not `main`, skips — and it
    **names which checkout** stopped the tick, because `astrid-core is dirty` is a different
    instruction to a human than `working tree is dirty`. An interactive session takes no lock, so
@@ -196,6 +207,18 @@ was from `ASTRID_FIXALL_TASK_FILE`: the loop hands the run a path, and the run w
 as it takes the task. Not list chat — that needs a board id, and this board's is deliberately
 nowhere in this repo. Not the pre-run queue either, which holds candidates rather than the choice;
 a note on the wrong task is worse than none, so with no task file the loop stays quiet.
+
+**Finished work goes to Testing, never to Done** (Jon, 2026-12-10; the rule is astrid-web's
+`docs/FIXALL_WORKFLOW.md` → *Work on `main` moves to Testing; only a person moves it to Done*, web
+ADEV-783; task `4a33895d`). Once a task is merged into `main`, the gate is green on the merged tree
+and `main` is pushed, the run calls `node scripts/land-to-testing.mjs <taskId> --sha <main sha>`.
+That moves the task to Testing, removes it as a blocker of every open task waiting on it (which
+wakes them), and comments the sha once. It completes only the two exceptions the rule names: a
+repeating task, and one closed as not done. A Windows push reaches nobody until a release, which is
+manual, so there is no later "it is live" step for the loop: the task waits in Testing until a
+person moves it to Done. The loop's after-run release touches Doing only, so it leaves a Testing
+task alone. `scripts/tests/land-to-testing.test.mjs` pins the move, and it also scans `scripts/` and
+`.claude/commands/` so that nothing else here gains a way to complete a task.
 
 ### The start-of-tick sweep
 

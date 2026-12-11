@@ -120,11 +120,6 @@ const NOT_SAID: &[(&str, &str)] = &[
          `strings/README.md` singles this one out as having been returned by `placeholder()` for \
          months with no catalog on any platform carrying it.",
     ),
-    (
-        "tasks.addTaskToList",
-        "As `tasks.addNewTask`, and it interpolates a list name — `Add a task to {list}` — which \
-         the resw's positional `{0}` would have to be matched to at the same time.",
-    ),
     // The agentPolicy editor (core ADEV-593). Tasks 995db69f and 67378cb6 draw the list's layer —
     // the Autonomy preset, the nine actions, routing, escalation and "In effect on this list" —
     // and task 52979461 the project's layer with its headings and "Default (…)"; each gave its
@@ -147,6 +142,14 @@ const NOT_SAID: &[(&str, &str)] = &[
     (
         "list_settings.agent_policy.change_for_list",
         "As `changed_for_list`: not drawn by web's layout either.",
+    ),
+    // The comment bar's attach menu as a rule (core ADEV-755, ADEV-762), arrived with the pin bump
+    // for task d354ed6c.
+    (
+        "comment_attach.",
+        "The attach menu's items (camera, photos, documents, file, decision), from the \
+         `commentAttachMenu` rule. This shell's comment bar has one attach button with its own \
+         `comment_attach_file` resw word and asks the rule for no menu, so none of these is drawn.",
     ),
     (
         "list_settings.ideas.inherited",

@@ -200,6 +200,15 @@ public sealed class SidebarViewModel : ObservableObject
     private IReadOnlyList<SidebarProject> _projects = [];
 
     /// <summary>
+    /// A project's name as the core last sent it — its own fallback chain already applied — or
+    /// null when the sidebar does not have it (task dd6b054f).
+    /// </summary>
+    public string? ProjectName(string projectId) =>
+        _projects.FirstOrDefault(project => project.Id == projectId)?.Name is { Length: > 0 } name
+            ? name
+            : null;
+
+    /// <summary>
     /// Draw the Projects section: each project, and its lists when it is open.
     /// </summary>
     /// <remarks>

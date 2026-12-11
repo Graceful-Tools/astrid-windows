@@ -454,6 +454,14 @@ public sealed record RowWindow
     /// change (task 7883f710). Absent for a window that is not a list's, such as search results.
     /// </summary>
     [JsonPropertyName("sortBy")] public string? SortBy { get; init; }
+
+    /// <summary>
+    /// Whether the view these rows were filtered by narrows the list, by the same test
+    /// <c>filterOptions</c> uses (task 9d154e8d, core ADEV-738). So the Filters button can say so
+    /// as soon as a list opens, not only once its flyout has been opened. False for a window that
+    /// is not a list's, such as search results.
+    /// </summary>
+    [JsonPropertyName("isFiltered")] public bool IsFiltered { get; init; }
 }
 
 /// <summary>
@@ -1661,8 +1669,9 @@ public sealed record FilterPick
     [JsonPropertyName("titleKey")] public string TitleKey { get; init; } = string.Empty;
 
     /// <summary>
-    /// The list's name on an "Also in {list}" pick, the argument its key interpolates; absent on
-    /// every other pick (core ADEV-736).
+    /// The argument <see cref="TitleKey"/> interpolates, when it has one: a list's name for the
+    /// in-lists filter's "Also in {list}" picks (core ADEV-736). Null on every static pick, whose
+    /// key is the whole title.
     /// </summary>
     [JsonPropertyName("title")] public string? Title { get; init; }
 
@@ -1701,6 +1710,20 @@ public sealed record FilterOptions
     /// view is theirs, or when the server did not say.
     /// </summary>
     [JsonPropertyName("followsDefaultView")] public bool FollowsDefaultView { get; init; }
+}
+
+/// <summary>
+/// The project view's Sort &amp; Filters (core ADEV-786, task 4519f4a6): the shape
+/// <see cref="FilterOptions"/> has, for a project's saved view rather than a list's.
+/// </summary>
+public sealed record ProjectViewFilterOptions
+{
+    [JsonPropertyName("projectId")] public string ProjectId { get; init; } = string.Empty;
+
+    /// <summary>Whether the saved view narrows what the project shows.</summary>
+    [JsonPropertyName("isFiltered")] public bool IsFiltered { get; init; }
+
+    [JsonPropertyName("groups")] public IReadOnlyList<FilterGroup> Groups { get; init; } = [];
 }
 
 /// <summary>One message in a list's conversation.</summary>
@@ -2194,6 +2217,12 @@ public sealed record Board
     [JsonPropertyName("projectId")] public string? ProjectId { get; init; }
 
     [JsonPropertyName("columns")] public IReadOnlyList<BoardColumn> Columns { get; init; } = [];
+
+    /// <summary>
+    /// Whether the list's view, which the board's cards follow (D76), narrows the list (task
+    /// 9d154e8d, core ADEV-738). False for a row of a project's multi-list board.
+    /// </summary>
+    [JsonPropertyName("isFiltered")] public bool IsFiltered { get; init; }
 }
 
 /// <summary>
@@ -2235,6 +2264,71 @@ public sealed record ProjectBoardRowsAnswer
 
     /// <summary>Whether this is the last answer rather than the server's, read offline.</summary>
     [JsonPropertyName("fromCache")] public bool FromCache { get; init; }
+}
+
+/// <summary>
+/// The project view: a project opened like a list whose tasks are the tasks of its lists (core
+/// ADEV-782, astrid-web spec PROJECT_VIEW.md; task d354ed6c).
+/// </summary>
+/// <remarks>
+/// The arrangement is the core's: whether it is grouped by list, which tasks each group holds in
+/// list order and in each column, and which list chips each task draws. The shell turns ids into
+/// rows from <see cref="Rows"/> and draws.
+/// </remarks>
+public sealed record ProjectViewAnswer
+{
+    /// <summary><c>list</c> or <c>board</c>: what is saved, else the screen's default.</summary>
+    [JsonPropertyName("viewMode")] public string ViewMode { get; init; } = "board";
+
+    /// <summary>The sort in force; <c>list</c> groups by list.</summary>
+    [JsonPropertyName("sortBy")] public string? SortBy { get; init; }
+
+    /// <summary>Whether the groups are lists. A flat view has one group with no list.</summary>
+    [JsonPropertyName("grouped")] public bool Grouped { get; init; }
+
+    [JsonPropertyName("groups")] public IReadOnlyList<ProjectViewGroup> Groups { get; init; } = [];
+
+    /// <summary>The list a task added with no group and no single-list filter goes to.</summary>
+    [JsonPropertyName("defaultListId")] public string? DefaultListId { get; init; }
+
+    /// <summary>Each drawn task's row once, in <c>rowsForList</c>'s shape.</summary>
+    [JsonPropertyName("rows")] public IReadOnlyList<TaskRow> Rows { get; init; } = [];
+
+    /// <summary>Whether the saved filters narrow the view.</summary>
+    [JsonPropertyName("isFiltered")] public bool IsFiltered { get; init; }
+}
+
+/// <summary>A lane or a section of the project view: one list's tasks, or the flat view's all.</summary>
+public sealed record ProjectViewGroup
+{
+    /// <summary>Null for the one group of a flat view.</summary>
+    [JsonPropertyName("listId")] public string? ListId { get; init; }
+
+    /// <summary>The group's tasks in list order.</summary>
+    [JsonPropertyName("taskIds")] public IReadOnlyList<string> TaskIds { get; init; } = [];
+
+    /// <summary>The group's cards on the project's columns, in board order.</summary>
+    [JsonPropertyName("columns")] public IReadOnlyList<ProjectViewColumn> Columns { get; init; } = [];
+
+    /// <summary>For each task, the list ids to draw as chips; a group drops its own list's.</summary>
+    [JsonPropertyName("chips")]
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> Chips { get; init; } =
+        new Dictionary<string, IReadOnlyList<string>>();
+}
+
+/// <summary>One column of one project-view group: the column and its cards' ids.</summary>
+public sealed record ProjectViewColumn
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
+
+    [JsonPropertyName("description")] public string Description { get; init; } = string.Empty;
+
+    /// <summary><c>inbox</c>, <c>status</c> or <c>done</c>.</summary>
+    [JsonPropertyName("kind")] public string Kind { get; init; } = string.Empty;
+
+    [JsonPropertyName("taskIds")] public IReadOnlyList<string> TaskIds { get; init; } = [];
 }
 
 /// <summary>One choice in the reminder picker, and the instant it means.</summary>

@@ -697,18 +697,30 @@ public sealed partial class AssigneeNameConverter : IValueConverter
         throw new NotSupportedException("the assignee is chosen from the picker");
 }
 
-public sealed partial class PickTitleConverter : IValueConverter
+/// <summary>
+/// The project view composer's prompt, "Add a task to {list}" (task 4519f4a6): the core's
+/// <c>tasks.addTaskToList</c> with the list's name.
+/// </summary>
+public sealed partial class AddTaskToListConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language) =>
-        value switch
-        {
-            string key => Strings.Get(key),
-            // "Also in {list}" (core ADEV-736, D77): the pick carries the list's name as `title`,
-            // the argument its key interpolates. Every other pick's key is the whole word.
-            FilterPick { Title: { } title } pick => Strings.Get(pick.TitleKey, title),
-            FilterPick pick => Strings.Get(pick.TitleKey),
-            _ => value ?? string.Empty,
-        };
+        Strings.Get("tasks.addTaskToList", value as string ?? string.Empty);
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
+public sealed partial class PickTitleConverter : IValueConverter
+{
+    // A filter pick comes whole, because its title can carry an argument: "Also in {list}" with the
+    // list's name (core ADEV-736). Every other caller hands over a bare key.
+    public object Convert(object value, Type targetType, object parameter, string language) => value switch
+    {
+        FilterPick { Title: { } title } pick => Strings.Get(pick.TitleKey, title),
+        FilterPick pick => Strings.Get(pick.TitleKey),
+        string key => Strings.Get(key),
+        _ => value ?? string.Empty,
+    };
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         throw new NotSupportedException("titles are read-only in the UI");

@@ -556,6 +556,12 @@
   <data name="filter_lists" xml:space="preserve">
     <value>列表</value>
   </data>
+  <data name="filter_lists_also_in" xml:space="preserve">
+    <value>同時在{0}中</value>
+  </data>
+  <data name="filter_lists_also_in_unavailable" xml:space="preserve">
+    <value>同時在你無法查看的清單中</value>
+  </data>
   <data name="filter_lists_in_a_list" xml:space="preserve">
     <value>在清單中</value>
   </data>
@@ -594,6 +600,12 @@
   </data>
   <data name="sort_manual" xml:space="preserve">
     <value>我排列的順序</value>
+  </data>
+  <data name="sort_list" xml:space="preserve">
+    <value>依清單分組</value>
+  </data>
+  <data name="tasks_addTaskToList" xml:space="preserve">
+    <value>新增任務到 {0}</value>
   </data>
   <data name="chat_sending" xml:space="preserve">
     <value>{0} · 傳送中</value>

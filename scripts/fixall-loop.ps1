@@ -498,7 +498,25 @@ try {
     #
     # FAILED rather than SKIPPED: a skipped tick is indistinguishable from an empty board, and this
     # machine would go quiet for a week with nobody knowing why.
-    $diskVerdict = Get-DiskSpaceVerdict -FreeBytes (Get-FreeSpaceBytes -Path $RepoRoot)
+    #
+    # MERGED ANDROID WORKTREES GO FIRST, every tick (task 63bf5a0d). Each spilled Android task builds
+    # ~9 GB in its own worktree and nothing removed one after its PR merged: on 2026-12-09 five held
+    # 36 GB and stopped this loop from 00:10 to 02:10. A few git calls per worktree, so it is cheap
+    # enough to run on every tick; removing only merged, clean, idle ones is the library's rule.
+    $worktreePrune = Invoke-MergedWorktreePrune -Repo (Join-Path (Split-Path -Parent $RepoRoot) 'astrid-android') -Fetch
+    foreach ($line in $worktreePrune.Lines) { Say "  $line" }
+
+    # AND UNDER THE FLOOR IT PRUNES BEFORE IT REFUSES (task 63bf5a0d). The guard used to name the
+    # pruner and stop, tick after tick, until a person ran it. The pruner's own RESULT line is
+    # dropped from the log: this tick's one RESULT line is the one the scheduler reads.
+    $prunePath = Join-Path $PSScriptRoot 'prune-build-caches.ps1'
+    $pruneUnderFloor = {
+        Say '  disk under the floor - running prune-build-caches.ps1 -Apply before refusing the tick'
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $prunePath -Apply 2>&1 |
+            ForEach-Object { "$_" } | Where-Object { $_ -and $_ -notmatch '^\s*RESULT:' } |
+            ForEach-Object { Say "    $_" }
+    }
+    $diskVerdict = Get-HealedDiskSpaceVerdict -ReadFree { Get-FreeSpaceBytes -Path $RepoRoot } -Prune $pruneUnderFloor
     if (-not $diskVerdict.Ok) {
         Finish "RESULT: FAILED - $($diskVerdict.Reason)"
     }
@@ -898,8 +916,9 @@ try {
     }
 
     # ── Anything this run claimed and did not finish goes back to Ready ──────────────────────
-    # A finished task is completed, a blocked one is in Waiting: anything still in `Doing` was
-    # abandoned mid-task. AFTER the save above, which is what pushes the branch — the release
+    # A finished task is in Testing (scripts/land-to-testing.mjs; never completed, a person moves it
+    # to Done, task 4a33895d), a blocked one is in Waiting: anything still in `Doing` was abandoned
+    # mid-task. The release touches Doing only, so a Testing task is left alone. AFTER the save above, which is what pushes the branch — the release
     # comments with the branch that carries the task's id, so that branch has to exist first.
     #
     # AND BEFORE THE WATCHDOG BRANCH BELOW, which ends the tick: a killed run is the likeliest way a
@@ -967,7 +986,7 @@ try {
     $chain = Invoke-FixallChain -MaxChain $MaxChain -FirstQueue $wake -Run $runOnce -Guard {
         # The tick's own guards, asked again: an hour may have passed since the first run started.
         # Disk (guard 1c) - a run's predeploy is exactly what fills it.
-        $chainDisk = Get-DiskSpaceVerdict -FreeBytes (Get-FreeSpaceBytes -Path $RepoRoot)
+        $chainDisk = Get-HealedDiskSpaceVerdict -ReadFree { Get-FreeSpaceBytes -Path $RepoRoot } -Prune $pruneUnderFloor
         if (-not $chainDisk.Ok) { return [pscustomobject]@{ Ok = $false; Reason = $chainDisk.Reason } }
         # Somebody working the machine (guard 1b): an interactive session that started mid-chain,
         # or `npm run fixall:pause`. Unreadable runs on, as guard 1b does.

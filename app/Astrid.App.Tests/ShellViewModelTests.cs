@@ -500,6 +500,32 @@ public sealed class ShellViewModelTests
     }
 
     /// <summary>
+    /// A list opened on its board with a filter already saved says so on the shared Filters button
+    /// before the flyout is ever opened (task 9d154e8d, core ADEV-738).
+    /// </summary>
+    /// <remarks>
+    /// The board hides the same cards the list does (D76), and the button sits in the list header
+    /// over both. The core now answers <c>isFiltered</c> on the list window and on the board, so no
+    /// <c>filterOptions</c> is scripted: asking it would be the flyout-only path this replaces.
+    /// </remarks>
+    [Fact]
+    public async Task A_board_opened_with_a_saved_filter_says_so_before_the_flyout_opens_task_9d154e8d()
+    {
+        var core = StartedCoreWith(Lists(("p1", "Launch", "proj-1")))
+            .AnswerOk("rowsForList", new { total = 0, offset = 0, sortBy = "auto", isFiltered = true, rows = Array.Empty<object>() })
+            .AnswerOk("board", new { projectId = "p1", columns = Array.Empty<object>(), isFiltered = true });
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+
+        await shell.OpenListAsync("p1", "Launch");
+        await shell.ShowBoardAsync(true);
+
+        Assert.True(shell.Board.IsFiltered, "the board said its view narrows the list");
+        Assert.True(shell.Tasks.IsFiltered, "and the shared Filters button says filters are on");
+        Assert.DoesNotContain("filterOptions", core.SentKinds());
+    }
+
+    /// <summary>
     /// Returning to the list's default view redraws the board too (task c237e69d): it is a change
     /// of view like any filter.
     /// </summary>
@@ -1975,6 +2001,29 @@ public sealed class ShellViewModelTests
     }
 
     /// <summary>
+    /// The header's Sort &amp; Filters is the project view's own while it is open, and the list's
+    /// otherwise (task 4519f4a6, ADEV-713).
+    /// </summary>
+    [Fact]
+    public async Task The_filter_sheet_follows_the_view_on_screen_task_4519f4a6()
+    {
+        var core = WithProjectBoard(StartedCoreWith(Lists(("p1", "Launch", "proj-1"))), "p1");
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        var raised = new List<string?>();
+        shell.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        Assert.Same(shell.Tasks, shell.Filters);
+
+        await shell.ShowProjectBoardAsync(true);
+        Assert.Same(shell.ProjectBoard, shell.Filters);
+        Assert.Contains(nameof(ShellViewModel.Filters), raised);
+
+        await shell.ShowProjectBoardAsync(false);
+        Assert.Same(shell.Tasks, shell.Filters);
+    }
+
+    /// <summary>
     /// Opening a list that belongs to no project while a project board is on screen goes back to
     /// the list, as it does for the single-list board (task a66f0a16).
     /// </summary>
@@ -2203,6 +2252,39 @@ public sealed class ShellViewModelTests
         Assert.False(shell.IsProjectBoardView);
         Assert.True(shell.ShowsListRows);
         Assert.False(shell.ShowsProjectBoardToggle, "and it is not offered on this list again");
+    }
+
+    /// <summary>
+    /// The header names the project while the project view is open, and the list again once it is
+    /// closed (task dd6b054f, ADEV-713 part 2).
+    /// </summary>
+    [Fact]
+    public async Task The_header_names_the_project_while_its_view_is_open_task_dd6b054f()
+    {
+        var core = new FakeCore()
+            .AnswerOk("isSignedIn", new { signedIn = true, waitingForCallback = false })
+            .AnswerOk("sidebar", SidebarWithProjects())
+            .AnswerOk("rowsForList", EmptyWindow())
+            .AnswerOk("outboxStats", new { hasUnsentWork = false })
+            .AnswerOk("sync", new { fetched = false })
+            .AnswerOk("lists", Lists(("p1", "Launch", "proj-1")))
+            .AnswerOk("projectBoardRows", BoardRows("p1"))
+            .AnswerOk("projectBoardRow", BoardWith("t1"));
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        await shell.OpenListAsync("l1", "Home");
+        Assert.Equal("Home", shell.HeaderTitle);
+        var raised = new List<string?>();
+        shell.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        await shell.OpenProjectBoardAsync("proj-2");
+
+        Assert.Equal("Empty", shell.HeaderTitle);
+        Assert.Contains(nameof(ShellViewModel.HeaderTitle), raised);
+
+        await shell.ShowProjectBoardAsync(false);
+
+        Assert.Equal("Home", shell.HeaderTitle);
     }
 
     /// <summary>

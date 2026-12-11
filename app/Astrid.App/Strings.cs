@@ -318,6 +318,8 @@ internal static class Strings
         ["filter.assigned_by.me"] = "Me",
         ["filter.assigned_by.someone_else"] = "Somebody else",
         ["filter.lists"] = "Lists",
+        ["filter.lists.also_in"] = "Also in {0}",
+        ["filter.lists.also_in_unavailable"] = "Also in a list you can't see",
         ["filter.lists.in_a_list"] = "In a list",
         ["filter.lists.not_in_a_list"] = "Not in a list",
         ["filter.lists.public"] = "In a public list",
@@ -331,6 +333,9 @@ internal static class Strings
         ["sort.when"] = "When it is due",
         ["sort.created"] = "When it was added",
         ["sort.manual"] = "The order I arranged",
+        // The project view's List sort and its composer (core ADEV-786, task 4519f4a6).
+        ["sort.list"] = "Grouped by list",
+        ["tasks.addTaskToList"] = "Add a task to {0}",
         ["chat.sending"] = "{0} · sending",
         ["role.owner"] = "Owner",
         ["role.admin"] = "Admin",

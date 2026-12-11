@@ -170,6 +170,10 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
             {
                 OnOpenListChanged();
             }
+            if (args.PropertyName == nameof(TaskListViewModel.ListName))
+            {
+                Raise(nameof(HeaderTitle));
+            }
         };
         // A list whose board was created or taken away elsewhere: the sidebar's next load carries
         // the new answer, so the header follows it without being told. The raise only — leaving a
@@ -177,6 +181,8 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         // several times a minute and a momentary gap is not somebody moving.
         Sidebar.Favorites.CollectionChanged += (_, _) => RaiseBoardAvailability();
         Sidebar.Lists.CollectionChanged += (_, _) => RaiseBoardAvailability();
+        // A project renamed elsewhere arrives with the sidebar's next load; the header follows.
+        Sidebar.Projects.CollectionChanged += (_, _) => Raise(nameof(HeaderTitle));
         Board.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName != nameof(BoardViewModel.ExpandedTaskId))
@@ -287,6 +293,20 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         .FirstOrDefault(list => list.Id == Tasks.ListId)?.ProjectId;
 
     /// <summary>
+    /// What the header's title says: the project's name while the project view is open, else the
+    /// open list's (task dd6b054f, ADEV-713 part 2).
+    /// </summary>
+    /// <remarks>
+    /// The project view is a project's, not the list that happened to be open when it was reached,
+    /// so naming that list would title the screen after something it is not showing. A project the
+    /// sidebar has not caught up with keeps the list's name rather than a blank.
+    /// </remarks>
+    public string HeaderTitle =>
+        IsProjectBoardView && Sidebar.ProjectName(ProjectBoard.ProjectId) is { } project
+            ? project
+            : Tasks.ListName;
+
+    /// <summary>
     /// Whether the open list belongs to a project board at all — astrid-web's
     /// <c>hasProjectBoard</c> (task a66f0a16).
     /// </summary>
@@ -309,7 +329,31 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// astrid-web's header draws nothing at all in either case — a control whose only outcome is
     /// a notice saying there is nothing to show is worse than no control.
     /// </remarks>
-    public bool ShowsBoardToggle => ProjectModeEnabled && OpenListHasBoard;
+    // And in the project view, whose list/board switch it is too (task d354ed6c): a project opens
+    // like a list, so it takes the list's switch rather than a control of its own.
+    public bool ShowsBoardToggle =>
+        ProjectModeEnabled && (OpenListHasBoard || IsProjectBoardView);
+
+    /// <summary>
+    /// Whether the list/board switch reads "board": the open list's board, or in the project view
+    /// the core's mode for the project (task d354ed6c).
+    /// </summary>
+    public bool IsBoardSwitchOn => IsProjectBoardView ? ProjectBoard.IsBoardMode : IsBoardView;
+
+    /// <summary>
+    /// The list/board switch: the open list's board, or in the project view its mode, saved as this
+    /// person's view of the project (task d354ed6c).
+    /// </summary>
+    public async Task SwitchBoardAsync(bool board, CancellationToken cancellationToken = default)
+    {
+        if (IsProjectBoardView)
+        {
+            await ProjectBoard.SetViewModeAsync(board ? "board" : "list", cancellationToken);
+            Raise(nameof(IsBoardSwitchOn));
+            return;
+        }
+        await ShowBoardAsync(board, cancellationToken);
+    }
 
     /// <summary>
     /// Whether the header offers the project's whole board — every chosen list as a row
@@ -647,6 +691,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 Raise(nameof(ShowsNoBoardNotice));
                 Raise(nameof(ShowsEmptyList));
                 Raise(nameof(ShowsListRows));
+                Raise(nameof(IsBoardSwitchOn));
                 RaiseDetailPlacement();
             }
         }
@@ -673,10 +718,25 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 // The toggle is offered while this is open even on a list with no project, so
                 // there is always a way back; so its visibility moves with this.
                 Raise(nameof(ShowsProjectBoardToggle));
+                Raise(nameof(ShowsBoardToggle));
+                Raise(nameof(IsBoardSwitchOn));
+                Raise(nameof(HeaderTitle));
+                Raise(nameof(Filters));
                 RaiseDetailPlacement();
             }
         }
     }
+
+    /// <summary>
+    /// What the header's Sort &amp; Filters draws and saves: the project view's own while it is open,
+    /// else the open list's (task 4519f4a6, ADEV-713 part 3).
+    /// </summary>
+    /// <remarks>
+    /// The project view is a project's, so filtering it through the list that happened to be open
+    /// would narrow a list nobody is looking at. The single-list board draws the list's own view
+    /// (the core's D76), so it keeps the list's sheet.
+    /// </remarks>
+    public IFilterSheet Filters => IsProjectBoardView ? ProjectBoard : Tasks;
 
     /// <summary>
     /// Whether the list's own rows are what is drawn — neither board is.
@@ -852,6 +912,10 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         // The toggle's visibility depends on this view being open as well as on the open list, so
         // that a board reached from the sidebar still has a control that dismisses it.
         RaiseBoardAvailability();
+        // The header names the project only once the board knows which one it is.
+        Raise(nameof(HeaderTitle));
+        // The project's mode is known only once the core has answered.
+        Raise(nameof(IsBoardSwitchOn));
         RaiseDetailPlacement();
     }
 
@@ -1665,7 +1729,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                     // The project board has several lists on screen rather than one, so a change
                     // in any of its rows is a change on screen — and a board with no rows drawn
                     // asks for nothing (task f8b844dd).
-                    | (ProjectBoard.Rows.Any(row => notification.TouchesList(row.ListId))
+                    | (ProjectBoard.DrawnListIds.Any(notification.TouchesList)
                         ? Pending.ProjectBoard
                         : Pending.None)
                     | (notification.Touches(Detail.TaskId) ? Pending.Detail : Pending.None);

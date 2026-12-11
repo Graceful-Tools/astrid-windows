@@ -230,6 +230,31 @@ public sealed class CommandSerializationTests
         Assert.Equal("{\"kind\":\"projectBoardRows\",\"projectId\":\"p1\"}", read);
     }
 
+    /// <summary>
+    /// One field of the project view's own sort and filters, saved as a patch that can also clear
+    /// (task 4519f4a6).
+    /// </summary>
+    /// <remarks>
+    /// The core reads <c>view</c> as a patch: a key left out stays as saved and an explicit
+    /// <c>null</c> clears it. So a cleared sort has to arrive as <c>"sortBy":null</c>; the
+    /// serializer's <c>WhenWritingNull</c> would otherwise drop it and the save would change
+    /// nothing. And the patch names only the field that changed.
+    /// </remarks>
+    [Fact]
+    public void Saving_one_project_view_field_names_it_and_can_clear_it_task_4519f4a6()
+    {
+        var set = Json(Commands.SaveProjectViewField("p1", "filterInLists", "list:ios"));
+        Assert.Equal(
+            "{\"kind\":\"saveProjectBoardRows\",\"projectId\":\"p1\","
+                + "\"view\":{\"filterInLists\":\"list:ios\"}}",
+            set);
+
+        var cleared = Json(Commands.SaveProjectViewField("p1", "sortBy", null));
+        Assert.Equal(
+            "{\"kind\":\"saveProjectBoardRows\",\"projectId\":\"p1\",\"view\":{\"sortBy\":null}}",
+            cleared);
+    }
+
     [Fact]
     public void Every_command_names_its_kind()
     {

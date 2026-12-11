@@ -144,3 +144,253 @@ function Get-DiskSpaceVerdict {
 
     return [pscustomobject]@{ Ok = $true; Level = 'ok'; Reason = '' }
 }
+
+<#
+.SYNOPSIS
+    Guard 1c's verdict, but a disk under the floor is PRUNED and read again before it refuses.
+    Task 63bf5a0d.
+
+.DESCRIPTION
+    THE GUARD USED TO ONLY REFUSE. From 2026-12-09 00:10 to 02:10 every tick read 4-8 GB free,
+    named the pruner in its RESULT line and stopped, and the next tick did the same, until a person
+    ran the command the log had been quoting all along. A loop that knows the remedy and will not
+    apply it is a loop that stops for ever on its own, so under the floor the prune runs here.
+
+    ONLY UNDER THE FLOOR. Between the floor and the warn mark the tick runs and warns, as before:
+    an age prune walks a hundred gigabytes of metadata, and minutes of that on every merely-low tick
+    is a cost with no outage to justify it.
+
+    -ReadFree and -Prune are script blocks so the decision is tested by value, with no disk and no
+    pruner; the loop passes Get-FreeSpaceBytes and prune-build-caches.ps1 -Apply.
+
+.OUTPUTS
+    The same shape as Get-DiskSpaceVerdict, plus Pruned = [bool].
+#>
+function Get-HealedDiskSpaceVerdict {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][scriptblock]$ReadFree,
+        [Parameter(Mandatory = $true)][scriptblock]$Prune,
+        [long]$FloorBytes = $script:DiskFloorBytes,
+        [long]$WarnBytes = $script:DiskWarnBytes
+    )
+
+    $first = Get-DiskSpaceVerdict -FreeBytes ([long](& $ReadFree)) -FloorBytes $FloorBytes -WarnBytes $WarnBytes
+    if ($first.Ok) {
+        return [pscustomobject]@{ Ok = $first.Ok; Level = $first.Level; Reason = $first.Reason; Pruned = $false }
+    }
+
+    # Out-Null: whatever the prune writes to the pipeline must not become part of this verdict.
+    & $Prune | Out-Null
+
+    $after = Get-DiskSpaceVerdict -FreeBytes ([long](& $ReadFree)) -FloorBytes $FloorBytes -WarnBytes $WarnBytes
+    if ($after.Ok) {
+        $now = if ($after.Reason) { $after.Reason } else { 'now above the warn mark' }
+        return [pscustomobject]@{
+            Ok     = $true
+            Level  = $after.Level
+            Reason = "pruned the build caches and merged worktrees under the floor ($($first.Reason -replace ' - .*$', '')); $now"
+            Pruned = $true
+        }
+    }
+    return [pscustomobject]@{
+        Ok     = $false
+        Level  = $after.Level
+        Reason = "$($after.Reason) (already pruned this tick - what is left is not a build cache this script knows; see where the space went)"
+        Pruned = $true
+    }
+}
+
+# ── Merged task worktrees (task 63bf5a0d) ─────────────────────────────────────────────────────
+#
+# WHAT THEY COST. An Android task is worked in its own worktree of astrid-android (in `.wt/`, or
+# `../astrid-android-wt-<id>` beside it), and each one builds its own Gradle and cargo output: about
+# 9 GB apiece. Nothing ever removed one after its PR merged. On 2026-12-09 five of them (ADEV-342,
+# -509, -674, -703, -739), all merged and clean, held 36 GB and stopped the loop for two hours.
+#
+# WHAT MAKES ONE SAFE TO REMOVE, all three at once:
+#   * its HEAD is an ancestor of origin/main - the work is on main, so nothing is lost. Android lands
+#     PRs as merge commits (not squash), so the branch tip itself is in main's history;
+#   * `git status --porcelain` is empty - no edit, staged or not, and no untracked file, exists only
+#     here;
+#   * nothing has touched its git state for -MinIdleHours. A run that has just done
+#     `worktree add -b ... origin/main` has a worktree that passes both tests above and is about to be
+#     worked in; the idle window is what keeps a tick from pulling it out from under that run.
+#
+# The main checkout is never a candidate, and a locked worktree is left for a person.
+
+# Run git with native stderr kept out of PowerShell's error stream: under a caller's
+# $ErrorActionPreference = 'Stop', PS 5.1 turns "Preparing worktree" chatter into a terminating error.
+function Invoke-WorktreeGit {
+    param([string]$Repo, [string[]]$GitArgs)
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = & git -C $Repo @GitArgs 2>$null
+        return [pscustomobject]@{ Code = $LASTEXITCODE; Out = @($out) }
+    }
+    finally { $ErrorActionPreference = $old }
+}
+
+<#
+.SYNOPSIS
+    Judge every linked worktree of a repository: remove it or keep it, and why.
+
+.OUTPUTS
+    One @{ Path; Branch; Remove = [bool]; Why = [string] } per linked worktree. Empty when the repo
+    is absent.
+#>
+function Get-MergedWorktreeVerdicts {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$Repo,
+        [string]$Base = 'origin/main',
+        [double]$MinIdleHours = 2
+    )
+
+    if (-not (Test-Path -LiteralPath (Join-Path $Repo '.git'))) { return @() }
+    $mainPath = [System.IO.Path]::GetFullPath($Repo).TrimEnd('\')
+
+    $list = Invoke-WorktreeGit $Repo @('worktree', 'list', '--porcelain')
+    if ($list.Code -ne 0) { return @() }
+
+    # Porcelain: blocks separated by blank lines, `worktree <path>` first, then HEAD / branch /
+    # detached / locked / prunable.
+    $entries = @()
+    $current = $null
+    foreach ($line in ($list.Out + '')) {
+        if ($line -match '^worktree (.+)$') {
+            $current = @{ Path = $Matches[1]; Branch = ''; Locked = $false; Prunable = $false }
+        }
+        elseif ($null -ne $current -and $line -match '^branch refs/heads/(.+)$') { $current.Branch = $Matches[1] }
+        elseif ($null -ne $current -and $line -match '^locked') { $current.Locked = $true }
+        elseif ($null -ne $current -and $line -match '^prunable') { $current.Prunable = $true }
+        elseif ($null -ne $current -and $line -eq '') { $entries += , $current; $current = $null }
+    }
+
+    $baseOk = (Invoke-WorktreeGit $Repo @('rev-parse', '--verify', '--quiet', $Base)).Code -eq 0
+    $cutoff = (Get-Date).AddHours(-$MinIdleHours)
+    $verdicts = @()
+
+    foreach ($e in $entries) {
+        $full = [System.IO.Path]::GetFullPath(($e.Path -replace '/', '\')).TrimEnd('\')
+        if ($full -ieq $mainPath) { continue }
+
+        $keep = { param($why) [pscustomobject]@{ Path = $full; Branch = $e.Branch; Remove = $false; Why = $why } }
+
+        if ($e.Locked) { $verdicts += & $keep 'locked - left for a person'; continue }
+        if ($e.Prunable -or -not (Test-Path -LiteralPath $full)) {
+            # The folder is already gone; `git worktree prune` only forgets the record.
+            $verdicts += [pscustomobject]@{ Path = $full; Branch = $e.Branch; Remove = $true; Why = 'folder already gone - forgetting the record' }
+            continue
+        }
+        if (-not $baseOk) { $verdicts += & $keep "$Base cannot be read, so nothing can be shown merged"; continue }
+
+        # READ WHEN IT WAS LAST TOUCHED BEFORE ASKING GIT ANYTHING about it: `git status` below
+        # refreshes the index, so a reading taken after it would always say "just now" and no
+        # worktree would ever be idle. The worktree's own git dir: HEAD moves on checkout and
+        # commit, index on add. The `.git` FILE in the worktree names that dir.
+        $touched = [datetime]::MinValue
+        $dotGit = Join-Path $full '.git'
+        if (Test-Path -LiteralPath $dotGit -PathType Leaf) {
+            $pointer = (Get-Content -LiteralPath $dotGit -TotalCount 1) -replace '^gitdir:\s*', ''
+            $gitDirPath = $pointer.Trim() -replace '/', '\'
+            if (-not [System.IO.Path]::IsPathRooted($gitDirPath)) { $gitDirPath = Join-Path $full $gitDirPath }
+            foreach ($name in @('HEAD', 'index', 'logs\HEAD')) {
+                $p = Join-Path $gitDirPath $name
+                if (Test-Path -LiteralPath $p) {
+                    $t = (Get-Item -LiteralPath $p -Force).LastWriteTime
+                    if ($t -gt $touched) { $touched = $t }
+                }
+            }
+        }
+
+        $ancestor = Invoke-WorktreeGit $full @('merge-base', '--is-ancestor', 'HEAD', $Base)
+        if ($ancestor.Code -ne 0) { $verdicts += & $keep "not merged - HEAD is not an ancestor of $Base"; continue }
+
+        $status = Invoke-WorktreeGit $full @('status', '--porcelain')
+        if ($status.Code -ne 0) { $verdicts += & $keep 'git status failed - left alone'; continue }
+        if (@($status.Out | Where-Object { $_ }).Count -gt 0) { $verdicts += & $keep 'has uncommitted changes'; continue }
+
+        if ($MinIdleHours -gt 0 -and $touched -gt $cutoff) {
+            $verdicts += & $keep ("merged, but touched at {0:yyyy-MM-dd HH:mm} - possibly in use" -f $touched)
+            continue
+        }
+
+        $verdicts += [pscustomobject]@{ Path = $full; Branch = $e.Branch; Remove = $true; Why = "merged into $Base and clean" }
+    }
+    return $verdicts
+}
+
+<#
+.SYNOPSIS
+    Remove one worktree, surviving the paths Windows calls too long.
+
+.DESCRIPTION
+    `git worktree remove` failed on 2026-12-09 with "Filename too long": a Gradle build folder nests
+    past MAX_PATH. So: git with core.longpaths first, then a `\\?\` rmdir (which takes no MAX_PATH
+    limit), then `git worktree prune` to forget the record either way.
+#>
+function Remove-MergedWorktree {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$Repo,
+        [Parameter(Mandatory = $true)][string]$Path
+    )
+    if (Test-Path -LiteralPath $Path) {
+        Invoke-WorktreeGit $Repo @('-c', 'core.longpaths=true', 'worktree', 'remove', '--force', $Path) | Out-Null
+    }
+    if (Test-Path -LiteralPath $Path) {
+        $old = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try { & cmd.exe /d /c "rmdir /s /q `"\\?\$Path`"" 2>$null | Out-Null }
+        finally { $ErrorActionPreference = $old }
+    }
+    Invoke-WorktreeGit $Repo @('worktree', 'prune') | Out-Null
+    return -not (Test-Path -LiteralPath $Path)
+}
+
+<#
+.SYNOPSIS
+    Remove every merged, clean, idle worktree of a repository; keep and name the rest.
+
+.DESCRIPTION
+    The loop calls this every tick, before guard 1c reads the disk, so a merged Android task's
+    worktree goes by the next tick rather than accumulating until the floor is hit. Cheap: a few git
+    calls per worktree, no tree walk. -Fetch refreshes origin/main first; a fetch that fails only
+    means fewer worktrees can be shown merged, never a wrong removal.
+
+.OUTPUTS
+    @{ Removed = [int]; Kept = [int]; Lines = [string[]] } - Lines are ready for the log.
+#>
+function Invoke-MergedWorktreePrune {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$Repo,
+        [double]$MinIdleHours = 2,
+        [switch]$Fetch
+    )
+
+    $result = [pscustomobject]@{ Removed = 0; Kept = 0; Lines = @() }
+    if (-not (Test-Path -LiteralPath (Join-Path $Repo '.git'))) { return $result }
+
+    if ($Fetch) { Invoke-WorktreeGit $Repo @('fetch', '--quiet', 'origin', 'main') | Out-Null }
+
+    foreach ($v in @(Get-MergedWorktreeVerdicts -Repo $Repo -MinIdleHours $MinIdleHours)) {
+        if ($v.Remove) {
+            if (Remove-MergedWorktree -Repo $Repo -Path $v.Path) {
+                $result.Removed++
+                $result.Lines += "worktree removed: $($v.Path) ($($v.Why))"
+            }
+            else {
+                $result.Kept++
+                $result.Lines += "worktree NOT removed (delete failed): $($v.Path)"
+            }
+        }
+        else {
+            $result.Kept++
+            $result.Lines += "worktree kept: $($v.Path) - $($v.Why)"
+        }
+    }
+    return $result
+}

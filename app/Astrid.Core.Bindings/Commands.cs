@@ -757,6 +757,80 @@ public static class Commands
             projectId, listIds, addListId, removeListId);
 
     /// <summary>
+    /// Save part of this person's project view — its mode and its sort — beside the rows they
+    /// chose (core ADEV-766, task d354ed6c).
+    /// </summary>
+    /// <remarks>
+    /// A patch: a key left out stays as saved. Online only, like the rows, because the server
+    /// checks a view preference against what this person can see. Answers as
+    /// <see cref="ProjectBoardRows"/>.
+    /// </remarks>
+    public static object SaveProjectView(string projectId, string? viewMode = null,
+        string? sortBy = null) =>
+        new ProjectViewSaveRequest("saveProjectBoardRows", projectId,
+            new ProjectViewPatch(viewMode, sortBy));
+
+    /// <summary>
+    /// Save one field of this person's project view — its sort or one of its filters, as a pick
+    /// in Sort &amp; Filters names it — or clear it with a null <paramref name="value"/> (task
+    /// 4519f4a6).
+    /// </summary>
+    /// <remarks>
+    /// The same patch as <see cref="SaveProjectView"/>, but able to send an explicit
+    /// <c>null</c>: the core reads <c>null</c> as "clear it" and an absent key as "leave it", and
+    /// the serializer drops null properties. A dictionary's values are not dropped, so the field
+    /// travels as one. Which fields exist, and what each value means, is the core's and the
+    /// server's to check. Online only; answers as <see cref="ProjectBoardRows"/>.
+    /// </remarks>
+    public static object SaveProjectViewField(string projectId, string field, string? value) =>
+        new ProjectViewFieldSaveRequest("saveProjectBoardRows", projectId,
+            new Dictionary<string, string?> { [field] = value });
+
+    /// <summary>
+    /// A project opened like a list whose tasks are the tasks of its lists (core ADEV-782, spec
+    /// PROJECT_VIEW.md; task d354ed6c). Built from the store, so offline is the ordinary case.
+    /// </summary>
+    /// <remarks>
+    /// <paramref name="viewMode"/> wins over the saved one, so the switch can flip before its save
+    /// returns. Answers <see cref="ProjectViewAnswer"/>: the groups (lanes or sections), each
+    /// drawn task's row once, and where a new task goes.
+    /// </remarks>
+    public static object ProjectView(string projectId, bool wide = true, string? viewMode = null,
+        int? limit = null) =>
+        new ProjectViewRequest("projectView", projectId, wide, viewMode, limit);
+
+    /// <summary>
+    /// The project view's Sort &amp; Filters (core ADEV-786, task 4519f4a6): a list's groups, filled
+    /// from this person's saved view of the project, with <c>sortBy</c> offering List and "Also in"
+    /// limited to the project's lists. Every pick's field and value is what
+    /// <see cref="SaveProjectViewField"/> takes. Answers <see cref="ProjectViewFilterOptions"/>.
+    /// </summary>
+    public static object ProjectViewFilterOptions(string projectId, bool wide = true) =>
+        new ProjectViewFilterOptionsRequest("projectViewFilterOptions", projectId, wide);
+
+    /// <summary>
+    /// The list a task added in the project view goes to: the group it was added in, else the one
+    /// list the view is filtered to, else the person's default list. Answers <c>{ listId }</c>.
+    /// </summary>
+    public static object ProjectViewNewTaskList(string projectId, string? groupListId = null) =>
+        new ProjectViewNewTaskListRequest("projectViewNewTaskList", projectId, groupListId);
+
+    /// <summary>
+    /// Drop a card in the project view (spec rule 6). With <paramref name="groupListId"/> it is
+    /// that list's reorder; without, the flat board, where only another column writes anything.
+    /// </summary>
+    /// <remarks>
+    /// Every write goes through the core's services and the Outbox; a drop on Done completes
+    /// through the completion service. A drop on Waiting may need <paramref name="wait"/>, asked
+    /// for only once the core says so.
+    /// </remarks>
+    public static object MoveProjectViewCard(string projectId, string taskId, string columnId,
+        int index = 0, string? groupListId = null, WaitCondition? wait = null) =>
+        new MoveProjectViewCardRequest("moveProjectViewCard", projectId, taskId, columnId, index,
+            groupListId, wait?.DueDateTime, wait?.IsAllDay, wait?.WaitOnTaskId,
+            wait?.KeepAssigneeOrNull);
+
+    /// <summary>
     /// Every cached board, in the wire shape (<see cref="ProjectSummary"/>): what names the
     /// projects list settings' project picker offers, and the project's key (task 1b37ff8d).
     /// </summary>
@@ -1757,6 +1831,49 @@ public static class Commands
         [property: JsonPropertyName("listIds")] IReadOnlyList<string>? ListIds,
         [property: JsonPropertyName("addListId")] string? AddListId,
         [property: JsonPropertyName("removeListId")] string? RemoveListId);
+
+    private sealed record ProjectViewPatch(
+        [property: JsonPropertyName("viewMode")] string? ViewMode,
+        [property: JsonPropertyName("sortBy")] string? SortBy);
+
+    private sealed record ProjectViewSaveRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("view")] ProjectViewPatch View);
+
+    private sealed record ProjectViewFieldSaveRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("view")] IReadOnlyDictionary<string, string?> View);
+
+    private sealed record ProjectViewRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("wide")] bool Wide,
+        [property: JsonPropertyName("viewMode")] string? ViewMode,
+        [property: JsonPropertyName("limit")] int? Limit);
+
+    private sealed record ProjectViewFilterOptionsRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("wide")] bool Wide);
+
+    private sealed record ProjectViewNewTaskListRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("groupListId")] string? GroupListId);
+
+    private sealed record MoveProjectViewCardRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("taskId")] string TaskId,
+        [property: JsonPropertyName("column")] string Column,
+        [property: JsonPropertyName("index")] int Index,
+        [property: JsonPropertyName("groupListId")] string? GroupListId,
+        [property: JsonPropertyName("dueDateTime")] string? DueDateTime,
+        [property: JsonPropertyName("isAllDay")] bool? IsAllDay,
+        [property: JsonPropertyName("waitOnTaskId")] string? WaitOnTaskId,
+        [property: JsonPropertyName("keepAssignee")] bool? KeepAssignee);
 
     private sealed record ProjectRowRequest(
         [property: JsonPropertyName("kind")] string Kind,

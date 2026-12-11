@@ -20,7 +20,7 @@ namespace Astrid.App.ViewModels;
 /// refresh, several times a minute while somebody else is working in the same list.
 /// </para>
 /// </remarks>
-public sealed class TaskListViewModel : ObservableObject
+public sealed class TaskListViewModel : ObservableObject, IFilterSheet
 {
     /// <summary>
     /// How many rows to fetch at once.
@@ -379,6 +379,7 @@ public sealed class TaskListViewModel : ObservableObject
 
             Total = window.Total;
             IsManualSort = window.SortBy == "manual";
+            IsFiltered = window.IsFiltered;
             foreach (var row in window.Rows)
             {
                 Rows.Add(row);
@@ -552,35 +553,13 @@ public sealed class TaskListViewModel : ObservableObject
         CanSetDefaultView = options.CanSetDefaultView;
         CanReturnToDefaultView = !options.FollowsDefaultView && options.IsFiltered;
         FilterGroups.Clear();
-        FrequentFilterGroups.Clear();
-        OtherFilterGroups.Clear();
         foreach (var group in options.Groups)
         {
             FilterGroups.Add(group);
         }
-        foreach (var field in FrequentFields)
-        {
-            if (options.Groups.FirstOrDefault(group => group.Field == field) is { } frequent)
-            {
-                FrequentFilterGroups.Add(frequent);
-            }
-        }
-        foreach (var group in options.Groups.Where(group => !FrequentFields.Contains(group.Field)))
-        {
-            OtherFilterGroups.Add(group);
-        }
+        // The tiers are split once for the list and the project view alike (task 4519f4a6).
+        FilterTiers.Split(options.Groups, FrequentFilterGroups, OtherFilterGroups);
     }
-
-    /// <summary>
-    /// The filters people reach for most, in the order the popover leads with them (task fdd8ef7f).
-    /// </summary>
-    /// <remarks>
-    /// Option 3 of the list-panel proposal: sort, show tasks, assignee, which is web's own
-    /// frequency ordering (AWTD-1271). Which groups EXIST, and what each pick means, stays the
-    /// core's; this only says which of them lead. It is a presentation order, written once here,
-    /// and belongs in the core as a group property when a second client adopts the two tiers.
-    /// </remarks>
-    private static readonly string[] FrequentFields = ["sortBy", "filterCompletion", "filterAssignee"];
 
     /// <summary>The popover's first tier: sort, show tasks, assignee, when the core sent them.</summary>
     public ObservableCollection<FilterGroup> FrequentFilterGroups { get; } = [];
@@ -698,6 +677,7 @@ public sealed class TaskListViewModel : ObservableObject
 
             Total = window.Total;
             IsManualSort = window.SortBy == "manual";
+            IsFiltered = window.IsFiltered;
             Replace(window.Rows);
             // Keep the selection across a refresh, by id: the row object is replaced every time,
             // and a selection that vanishes whenever a colleague edits something in the same list

@@ -556,6 +556,12 @@
   <data name="filter_lists" xml:space="preserve">
     <value>Liste</value>
   </data>
+  <data name="filter_lists_also_in" xml:space="preserve">
+    <value>Anche in {0}</value>
+  </data>
+  <data name="filter_lists_also_in_unavailable" xml:space="preserve">
+    <value>Anche in una lista che non puoi vedere</value>
+  </data>
   <data name="filter_lists_in_a_list" xml:space="preserve">
     <value>In un elenco</value>
   </data>
@@ -594,6 +600,12 @@
   </data>
   <data name="sort_manual" xml:space="preserve">
     <value>L'ordine che ho scelto</value>
+  </data>
+  <data name="sort_list" xml:space="preserve">
+    <value>Raggruppato per elenco</value>
+  </data>
+  <data name="tasks_addTaskToList" xml:space="preserve">
+    <value>Aggiungi un'attività a {0}</value>
   </data>
   <data name="chat_sending" xml:space="preserve">
     <value>{0} · invio in corso</value>
