@@ -278,6 +278,17 @@
                   Visibility="{x:Bind Shell.Board.Goals.IsShown, Mode=OneWay, Converter={StaticResource Visible}}">
                 <views:GoalsButton HorizontalAlignment="Left" Goals="{x:Bind Shell.Board.Goals}" />
             </Grid>
+            <!--
+                What a bulk move skipped (task be3cfde9): the list's one line, worded from the
+                core's counts in code-behind, in the row above the columns.
+            -->
+            <TextBlock x:Name="SelectionNoticeText"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Center"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource AstridTextSecondary}"
+                       TextWrapping="Wrap"
+                       Visibility="Collapsed" />
         </Grid>
 
         <ScrollViewer x:Name="ColumnsScroller"

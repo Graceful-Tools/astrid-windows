@@ -248,7 +248,7 @@ public sealed partial class TaskRowsView : UserControl
     private int _addedNoticeTicket;
 
     /// <summary>How long a notice under quick add stays: the web toast's time.</summary>
-    private static readonly TimeSpan NoticeShown = TimeSpan.FromSeconds(2.5);
+    internal static readonly TimeSpan NoticeShown = TimeSpan.FromSeconds(2.5);
 
     /// <summary>
     /// The mark on a row, tapped.

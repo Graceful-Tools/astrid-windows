@@ -44,8 +44,8 @@ public sealed class ShortcutDispatcher
         CancellationToken cancellationToken = default)
     {
         var response = await _core.CallAsync(
-            Commands.ResolveShortcut(key, _shell.Tasks.HasSelection, isTextFieldFocused, isModalPresented,
-                _shell.Tasks.SelectionCount),
+            Commands.ResolveShortcut(key, _shell.Tasks.HasSelection || OnBoardSelection,
+                isTextFieldFocused, isModalPresented, SelectionCount),
             cancellationToken);
         if (!response.Ok
             || !response.Value.TryGetProperty("action", out var element)
@@ -73,7 +73,7 @@ public sealed class ShortcutDispatcher
     public async Task<bool> RunAsync(string action, CancellationToken cancellationToken = default)
     {
         var selected = _shell.Tasks.Selected;
-        if (_shell.Tasks.SelectionCount > 1 && await RunOnSelectionAsync(action, cancellationToken))
+        if (SelectionCount > 1 && await RunOnSelectionAsync(action, cancellationToken))
         {
             return true;
         }
@@ -154,10 +154,9 @@ public sealed class ShortcutDispatcher
     /// </remarks>
     private async Task<bool> RunOnSelectionAsync(string action, CancellationToken cancellationToken)
     {
-        var tasks = _shell.Tasks;
         SelectionAction? bulk = action switch
         {
-            "completeTask" => tasks.Selected is { Completed: true }
+            "completeTask" => FocusIsCompleted
                 ? SelectionAction.Reopen()
                 : SelectionAction.Complete(),
             "deleteTask" => SelectionAction.Delete(),
@@ -181,12 +180,36 @@ public sealed class ShortcutDispatcher
     public async Task ApplyAsync(SelectionAction action, CancellationToken cancellationToken = default)
     {
         if (action.Kind == "delete"
-            && (ConfirmDeleteMany is null || !await ConfirmDeleteMany(_shell.Tasks.SelectionCount)))
+            && (ConfirmDeleteMany is null || !await ConfirmDeleteMany(SelectionCount)))
         {
+            return;
+        }
+        if (OnBoardSelection)
+        {
+            await _shell.Board.ApplyToSelectionAsync(action, cancellationToken);
             return;
         }
         await _shell.Tasks.ApplyToSelectionAsync(action, cancellationToken);
     }
+
+    /// <summary>
+    /// Whether the keys act on the board's cards (task be3cfde9): the board is showing and
+    /// several of its cards are selected. One selected card keeps the single-task path, which
+    /// acts on the open task as it always did.
+    /// </summary>
+    private bool OnBoardSelection => _shell.IsBoardView && _shell.Board.SelectionCount > 1;
+
+    /// <summary>How many tasks the keys act on: the board's selection or the list's.</summary>
+    private int SelectionCount =>
+        OnBoardSelection ? _shell.Board.SelectionCount : _shell.Tasks.SelectionCount;
+
+    /// <summary>
+    /// Whether the focused task is finished, so completing follows it as one key press on it would.
+    /// </summary>
+    private bool FocusIsCompleted => OnBoardSelection
+        ? _shell.Board.Columns.SelectMany(column => column.Cards)
+            .FirstOrDefault(card => card.Id == _shell.Board.FocusedCardId)?.Completed == true
+        : _shell.Tasks.Selected is { Completed: true };
 
     private static int PriorityOf(string action) => action switch
     {
