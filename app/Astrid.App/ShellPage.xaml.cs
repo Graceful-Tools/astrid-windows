@@ -303,7 +303,9 @@ public sealed partial class ShellPage : UserControl
                 Shell.Tasks.StepSelection(down: args.Key == VirtualKey.Down);
                 return;
             }
-            if (args.Key == VirtualKey.Escape && Shell.Tasks.ClearSelection())
+            // The board's cards have their own selection (task be3cfde9); Escape returns either.
+            if (args.Key == VirtualKey.Escape
+                && ((Shell.IsBoardView && Shell.Board.ClearSelection()) || Shell.Tasks.ClearSelection()))
             {
                 args.Handled = true;
                 return;

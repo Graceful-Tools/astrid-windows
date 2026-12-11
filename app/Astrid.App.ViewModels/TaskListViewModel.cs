@@ -54,6 +54,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     public TaskListViewModel(IAstridCore core)
     {
         _core = core;
+        _selection = new TaskSelection(core);
     }
 
     /// <summary>The rows on screen, in order.</summary>
@@ -125,9 +126,8 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             if (!_steering)
             {
                 var selection = value is null ? new SelectionState() : SelectionState.Only(value.Id);
-                if (!selection.Ids.SequenceEqual(_selection.Ids) || selection.Focus != _selection.Focus)
+                if (_selection.Adopt(selection))
                 {
-                    _selection = selection;
                     changed = true;
                 }
             }
@@ -145,10 +145,11 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     // ── Bulk edit by extending the selection (task ea9b2075, astrid-core ADEV-696) ────────────
     //
     // The selection is the core's `{ ids, anchor, focus }`, and every gesture is a question to its
-    // `selection` rule over the rows as displayed. `Selected` stays the focused task, so the detail
-    // pane keeps showing the last task selected and every single-task path is untouched.
+    // `selection` rule over the rows as displayed — held in `TaskSelection`, which the board shares
+    // (task be3cfde9). `Selected` stays the focused task, so the detail pane keeps showing the last
+    // task selected and every single-task path is untouched.
 
-    private SelectionState _selection = new();
+    private readonly TaskSelection _selection;
     private bool _steering;
     private SelectionNotice? _selectionNotice;
 
@@ -159,9 +160,9 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     public IReadOnlyList<string> SelectedIds => _selection.Ids;
 
     /// <summary>How many tasks are selected. The shortcut context reports this, not only "any".</summary>
-    public int SelectionCount => _selection.Ids.Count;
+    public int SelectionCount => _selection.Count;
 
-    public bool IsSelected(string taskId) => _selection.Ids.Contains(taskId);
+    public bool IsSelected(string taskId) => _selection.Contains(taskId);
 
     /// <summary>
     /// What the last selection-wide action skipped, as the core counted it, or null. The view words
@@ -176,14 +177,13 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     public void ClearSelectionNotice() => SelectionNotice = null;
 
     /// <summary>Shift+click: the range from the anchor to <paramref name="taskId"/>.</summary>
-    public void ExtendSelectionTo(string taskId) => Steer(new { kind = "extend", id = taskId });
+    public void ExtendSelectionTo(string taskId) => Steer(TaskSelection.Extend(taskId));
 
     /// <summary>Ctrl+click: add <paramref name="taskId"/>, or take it out.</summary>
-    public void ToggleSelection(string taskId) => Steer(new { kind = "toggle", id = taskId });
+    public void ToggleSelection(string taskId) => Steer(TaskSelection.Toggle(taskId));
 
     /// <summary>Shift+arrow: extend to the focused task's neighbour.</summary>
-    public void StepSelection(bool down) =>
-        Steer(new { kind = "step", direction = down ? "down" : "up" });
+    public void StepSelection(bool down) => Steer(TaskSelection.Step(down));
 
     /// <summary>
     /// Escape: back to the focused task alone. False when there was only one to begin with, so
@@ -195,25 +195,23 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         {
             return false;
         }
-        Steer(new { kind = "clear" });
+        Steer(TaskSelection.Clear());
         return true;
     }
 
+    /// <summary>
+    /// Ask the core's rule over the rows as displayed, and take its answer: the ids, and the
+    /// focused row as <see cref="Selected"/>.
+    /// </summary>
     private void Steer(object gesture)
     {
         var displayed = Rows.Select(row => row.Id).ToList();
-        Adopt(AstridClient.SelectionStep(_selection, gesture, displayed));
-    }
-
-    /// <summary>Take the core's answer: the ids, and the focused row as <see cref="Selected"/>.</summary>
-    private void Adopt(SelectionState next)
-    {
-        var changed = !next.Ids.SequenceEqual(_selection.Ids) || next.Focus != _selection.Focus;
-        _selection = next;
+        var changed = _selection.Steer(gesture, displayed);
+        var focus = _selection.Focus;
         _steering = true;
         try
         {
-            Selected = next.Focus is null ? null : Rows.FirstOrDefault(row => row.Id == next.Focus);
+            Selected = focus is null ? null : Rows.FirstOrDefault(row => row.Id == focus);
         }
         finally
         {
@@ -233,13 +231,8 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     public async Task<SelectionOutcome?> ApplyToSelectionAsync(SelectionAction action,
         CancellationToken cancellationToken = default)
     {
-        var ids = _selection.Ids.ToList();
-        if (ids.Count == 0)
-        {
-            return null;
-        }
-        var response = await _core.CallAsync(Commands.ApplySelection(ids, action), cancellationToken);
-        if (!Handle(response))
+        if (await _selection.ApplyAsync(action, cancellationToken) is not { } response
+            || !Handle(response))
         {
             return null;
         }
@@ -685,7 +678,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             // (task ea9b2075); one selected task needs no question.
             if (SelectionCount > 1)
             {
-                Steer(new { kind = "refresh" });
+                Steer(TaskSelection.Refresh());
             }
             else
             {

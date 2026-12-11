@@ -1000,11 +1000,22 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// </remarks>
     public async Task ToggleCardAsync(string taskId, CancellationToken cancellationToken = default)
     {
+        // A plain click is also the core's `click`: back to this card alone (task be3cfde9).
+        Board.SelectCard(taskId);
         if (Board.ExpandedTaskId == taskId)
         {
             await Detail.CloseAsync(cancellationToken);
             return;
         }
+        await OpenCardAsync(taskId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Open a card in place without touching the selection — the focused card after a Shift or
+    /// Ctrl click (task be3cfde9), which the detail follows as the list's pane does.
+    /// </summary>
+    public async Task OpenCardAsync(string taskId, CancellationToken cancellationToken = default)
+    {
         Board.Expand(taskId);
         await OpenTaskAsync(taskId, cancellationToken);
     }

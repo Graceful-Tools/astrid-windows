@@ -97,8 +97,15 @@ public sealed partial class BoardView : UserControl
             return;
         }
         _watched = Shell;
+        // Several selected cards wear the outline, and the board says what a bulk action skipped
+        // (task be3cfde9).
+        Shell.Board.SelectionChanged += PaintOutlines;
         Shell.Board.PropertyChanged += (_, changed) =>
         {
+            if (changed.PropertyName is nameof(BoardViewModel.SelectionNotice))
+            {
+                ShowSelectionNotice();
+            }
             if (changed.PropertyName is nameof(BoardViewModel.ExpandedTaskId)
                 or nameof(BoardViewModel.Columns))
             {
@@ -118,6 +125,29 @@ public sealed partial class BoardView : UserControl
         };
         PlaceCardCallout();
     }
+
+    /// <summary>
+    /// The one line that says what a bulk move skipped, worded from the core's counts by the same
+    /// words the list uses, for as long as the list's notice stays (task be3cfde9).
+    /// </summary>
+    private async void ShowSelectionNotice()
+    {
+        var notice = Shell.Board.SelectionNotice;
+        SelectionNoticeText.Text = notice is null ? string.Empty : SelectionWords.Notice(notice);
+        SelectionNoticeText.Visibility = notice is null ? Visibility.Collapsed : Visibility.Visible;
+        if (notice is null)
+        {
+            return;
+        }
+        var ticket = ++_selectionNoticeTicket;
+        await Task.Delay(TaskRowsView.NoticeShown);
+        if (ticket == _selectionNoticeTicket)
+        {
+            Shell.Board.ClearSelectionNotice();
+        }
+    }
+
+    private int _selectionNoticeTicket;
 
     /// <summary>
     /// Start dragging a card.
@@ -169,7 +199,8 @@ public sealed partial class BoardView : UserControl
             var taskId = await args.DataView.GetTextAsync();
             if (!string.IsNullOrEmpty(taskId))
             {
-                await Shell.Board.MoveAsync(taskId, columnId);
+                // A card inside a selection of several takes the selection with it (task be3cfde9).
+                await Shell.Board.MoveCardAsync(taskId, columnId);
                 await AskForWaitConditionAsync();
             }
         }
@@ -180,14 +211,42 @@ public sealed partial class BoardView : UserControl
     }
 
     /// <summary>A card was tapped. The view model decides whether that opens or closes.</summary>
+    /// <remarks>
+    /// Shift+click extends the selection within the card's column and Ctrl+click toggles one card
+    /// in or out (task be3cfde9): gestures for the core's selection rule, as the list's rows have.
+    /// The callout follows the focused card, as the list's pane does.
+    /// </remarks>
     private async void OnCardOpened(object sender, RoutedEventArgs args)
     {
-        if ((sender as FrameworkElement)?.Tag is string taskId)
+        if ((sender as FrameworkElement)?.Tag is not string taskId)
         {
-            await Shell.ToggleCardAsync(taskId);
-            CardOpened?.Invoke();
+            return;
         }
+        var shift = Held(VirtualKey.Shift);
+        if (shift || Held(VirtualKey.Control))
+        {
+            if (shift)
+            {
+                Shell.Board.ExtendSelectionTo(taskId);
+            }
+            else
+            {
+                Shell.Board.ToggleSelection(taskId);
+            }
+            if (Shell.Board.FocusedCardId is { } focus)
+            {
+                await Shell.OpenCardAsync(focus);
+            }
+            CardOpened?.Invoke();
+            return;
+        }
+        await Shell.ToggleCardAsync(taskId);
+        CardOpened?.Invoke();
     }
+
+    private static bool Held(VirtualKey key) => Microsoft.UI.Input.InputKeyboardSource
+        .GetKeyStateForCurrentThread(key)
+        .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
 
     /// <summary>
     /// A card's mark, which does what a row's does (task 6979e694): copies a task the reader
@@ -311,7 +370,7 @@ public sealed partial class BoardView : UserControl
             var item = new MenuFlyoutItem { Text = column.Name, Tag = column.Id };
             item.Click += async (_, _) =>
             {
-                await Shell.Board.MoveAsync(taskId, column.Id);
+                await Shell.Board.MoveCardAsync(taskId, column.Id);
                 await AskForWaitConditionAsync();
             };
             menu.Items.Add(item);
@@ -572,35 +631,56 @@ public sealed partial class BoardView : UserControl
     /// <summary>The task whose callout has already played its reveal; null while none is open.</summary>
     private string? _revealedFor;
 
-    /// <summary>The overlay outlining the open card, so the next card or a close can take it off.</summary>
-    private Border? _pairOutline;
+    /// <summary>The card whose callout is open, so the next card or a close can take its outline off.</summary>
+    private string? _pairedCardId;
 
     /// <summary>
     /// Take the selection outline off the card that had it, and put it on <paramref name="card"/>
     /// — or on nothing, when the callout closes (DS32, after DS7; task a069dc7f).
     /// </summary>
-    /// <remarks>
-    /// The overlay is the card's sibling in <c>BoardCardTemplate</c>'s Grid, named
-    /// <c>PairOutline</c>. A rebuilt column draws new cards with the overlay collapsed, so a
-    /// reference to one that has left the tree is harmless; the next placement finds the new card.
-    /// </remarks>
     private void OutlinePair(FrameworkElement? card)
     {
-        var next = card is not null && VisualTreeHelper.GetParent(card) is Grid pair
-            ? pair.Children.OfType<Border>().FirstOrDefault(border => border.Name == "PairOutline")
-            : null;
-        if (ReferenceEquals(next, _pairOutline))
+        _pairedCardId = card?.Tag as string;
+        PaintOutlines();
+    }
+
+    /// <summary>
+    /// Every realised card's outline: on for the open card, and for each selected card while
+    /// several are selected (task be3cfde9) — the existing selected-card style, not a new one.
+    /// </summary>
+    /// <remarks>
+    /// The overlay is the card's sibling in <c>BoardCardTemplate</c>'s Grid, named
+    /// <c>PairOutline</c>. Painted by walking the cards rather than remembering one overlay,
+    /// because several can be on at once; a rebuilt column draws new cards with it collapsed, and
+    /// the placement pass that follows every rebuild paints them again.
+    /// </remarks>
+    private void PaintOutlines()
+    {
+        if (Shell?.Board is { } board)
         {
-            return;
+            PaintOutlines(this, board);
         }
-        if (_pairOutline is not null)
+    }
+
+    private void PaintOutlines(DependencyObject root, BoardViewModel board)
+    {
+        var children = VisualTreeHelper.GetChildrenCount(root);
+        for (var index = 0; index < children; index++)
         {
-            _pairOutline.Visibility = Visibility.Collapsed;
-        }
-        _pairOutline = next;
-        if (next is not null)
-        {
-            next.Visibility = Visibility.Visible;
+            var child = VisualTreeHelper.GetChild(root, index);
+            if (child is BoardCard { Tag: string taskId } card)
+            {
+                if (VisualTreeHelper.GetParent(card) is Grid pair
+                    && pair.Children.OfType<Border>()
+                        .FirstOrDefault(border => border.Name == "PairOutline") is { } outline)
+                {
+                    var on = taskId == _pairedCardId
+                        || (board.SelectionCount > 1 && board.IsSelected(taskId));
+                    outline.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+                }
+                continue;
+            }
+            PaintOutlines(child, board);
         }
     }
 

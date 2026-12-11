@@ -51,6 +51,132 @@ public sealed class BoardViewModel : ObservableObject
         _core = core;
         _pendingWait = new PendingWait(() => Raise(nameof(WaitPrompt)));
         Goals = new GoalsViewModel(core);
+        _selection = new TaskSelection(core);
+    }
+
+    // ── Bulk edit on a board column (task be3cfde9, ADEV-696 after ea9b2075) ────────────────
+    //
+    // The list's selection, through the same `TaskSelection`: a Shift range is asked over the
+    // card's own column (`displayed`), a Ctrl toggle may reach any card on the board (`visible`).
+    // Moving several cards is one `applySelection` with `moveToColumn`; the core expands it into
+    // each task's own move and skips what it cannot move.
+
+    private readonly TaskSelection _selection;
+    private SelectionNotice? _selectionNotice;
+
+    /// <summary>Raised when the set of selected cards changes, so the board can draw it.</summary>
+    public event Action? SelectionChanged;
+
+    /// <summary>The selected task ids, in the order the selection holds them.</summary>
+    public IReadOnlyList<string> SelectedIds => _selection.Ids;
+
+    public int SelectionCount => _selection.Count;
+
+    /// <summary>The card last selected — the one the detail shows.</summary>
+    public string? FocusedCardId => _selection.Focus;
+
+    public bool IsSelected(string taskId) => _selection.Contains(taskId);
+
+    /// <summary>What the last selection-wide action skipped, as the core counted it, or null.</summary>
+    public SelectionNotice? SelectionNotice
+    {
+        get => _selectionNotice;
+        private set => Set(ref _selectionNotice, value);
+    }
+
+    public void ClearSelectionNotice() => SelectionNotice = null;
+
+    /// <summary>A plain click: this card alone.</summary>
+    public void SelectCard(string taskId) => Changed(_selection.Adopt(SelectionState.Only(taskId)));
+
+    /// <summary>Shift+click: the range from the anchor to <paramref name="taskId"/>, in its column.</summary>
+    public void ExtendSelectionTo(string taskId) =>
+        Steer(TaskSelection.Extend(taskId), CardsInColumnOf(taskId));
+
+    /// <summary>Ctrl+click: add <paramref name="taskId"/>, or take it out — from any column.</summary>
+    public void ToggleSelection(string taskId) =>
+        Steer(TaskSelection.Toggle(taskId), CardsInColumnOf(taskId));
+
+    /// <summary>
+    /// Escape: back to the focused card alone. False when there was only one to begin with, so
+    /// the key can go on to do whatever it did before.
+    /// </summary>
+    public bool ClearSelection()
+    {
+        if (SelectionCount < 2)
+        {
+            return false;
+        }
+        Steer(TaskSelection.Clear(), CardsInColumnOf(_selection.Focus));
+        return true;
+    }
+
+    private void Steer(object gesture, IReadOnlyList<string> displayed) =>
+        Changed(_selection.Steer(gesture, displayed, AllCards()));
+
+    private void Changed(bool changed)
+    {
+        if (changed)
+        {
+            Raise(nameof(SelectionCount));
+            SelectionChanged?.Invoke();
+        }
+    }
+
+    private IReadOnlyList<string> AllCards() =>
+        (_board?.Columns ?? []).SelectMany(column => column.Cards).Select(card => card.Id).ToList();
+
+    private IReadOnlyList<string> CardsInColumnOf(string? taskId) =>
+        (_board?.Columns ?? [])
+            .FirstOrDefault(column => column.Cards.Any(card => card.Id == taskId))?
+            .Cards.Select(card => card.Id).ToList() ?? [];
+
+    /// <summary>
+    /// Move a card to a column — and, when it is one of several selected cards, every selected
+    /// card with it. The drop and the card menu both come here.
+    /// </summary>
+    public Task<bool> MoveCardAsync(string taskId, string columnId,
+        CancellationToken cancellationToken = default) =>
+        SelectionCount > 1 && IsSelected(taskId)
+            ? MoveSelectionAsync(columnId, cancellationToken)
+            : MoveAsync(taskId, columnId, cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// Move every selected card to a column, in one command.
+    /// </summary>
+    /// <remarks>
+    /// <c>waiting</c> is whether the target is the Waiting column, by the symbol the core chose for
+    /// it rather than its name. A task that needs a wait condition is skipped by the core and
+    /// counted in <see cref="SelectionNotice"/>: one line for the lot, not a dialog per card.
+    /// </remarks>
+    public Task<bool> MoveSelectionAsync(string columnId, CancellationToken cancellationToken = default)
+    {
+        var waiting = Columns.FirstOrDefault(column => column.Id == columnId)?.Symbol == "waiting";
+        return ApplyToSelectionAsync(SelectionAction.MoveToColumn(columnId, waiting), cancellationToken);
+    }
+
+    /// <summary>
+    /// Do <paramref name="action"/> to every selected card, then re-read the board: only the core
+    /// knows where each one landed.
+    /// </summary>
+    public async Task<bool> ApplyToSelectionAsync(SelectionAction action,
+        CancellationToken cancellationToken = default)
+    {
+        if (await _selection.ApplyAsync(action, cancellationToken) is not { } response)
+        {
+            return false;
+        }
+        if (response.Ok)
+        {
+            SelectionNotice = response.Read<SelectionOutcome>()?.Notice;
+        }
+        else
+        {
+            // Offline is not a failure: the writes are in the Outbox.
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+        }
+        await RefreshAsync(cancellationToken);
+        return response.Ok;
     }
 
     /// <summary>The board's goals and guardrails, above its columns (task ec11e539).</summary>
@@ -498,6 +624,14 @@ public sealed class BoardViewModel : ObservableObject
         foreach (var column in columns)
         {
             Columns.Add(new BoardColumnView(column, ExpandedTaskId, this));
+        }
+        // Keep the selection across a reload, by id, dropping only the cards that left the board
+        // (task be3cfde9). Every card counts as displayed here: a refresh asks what is still on
+        // screen, not what is in one column.
+        if (SelectionCount > 1)
+        {
+            var cards = AllCards();
+            Changed(_selection.Steer(TaskSelection.Refresh(), cards, cards));
         }
         Raise(nameof(HasBoard));
         Raise(nameof(IsFiltered));
