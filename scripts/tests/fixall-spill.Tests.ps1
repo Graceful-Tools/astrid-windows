@@ -227,6 +227,16 @@ Invoke-Case 'the loop asks once per tick, logs it, and passes it to the prefligh
     Assert-Match 'tells /fixall which boards' '\$env:ASTRID_FIXALL_SPILL_BOARDS = \$spill\.Boards' $loopText
 }
 
+Invoke-Case 'ADEV-814: a spill worktree branch is keyed to the claimed task''s identifier, never a uuid' {
+    # The ship bot lands only agent/claude-code/<IDENTIFIER>-... branches (web ADEV-812): a branch
+    # named for a uuid prefix or a parent task sits green and never merges.
+    $commandText = Get-Content -Raw -Encoding UTF8 (Join-Path $RepoRoot '.claude\commands\fixall.md')
+    Assert-False 'no uuid-keyed web branch' ($commandText -match 'agent/claude/<id>')
+    Assert-False 'no agent/claude/ prefix for an android branch' ($commandText -match '-b agent/claude/<identifier>')
+    Assert-Match 'the web worktree names the identifier' 'astrid-web-wt-<id> -b agent/claude-code/<IDENTIFIER>-<slug>' $commandText
+    Assert-Match 'says why' 'never a uuid prefix or a parent' $commandText
+}
+
 Write-Host ''
 if ($script:Failures -gt 0) {
     Write-Host "RESULT: FAILED - $($script:Failures) failure(s) in $($script:Ran) case(s)" -ForegroundColor Red

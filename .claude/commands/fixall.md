@@ -138,8 +138,12 @@ the task has waited. An item whose `board.home` is **false** is astrid-web's wor
   `npx tsx scripts/claim-fixall-task.ts <id> ready --agent claude`, then branch, RED test, its gate,
   push, and open a PR. Never merge it yourself, and never put it in this repo.
 - **Use a worktree, never the `../astrid-web` checkout itself:**
-  `git worktree add ../astrid-web-wt-<id> -b agent/claude/<id> origin/main`. The loop runs that
-  checkout's scripts while you work, so moving its HEAD breaks the tick you are part of.
+  `git worktree add ../astrid-web-wt-<id> -b agent/claude-code/<IDENTIFIER>-<slug> origin/main`. The
+  loop runs that checkout's scripts while you work, so moving its HEAD breaks the tick you are part of.
+- **Name every agent branch for the claimed task's identifier** (ADEV-nnn, AWTD-nnn), never a uuid prefix or a parent
+  task's key: web, core and android alike. The ship bot reads the task a branch names and lands only
+  `agent/claude-code/<IDENTIFIER>-…` (web ADEV-812). A core or android PR also needs its
+  `AWAITING-MERGE: Graceful-Tools/<repo>#<n> <full head sha>` handoff on that task, in Doing.
 - The report, completion and `ASTRID_FIXALL_TASK_FILE` rules are the same as for a Windows task.
 
 **When `ASTRID_FIXALL_SPILL_BOARDS` includes `android`** (the loop adds it once
@@ -151,7 +155,7 @@ is astrid-android's work:
   Two lists share that name, so claim by id: `npx tsx scripts/claim-fixall-task.ts <id> ready
   --agent claude --list 85eef4ce-3d4d-4072-9ca7-bd631ca815b1` (from `../astrid-web`).
 - **In a worktree of `../astrid-android`, never the checkout itself:** `git -C ../astrid-android
-  worktree add ../astrid-android-wt-<id> -b agent/claude/<identifier>-<slug> origin/main`. The clone
+  worktree add ../astrid-android-wt-<id> -b agent/claude-code/<IDENTIFIER>-<slug> origin/main`. The clone
   has `core.autocrlf=false` (no `.gitattributes` yet; CRLF breaks `wire_schema.rs` and the `.sh`
   scripts), and the worktree inherits it.
 - **The gate is `bash scripts/predeploy.sh`**, from that worktree. The loop has already set
