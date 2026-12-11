@@ -118,6 +118,18 @@ test('4a33895d: the same exceptions as web scripts/lib/land-and-deploy.ts agentM
   assert.deepEqual(blockedTasksToWake({}), [])
 })
 
+// Found landing ea9b2075: web's v1 task shape (lib/tasks/v1-task-shape.ts) sends `blocks` as the
+// blocked tasks' ids, not objects, so reading `.id` asked to DELETE /tasks/undefined/... (403) and
+// woke nothing.
+test('ea9b2075: the waiting tasks wake when the API sends `blocks` as ids', async () => {
+  const api = fakeApi({ ...ordinary(), blocks: ['waiting-a', 'waiting-c'] })
+  const result = await landToTesting({ taskId: 'task-1', sha: SHA, agentId: null, request: api.request })
+
+  const deletes = api.calls.filter(c => c.method === 'DELETE').map(c => c.path)
+  assert.deepEqual(deletes, ['/api/v1/tasks/waiting-a/blockers/task-1', '/api/v1/tasks/waiting-c/blockers/task-1'])
+  assert.deepEqual(result.woke, ['waiting-a', 'waiting-c'])
+})
+
 test('4a33895d: a server that does not keep Testing fails loudly, not silently', async () => {
   const api = fakeApi(ordinary())
   const keepsNothing = async (method, path, body) => {

@@ -35,9 +35,16 @@ export function agentMayComplete(task) {
   return Boolean(task.closedReason) || (task.repeating != null && task.repeating !== 'never')
 }
 
-/** Web's blockedTasksToWake: the open tasks waiting on this one. */
+/**
+ * Web's blockedTasksToWake: the open tasks waiting on this one. `GET /api/v1/tasks/[id]` sends
+ * `blocks` as the blocked tasks' ids (web lib/tasks/v1-task-shape.ts), so an entry is a string; an
+ * object `{ id, completed }` is still read, and a completed one skipped (found landing ea9b2075).
+ */
 export function blockedTasksToWake(task) {
-  return (task.blocks ?? []).filter(blocked => !blocked.completed).map(blocked => blocked.id)
+  return (task.blocks ?? [])
+    .map(blocked => (typeof blocked === 'string' ? { id: blocked } : blocked))
+    .filter(blocked => blocked?.id && !blocked.completed)
+    .map(blocked => blocked.id)
 }
 
 /** The one comment. It must carry no marker line (no `AWAITING-…:` / `BLOCKED-…:` at a line start). */
