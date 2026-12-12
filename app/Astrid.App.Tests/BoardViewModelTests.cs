@@ -167,7 +167,7 @@ public sealed class BoardViewModelTests
         var core = new FakeCore().AnswerOk("board", Board(
             Column("__virtual_inbox__", "Inbox", "inbox"),
             Column("waiting", "On hold", "status"),
-            Column("qa", "QA", "status"),
+            Column("review", "Review", "status"),
             Column("__virtual_done__", "Done", "done")));
         var view = new BoardViewModel(core);
 
@@ -177,6 +177,30 @@ public sealed class BoardViewModelTests
         Assert.Equal("waiting", view.Columns[1].Symbol);
         Assert.Null(view.Columns[2].Symbol);
         Assert.Equal("done", view.Columns[3].Symbol);
+    }
+
+    /// <summary>
+    /// A column someone added whose name reads as testing or experimenting leads with the
+    /// <c>testing</c> symbol, so the header needs the column's name as well as its id (task
+    /// 2b858676, ADEV-831; core ADEV-818, register DS41). A built-in role keeps its own symbol
+    /// whatever it is called, and any other custom column still gets none.
+    /// </summary>
+    [Fact]
+    public async Task Task2b858676_a_testing_column_leads_with_the_testing_symbol()
+    {
+        var core = new FakeCore().AnswerOk("board", Board(
+            Column("col-qa", "QA", "status"),
+            Column("col-ab", "A/B tests", "status"),
+            Column("col-review", "Review", "status"),
+            Column("ready", "Up next", "status")));
+        var view = new BoardViewModel(core);
+
+        await view.LoadAsync("l1");
+
+        Assert.Equal("testing", view.Columns[0].Symbol);
+        Assert.Equal("testing", view.Columns[1].Symbol);
+        Assert.Null(view.Columns[2].Symbol);
+        Assert.Equal("ready", view.Columns[3].Symbol);
     }
 
     /// <summary>
@@ -190,6 +214,7 @@ public sealed class BoardViewModelTests
     [InlineData("waiting")]
     [InlineData("results")]
     [InlineData("done")]
+    [InlineData("testing")]
     public void TaskE7aa0a0c_every_symbol_has_its_vendored_art(string name)
     {
         var root = AppContext.BaseDirectory;
