@@ -109,10 +109,12 @@ public sealed class AstridClient : IAstridCore, IDisposable
     /// them. The name is the art's: <c>design/assets/board-state/board-state-&lt;name&gt;.svg</c>.
     /// Null is a custom column, which keeps the symbol's slot empty, and also a refusal, because a
     /// header without its symbol is a better failure than a board that will not draw.
+    /// <paramref name="name"/> is the column's title: a column someone added whose name reads as
+    /// testing or experimenting answers <c>testing</c> (task 2b858676, astrid-core ADEV-818).
     /// </remarks>
-    public static string? BoardColumnSymbol(string id, string kind)
+    public static string? BoardColumnSymbol(string id, string kind, string? name)
     {
-        var request = JsonSerializer.Serialize(new { kind = "boardColumnSymbol", id, columnKind = kind });
+        var request = JsonSerializer.Serialize(new { kind = "boardColumnSymbol", id, columnKind = kind, name });
         var answer = AstridResponse.Parse(Rule(request));
         return answer.Ok ? answer.ValueAs<string>() : null;
     }
