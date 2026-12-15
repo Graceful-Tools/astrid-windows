@@ -4,21 +4,21 @@
     "net10.0": {
       "Microsoft.NET.Test.Sdk": {
         "type": "Direct",
-        "requested": "[18.12.0, )",
-        "resolved": "18.12.0",
-        "contentHash": "MdVkskM2ZCKSlNts5DIbz9MZidX7SwcXKBoBqY4XT91b30hAwC8PkjWbdGKRak6BKAD1BQqaZnh/SD0AJGoDCQ==",
+        "requested": "[18.13.0, )",
+        "resolved": "18.13.0",
+        "contentHash": "YuUKyZeUpli+YIYAHEEp4G4LzAAL5YtiQtIk6ZugaGIq0T1VHC/kMlu/gCsP3+bIPR9nGy9tRCyLrcx3BhR/hQ==",
         "dependencies": {
-          "Microsoft.CodeCoverage": "18.12.0",
-          "Microsoft.TestPlatform.TestHost": "18.12.0"
+          "Microsoft.CodeCoverage": "18.13.0",
+          "Microsoft.TestPlatform.TestHost": "18.13.0"
         }
       },
       "System.Drawing.Common": {
         "type": "Direct",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "oF5GQr2bzXFe3urMHTPRykuS+OcW2AJOZ2YGBcAqsctQ+2JE7l7Kxqup33ZpM3C2Yfdjurts2fNZL2qnHfY4JA==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "5EywkmxpBqYu/VzKKGbnmttwJO7kiJqUmKIwak3J//Hy7RUx1T1HRTDtM93nx9efExIZ8p7+Opajl2KJi2vnTw==",
         "dependencies": {
-          "Microsoft.Win32.SystemEvents": "11.0.0"
+          "Microsoft.Win32.SystemEvents": "11.0.1"
         }
       },
       "xunit": {
@@ -40,26 +40,26 @@
       },
       "Microsoft.CodeCoverage": {
         "type": "Transitive",
-        "resolved": "18.12.0",
-        "contentHash": "OhOPSaCAQhBJgXF1OrX0uK3eTkwZ1XnM44iGLZplYgKrmgKzQUdv9xtGGaE568RuQ738TlrTJ3pm9aWL5FH7iw=="
+        "resolved": "18.13.0",
+        "contentHash": "O8AU4DCcO3P0PTkdW5lmXLwvYhF0Kv9EyDZTmNRxhlZuRUEcZxVlvOIlASW9zSMiQT6UPgsqdKFqo+pcKIMRfg=="
       },
       "Microsoft.TestPlatform.ObjectModel": {
         "type": "Transitive",
-        "resolved": "18.12.0",
-        "contentHash": "ilT2o4v/c1joLgsfzS4dYQ71bWAy/RsA6fBY7f5OEUpUsUhwIzoliGeXdS3yctWuy4NZyuSVlO7dPX4ed7R06A=="
+        "resolved": "18.13.0",
+        "contentHash": "frrT68FSqHP+wHDF6AoOflZwmfCstO2psxu6qhvY3K4F5ewvf02OrQ+Yy25kBQGy4SPQ/d24kVOZxy9i/9/NtQ=="
       },
       "Microsoft.TestPlatform.TestHost": {
         "type": "Transitive",
-        "resolved": "18.12.0",
-        "contentHash": "WTT912JUqmFa2BkCeXPkMCUpbYOqsbeRfRJdhaIQROx49iokgnGPAlKvXmHWKC9nJwWrHwSQfR+k+Qn7NCxfzw==",
+        "resolved": "18.13.0",
+        "contentHash": "XvZpGSw5K8plUz7/FtT9VBb3BKuIr7bvJDLch7ADaG1wuQD4B309zC1sFulSbfYyYXKG9MLqM9ZgL1ForYorAw==",
         "dependencies": {
-          "Microsoft.TestPlatform.ObjectModel": "18.12.0"
+          "Microsoft.TestPlatform.ObjectModel": "18.13.0"
         }
       },
       "Microsoft.Win32.SystemEvents": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "cI7p6SRuPcNTsgoryUpb367r1DhE+69l5XZeAS1UmyU293gwkguh2LPMiCg0YlZUZxBx0CPfXqI59Q/20Dlnvg=="
+        "resolved": "11.0.1",
+        "contentHash": "V0QFnRdBLVD0idD1Fq88jypOfAjkZEeoAlrAiszlexiUddE2yylYZqQaLjZt1J1/AaggKuTY1We6IaLxiK654Q=="
       },
       "xunit.abstractions": {
         "type": "Transitive",
@@ -114,15 +114,15 @@
     "net10.0/win-arm64": {
       "Microsoft.Win32.SystemEvents": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "cI7p6SRuPcNTsgoryUpb367r1DhE+69l5XZeAS1UmyU293gwkguh2LPMiCg0YlZUZxBx0CPfXqI59Q/20Dlnvg=="
+        "resolved": "11.0.1",
+        "contentHash": "V0QFnRdBLVD0idD1Fq88jypOfAjkZEeoAlrAiszlexiUddE2yylYZqQaLjZt1J1/AaggKuTY1We6IaLxiK654Q=="
       }
     },
     "net10.0/win-x64": {
       "Microsoft.Win32.SystemEvents": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "cI7p6SRuPcNTsgoryUpb367r1DhE+69l5XZeAS1UmyU293gwkguh2LPMiCg0YlZUZxBx0CPfXqI59Q/20Dlnvg=="
+        "resolved": "11.0.1",
+        "contentHash": "V0QFnRdBLVD0idD1Fq88jypOfAjkZEeoAlrAiszlexiUddE2yylYZqQaLjZt1J1/AaggKuTY1We6IaLxiK654Q=="
       }
     }
   }
