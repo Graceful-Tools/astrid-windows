@@ -480,6 +480,21 @@ Invoke-Case 'refuses a working tree that is off main, and allows a core that is'
     Assert-True 'a core on a branch is fine' $after.Ok
 }
 
+# Task 0e0e7017: two merged EnterWorktree worktrees under astrid-core/.claude/worktrees/, each with an
+# untracked log, read as `astrid-core is dirty` for 356 ticks.
+Invoke-Case 'a worktree nested in the core is not dirt in the core (task 0e0e7017)' {
+    param($dir)
+    $win = New-ScratchRepo $dir 'windows'
+    $core = New-ScratchRepo $dir 'core'
+    $nested = Join-Path $core '.claude\worktrees\ADEV-818'
+    & git -C $core worktree add -q -b 'wt/ADEV-818' $nested 2>&1 | Out-Null
+    Set-Content -Path (Join-Path $nested '.check-design.log') -Value 'ok' -Encoding utf8 -NoNewline
+
+    $verdict = Get-CheckoutGuardVerdict -Checkouts (New-Checkouts $win $core)
+    Assert-True 'the guard passes' $verdict.Ok
+    Assert-False 'and the core holds no work for the sweep' (Get-CheckoutStatus -Path $core -Name 'astrid-core').HasWork
+}
+
 Invoke-Case 'passes a clean pair' {
     param($dir)
     $win = New-ScratchRepo $dir 'windows'

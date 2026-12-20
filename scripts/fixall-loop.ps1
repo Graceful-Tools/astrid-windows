@@ -161,6 +161,8 @@ if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Forc
 . (Join-Path $PSScriptRoot 'lib\fixall-chain.ps1')
 # Pushes go out as the Astrid Agent Coder app, never as a person (astrid-web ADEV-563). Task fa8fcd84.
 . (Join-Path $PSScriptRoot 'lib\fixall-identity.ps1')
+# A repeated SKIPPED files a board task instead of only a log line. Task 0e0e7017.
+. (Join-Path $PSScriptRoot 'lib\fixall-skipstreak.ps1')
 
 # WHERE THE STATE A LATER TICK READS LIVES. Under %LOCALAPPDATA%, beside the log, and NOT in %TEMP%:
 # the wake journal, the task record and the claims record are each read by a LATER tick - that is
@@ -188,8 +190,33 @@ function Say([string]$Line) {
 # invisible as the four days of `SKIPPED - nothing to do` it exists to end.
 $script:SweepNote = ''
 
-function Finish([string]$Result) {
+# A REPEATED SKIPPED HAS TO REACH A PERSON (task 0e0e7017). 356 ticks of `SKIPPED - astrid-core is
+# dirty` from 2026-12-13 to 12-20 were each one log line and exit 0, and the board looked quiet. Every
+# result is counted here; the same SKIPPED six times running files or refreshes one board task, and
+# again once a day while it lasts. -Idle marks the skips that are the loop working as designed (no
+# work, a person or another loop on the machine, a dry run): they neither count nor reset. Before the
+# RESULT line, which stays the last line of the tick. Never fatal: the tick is already ending.
+$SkipStreakFile = Join-Path $StateDir "skip-streak-$WorkerScope.json"
+function Send-SkipStreakAlert([string]$Result, [bool]$Idle) {
+    try {
+        $streak = Update-SkipStreak -Path $SkipStreakFile -Result $Result -Idle:$Idle
+        if (-not $streak.Alert) { return }
+        Say "  SKIP-STREAK: $($streak.Count) ticks in a row ended SKIPPED - $($streak.Reason); telling the board"
+        $reporter = Join-Path $PSScriptRoot 'report-skip-streak.mjs'
+        $old = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            & node $reporter --reason $streak.Reason --count $streak.Count --since $streak.Since 2>&1 |
+                ForEach-Object { Say "  $_" }
+        }
+        finally { $ErrorActionPreference = $old }
+    }
+    catch { Say "  SKIP-STREAK: could not count this tick ($($_.Exception.Message))" }
+}
+
+function Finish([string]$Result, [switch]$Idle) {
     if ($script:SweepNote) { $Result += " | $($script:SweepNote)" }
+    Send-SkipStreakAlert -Result $Result -Idle ([bool]$Idle)
     Say $Result
     if ($Result.StartsWith('RESULT: OK') -or $Result.StartsWith('RESULT: SKIPPED')) { exit 0 }
     exit 1
@@ -375,7 +402,7 @@ Push-Location $RepoRoot
 try { & $Tsx (Join-Path $WebRepo 'scripts\fixall-session.ts') 'acquire' '--pid' $PID '--harness' 'claude-code' '--scheduled' 2>&1 | ForEach-Object { Say "  $_" } }
 finally { Pop-Location }
 $lockStatus = $LASTEXITCODE
-if ($lockStatus -eq 2) { Finish 'RESULT: SKIPPED - another live session holds this checkout' }
+if ($lockStatus -eq 2) { Finish 'RESULT: SKIPPED - another live session holds this checkout' -Idle }
 if ($lockStatus -ne 0) { Finish "RESULT: FAILED - could not take the working-tree lock (exit $lockStatus)" }
 
 # The shared lock script, run from THIS repo, for the machine lock's two calls.
@@ -468,7 +495,7 @@ try {
     $yieldReason = ((($yieldOut | Out-String) -replace '\s+', ' ')).Trim()
     if ($yieldStatus -eq 2) {
         if (-not $yieldReason) { $yieldReason = 'something is working this machine' }
-        Finish "RESULT: SKIPPED - $yieldReason"
+        Finish "RESULT: SKIPPED - $yieldReason" -Idle
     }
     if ($yieldStatus -ne 0) {
         Say "  WARNING: could not read the pause state, running anyway: $yieldReason"
@@ -480,7 +507,7 @@ try {
     # before the sweep writes anything, before the queue is read, and inside the try.
     $machineLock = Enter-FixallMachineLock -WebRepo $WebRepo -OwnerPid $PID -Runner $sessionRunner
     Say "  $($machineLock.Note)"
-    if ($machineLock.Skip) { Finish "RESULT: SKIPPED - $($machineLock.Note)" }
+    if ($machineLock.Skip) { Finish "RESULT: SKIPPED - $($machineLock.Note)" -Idle }
 
     # ── Guard 1c: is there room to build? ──────────────────────────────────────────────────────
     # The tick of 2026-11-13 05:10 found out by failing, three quarters of the way into its first
@@ -505,6 +532,26 @@ try {
     # enough to run on every tick; removing only merged, clean, idle ones is the library's rule.
     $worktreePrune = Invoke-MergedWorktreePrune -Repo (Join-Path (Split-Path -Parent $RepoRoot) 'astrid-android') -Fetch
     foreach ($line in $worktreePrune.Lines) { Say "  $line" }
+
+    # AND THE WORKTREES EnterWorktree LEFT INSIDE astrid-core (task 0e0e7017). A core task worked
+    # from the core checkout gets `astrid-core/.claude/worktrees/<name>`; ADEV-818 and ADEV-840 merged
+    # and stayed, each with an untracked gate log, until the save step committed them as gitlinks and
+    # guard 2 skipped every tick for a week. Core PRs SQUASH-merge, so "merged" is asked of GitHub at
+    # the worktree's own HEAD - a commit made after the merge keeps it - and only gate logs and
+    # stackdumps count as leftovers; any other untracked file is somebody's work and keeps it too.
+    $coreMergedProbe = {
+        param($Branch, $Head)
+        $old = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $heads = & gh pr list --repo 'Graceful-Tools/astrid-core' --head $Branch --state merged --json headRefOid --jq '.[].headRefOid' 2>$null
+            return ($LASTEXITCODE -eq 0 -and @($heads) -contains $Head)
+        }
+        finally { $ErrorActionPreference = $old }
+    }
+    $coreWorktreePrune = Invoke-MergedWorktreePrune -Repo $CoreRepo -Under '.claude\worktrees' `
+        -DisposableUntracked @('*.log', '*.stackdump') -MergedProbe $coreMergedProbe -Fetch
+    foreach ($line in $coreWorktreePrune.Lines) { Say "  astrid-core $line" }
 
     # AND UNDER THE FLOOR IT PRUNES BEFORE IT REFUSES (task 63bf5a0d). The guard used to name the
     # pruner and stop, tick after tick, until a person ran it. The pruner's own RESULT line is
@@ -695,7 +742,7 @@ try {
         # quiet - that confusion is how a loop spends weeks looking like a quiet board.
         if (-not $wake.Known) { Say '  running anyway so the agent can report' }
         if (-not $wake.Work) {
-            Finish 'RESULT: SKIPPED - nothing to do for claude (no Ready task, nothing unanswered, no lane work)'
+            Finish 'RESULT: SKIPPED - nothing to do for claude (no Ready task, nothing unanswered, no lane work)' -Idle
         }
         # The keys that actually woke this tick, captured VERBATIM, written down before anything
         # that could kill the run. Never recomputed afterwards: the run will have answered things by
@@ -723,7 +770,7 @@ try {
         Say '      run really lacks is a registered astrid MCP server, hence the scripts fallback)'
     }
 
-    if ($DryRun) { Finish 'RESULT: SKIPPED - dry run, every guard passed and Claude was not started' }
+    if ($DryRun) { Finish 'RESULT: SKIPPED - dry run, every guard passed and Claude was not started' -Idle }
 
     # ── The chain (task 2d92bb93) ─────────────────────────────────────────────────────────────
     # Everything from here to `Invoke-FixallChain` below is ONE run, held in $runOnce and called once

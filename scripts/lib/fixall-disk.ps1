@@ -245,11 +245,22 @@ function Get-MergedWorktreeVerdicts {
     param(
         [Parameter(Mandatory = $true)][string]$Repo,
         [string]$Base = 'origin/main',
-        [double]$MinIdleHours = 2
+        [double]$MinIdleHours = 2,
+        # Only worktrees under this folder of the repo are judged; the rest are not listed at all.
+        # astrid-core passes '.claude\worktrees', where EnterWorktree puts them (task 0e0e7017).
+        [string]$Under = '',
+        # Untracked files matching these wildcards are not work: a gate's `.check-design.log`, a
+        # crashed grep's `.stackdump`. Anything else untracked still keeps the worktree.
+        [string[]]$DisposableUntracked = @(),
+        # For a repo that SQUASH-merges (astrid-core): asked with (Branch, Head) when HEAD is not an
+        # ancestor of $Base, and answers whether a PR from that branch merged AT that head. Asking at
+        # the head is what makes it "no unpushed commits": a commit after the merge keeps it.
+        [scriptblock]$MergedProbe = $null
     )
 
     if (-not (Test-Path -LiteralPath (Join-Path $Repo '.git'))) { return @() }
     $mainPath = [System.IO.Path]::GetFullPath($Repo).TrimEnd('\')
+    $underPath = if ($Under) { (Join-Path $mainPath $Under).TrimEnd('\') + '\' } else { '' }
 
     $list = Invoke-WorktreeGit $Repo @('worktree', 'list', '--porcelain')
     if ($list.Code -ne 0) { return @() }
@@ -275,6 +286,7 @@ function Get-MergedWorktreeVerdicts {
     foreach ($e in $entries) {
         $full = [System.IO.Path]::GetFullPath(($e.Path -replace '/', '\')).TrimEnd('\')
         if ($full -ieq $mainPath) { continue }
+        if ($underPath -and -not ($full + '\').StartsWith($underPath, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
 
         $keep = { param($why) [pscustomobject]@{ Path = $full; Branch = $e.Branch; Remove = $false; Why = $why } }
 
@@ -305,19 +317,34 @@ function Get-MergedWorktreeVerdicts {
             }
         }
 
+        $mergedWhy = "merged into $Base and clean"
         $ancestor = Invoke-WorktreeGit $full @('merge-base', '--is-ancestor', 'HEAD', $Base)
-        if ($ancestor.Code -ne 0) { $verdicts += & $keep "not merged - HEAD is not an ancestor of $Base"; continue }
+        if ($ancestor.Code -ne 0) {
+            $merged = $false
+            if ($MergedProbe -and $e.Branch) {
+                $head = (Invoke-WorktreeGit $full @('rev-parse', 'HEAD')).Out | Select-Object -First 1
+                try { $merged = [bool](& $MergedProbe $e.Branch ([string]$head)) } catch { $merged = $false }
+            }
+            if (-not $merged) { $verdicts += & $keep "not merged - HEAD is not an ancestor of $Base"; continue }
+            $mergedWhy = "its PR merged at this HEAD, and it is clean"
+        }
 
-        $status = Invoke-WorktreeGit $full @('status', '--porcelain')
+        $status = Invoke-WorktreeGit $full @('status', '--porcelain', '--untracked-files=all')
         if ($status.Code -ne 0) { $verdicts += & $keep 'git status failed - left alone'; continue }
-        if (@($status.Out | Where-Object { $_ }).Count -gt 0) { $verdicts += & $keep 'has uncommitted changes'; continue }
+        $work = @($status.Out | Where-Object { $_ } | Where-Object {
+                $line = [string]$_
+                if (-not $line.StartsWith('?? ')) { return $true }
+                $leaf = Split-Path -Leaf ($line.Substring(3).Trim('"').TrimEnd('/'))
+                return -not @($DisposableUntracked | Where-Object { $leaf -like $_ }).Count
+            })
+        if ($work.Count -gt 0) { $verdicts += & $keep 'has uncommitted changes'; continue }
 
         if ($MinIdleHours -gt 0 -and $touched -gt $cutoff) {
             $verdicts += & $keep ("merged, but touched at {0:yyyy-MM-dd HH:mm} - possibly in use" -f $touched)
             continue
         }
 
-        $verdicts += [pscustomobject]@{ Path = $full; Branch = $e.Branch; Remove = $true; Why = "merged into $Base and clean" }
+        $verdicts += [pscustomobject]@{ Path = $full; Branch = $e.Branch; Remove = $true; Why = $mergedWhy }
     }
     return $verdicts
 }
@@ -368,7 +395,11 @@ function Invoke-MergedWorktreePrune {
     param(
         [Parameter(Mandatory = $true)][string]$Repo,
         [double]$MinIdleHours = 2,
-        [switch]$Fetch
+        [switch]$Fetch,
+        # Passed through to Get-MergedWorktreeVerdicts (task 0e0e7017).
+        [string]$Under = '',
+        [string[]]$DisposableUntracked = @(),
+        [scriptblock]$MergedProbe = $null
     )
 
     $result = [pscustomobject]@{ Removed = 0; Kept = 0; Lines = @() }
@@ -376,7 +407,9 @@ function Invoke-MergedWorktreePrune {
 
     if ($Fetch) { Invoke-WorktreeGit $Repo @('fetch', '--quiet', 'origin', 'main') | Out-Null }
 
-    foreach ($v in @(Get-MergedWorktreeVerdicts -Repo $Repo -MinIdleHours $MinIdleHours)) {
+    $judged = Get-MergedWorktreeVerdicts -Repo $Repo -MinIdleHours $MinIdleHours -Under $Under `
+        -DisposableUntracked $DisposableUntracked -MergedProbe $MergedProbe
+    foreach ($v in @($judged)) {
         if ($v.Remove) {
             if (Remove-MergedWorktree -Repo $Repo -Path $v.Path) {
                 $result.Removed++
