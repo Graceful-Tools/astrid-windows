@@ -53,3 +53,8 @@ Thumbs.db
 # a file somebody meant to add. Ignored so the next one is invisible instead (task
 # d24777f5).
 *.stackdump
+
+# EnterWorktree's worktrees, made INSIDE the checkout it runs from. Untracked, one
+# reads as dirt to the loop's guard 2; that is how astrid-core stopped the loop for a
+# week (task 0e0e7017). The loop now ignores nested repositories anyway.
+.claude/worktrees/

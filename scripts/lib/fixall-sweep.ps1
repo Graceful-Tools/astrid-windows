@@ -296,7 +296,9 @@ function Get-CheckoutStatus {
     if (-not $Path -or -not (Test-Path $Path)) { return $absent }
     if ((Invoke-CleanupGit -RepoRoot $Path -GitArgs @('rev-parse', '--git-dir')).ExitCode -ne 0) { return $absent }
 
-    $dirty = (Invoke-CleanupGit -RepoRoot $Path -GitArgs @('status', '--porcelain')).Output
+    # A worktree nested inside the checkout (EnterWorktree's `.claude/worktrees/<name>`) is not this
+    # checkout's work. Counting it as dirty is what stopped the loop for a week (task 0e0e7017).
+    $dirty = (Get-WorkPorcelain -RepoRoot $Path).Porcelain
     $branch = (Invoke-CleanupGit -RepoRoot $Path -GitArgs @('rev-parse', '--abbrev-ref', 'HEAD')).Output
 
     # A branch whose tip is already on origin is not stranded work, it is just a branch. Without this

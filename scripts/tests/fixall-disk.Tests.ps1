@@ -403,6 +403,108 @@ Invoke-Case 'a worktree touched in the last hours is kept even when merged' {
     finally { Remove-Item $r.Root -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+# ── Worktrees EnterWorktree left inside astrid-core (task 0e0e7017) ───────────────────────────
+#
+# ADEV-818 and ADEV-840 were worked in `astrid-core/.claude/worktrees/<name>`. Their PRs merged, as
+# SQUASH merges - so the branch tip is NOT an ancestor of origin/main - and each worktree kept an
+# untracked `.check-design.log`. Neither rule above could ever remove them.
+function New-CoreWorktreeRepo {
+    $root = Join-Path ([System.IO.Path]::GetTempPath()) ("astrid-wt-0e0e7017-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $root -Force | Out-Null
+    Invoke-Git $root init -q -b main
+    Invoke-Git $root config user.email 'test@example.invalid'
+    Invoke-Git $root config user.name 'test'
+    Set-Content -LiteralPath (Join-Path $root 'README') -Value 'one' -Encoding ascii
+    Invoke-Git $root add README
+    Invoke-Git $root commit -q -m one
+    Invoke-Git $root update-ref refs/remotes/origin/main main
+
+    $wt = Join-Path $root '.claude\worktrees'
+    $made = @{}
+    foreach ($name in @('ADEV-818', 'ADEV-900', 'ADEV-901')) {
+        $p = Join-Path $wt $name
+        Invoke-Git $root worktree add -q -b "agent/claude-code/$name" $p main
+        Set-Content -LiteralPath (Join-Path $p "$name.txt") -Value $name -Encoding ascii
+        Invoke-Git $p add "$name.txt"
+        Invoke-Git $p commit -q -m $name
+        Set-Content -LiteralPath (Join-Path $p '.check-design.log') -Value 'ok' -Encoding ascii
+        $made[$name] = $p
+    }
+    # ADEV-901 holds a file nobody committed: not a log, so it is somebody's work.
+    Set-Content -LiteralPath (Join-Path $made['ADEV-901'] 'unsaved.rs') -Value 'fn x() {}' -Encoding ascii
+    # And one worktree OUTSIDE .claude/worktrees, which this pass must not judge at all.
+    $outside = Join-Path $root '.wt\elsewhere'
+    Invoke-Git $root worktree add -q -b 'elsewhere' $outside main
+    $made['outside'] = $outside
+    $made['Root'] = $root
+    return $made
+}
+
+# Squash-merged: the PR's head is the worktree's HEAD. ADEV-900's PR is still open.
+$CoreProbe = {
+    param($Branch, $Head)
+    return ($Branch -eq 'agent/claude-code/ADEV-818' -or $Branch -eq 'agent/claude-code/ADEV-901')
+}
+
+Invoke-Case 'a squash-merged core worktree holding only logs is removable (task 0e0e7017)' {
+    $r = New-CoreWorktreeRepo
+    try {
+        $v = @(Get-MergedWorktreeVerdicts -Repo $r.Root -MinIdleHours 0 -Under '.claude\worktrees' `
+                -DisposableUntracked @('*.log', '*.stackdump') -MergedProbe $CoreProbe)
+        Assert-Equal 'only the worktrees under .claude\worktrees are judged' '3' $v.Count
+        Assert-Equal 'the merged one goes' 'True' (Find-Verdict $v $r['ADEV-818']).Remove
+        Assert-Match 'and says its PR merged' '(?i)merged' (Find-Verdict $v $r['ADEV-818']).Why
+        Assert-Equal 'the one whose PR is open stays' 'False' (Find-Verdict $v $r['ADEV-900']).Remove
+        Assert-Equal 'a merged one with an uncommitted source file stays' 'False' (Find-Verdict $v $r['ADEV-901']).Remove
+        Assert-Match 'and says why' '(?i)uncommitted' (Find-Verdict $v $r['ADEV-901']).Why
+    }
+    finally { Remove-Item $r.Root -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+Invoke-Case 'the merged probe is told the HEAD, so an unpushed commit keeps the worktree (task 0e0e7017)' {
+    $r = New-CoreWorktreeRepo
+    try {
+        $headOf818 = (& git -C $r['ADEV-818'] rev-parse HEAD)
+        Set-Content -LiteralPath (Join-Path $r['ADEV-818'] 'later.txt') -Value 'later' -Encoding ascii
+        Invoke-Git $r['ADEV-818'] add later.txt
+        Invoke-Git $r['ADEV-818'] commit -q -m later
+        # The PR merged at the OLD head: the commit after it was never pushed.
+        $probe = { param($Branch, $Head) return ($Head -eq $headOf818) }.GetNewClosure()
+        $v = @(Get-MergedWorktreeVerdicts -Repo $r.Root -MinIdleHours 0 -Under '.claude\worktrees' `
+                -DisposableUntracked @('*.log') -MergedProbe $probe)
+        Assert-Equal 'the worktree with a commit past its merged PR stays' 'False' (Find-Verdict $v $r['ADEV-818']).Remove
+    }
+    finally { Remove-Item $r.Root -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+Invoke-Case 'the core prune removes the merged worktree and nothing outside .claude\worktrees (task 0e0e7017)' {
+    $r = New-CoreWorktreeRepo
+    try {
+        $p = Invoke-MergedWorktreePrune -Repo $r.Root -MinIdleHours 0 -Under '.claude\worktrees' `
+            -DisposableUntracked @('*.log') -MergedProbe $CoreProbe
+        Assert-Equal 'one removed' '1' $p.Removed
+        Assert-Equal 'its folder is gone' 'False' (Test-Path -LiteralPath $r['ADEV-818'])
+        Assert-Equal 'the open one is still on disk' 'True' (Test-Path -LiteralPath $r['ADEV-900'])
+        Assert-Equal 'the worktree outside .claude\worktrees too' 'True' (Test-Path -LiteralPath $r['outside'])
+    }
+    finally { Remove-Item $r.Root -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+$CorePrune = @($Ast.FindAll({
+            param($n)
+            $n -is [System.Management.Automation.Language.CommandAst] -and
+            $n.GetCommandName() -eq 'Invoke-MergedWorktreePrune' -and $n.Extent.Text -match 'CoreRepo'
+        }, $true))
+
+Invoke-Case 'the loop prunes merged worktrees inside astrid-core every tick (task 0e0e7017)' {
+    Assert-Equal 'one prune names the core' '1' $CorePrune.Count
+    if ($CorePrune.Count -eq 1) {
+        $text = $CorePrune[0].Extent.Text
+        Assert-Match 'only under .claude\worktrees' "-Under\s+'\.claude\\worktrees'" $text
+        Assert-Match 'and asks GitHub which PRs merged' '-MergedProbe' $text
+    }
+}
+
 Invoke-Case 'no Android checkout is a quiet no-op' {
     $missing = Join-Path ([System.IO.Path]::GetTempPath()) ("astrid-wt-absent-" + [guid]::NewGuid().ToString('N'))
     $p = Invoke-MergedWorktreePrune -Repo $missing

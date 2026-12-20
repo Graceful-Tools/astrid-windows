@@ -142,6 +142,48 @@ function Resolve-RunFailure {
     return @{ Kind = 'unknown'; Reason = $reason }
 }
 
+<#
+.SYNOPSIS
+    `git status --porcelain`, minus the git repositories nested inside the checkout.
+
+.DESCRIPTION
+    EnterWorktree makes its worktrees INSIDE the checkout it runs from (`.claude/worktrees/<name>`).
+    To the outer `git status` such a worktree is untracked content, and to `git add -A` it is a
+    gitlink. Before task 0e0e7017 both callers took it as work: the save step committed two merged
+    core worktrees as gitlinks onto a wip/ branch, and guard 2 then read astrid-core as dirty for a
+    week (356 ticks of SKIPPED). A nested repository is somebody's worktree or clone with a history
+    of its own - never this checkout's unsaved work - so it is named here and left out.
+
+    `--untracked-files=all` is what makes the nested repository visible at all: the default
+    collapses `.claude/worktrees/ADEV-818/` into `.claude/`, which hides it among real files. git
+    still does not descend into a nested repository, so it shows as one entry with a trailing `/`.
+
+.OUTPUTS
+    @{ Porcelain = [string] (the remaining lines, '' when clean); Nested = [string[]] (relative
+    paths of the nested repositories, forward slashes, no trailing slash) }
+#>
+function Get-WorkPorcelain {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$RepoRoot)
+
+    $status = Invoke-CleanupGit -RepoRoot $RepoRoot -GitArgs @('status', '--porcelain', '--untracked-files=all')
+    $kept = @()
+    $nested = @()
+    foreach ($line in @($status.Output -split "`r?`n")) {
+        if (-not $line) { continue }
+        $path = if ($line.Length -gt 3) { $line.Substring(3) } else { '' }
+        if ($path -match ' -> (.+)$') { $path = $Matches[1] }
+        $path = $path.Trim('"').TrimEnd('/')
+        $isNested = $false
+        if ($path) {
+            $full = Join-Path $RepoRoot ($path -replace '/', '\')
+            $isNested = Test-Path -LiteralPath (Join-Path $full '.git')
+        }
+        if ($isNested) { $nested += $path } else { $kept += $line }
+    }
+    return [pscustomobject]@{ Porcelain = ($kept -join "`n"); Nested = $nested }
+}
+
 function Save-UnfinishedWork {
     [CmdletBinding()]
     param(
@@ -163,7 +205,11 @@ function Save-UnfinishedWork {
         if ($Log) { & $Log $Line } else { Write-Host $Line }
     }
 
-    $dirty = (Invoke-CleanupGit -RepoRoot $RepoRoot -GitArgs @('status', '--porcelain')).Output
+    # Nested repositories (an EnterWorktree worktree under .claude/worktrees/) are not this checkout's
+    # work and are never committed as gitlinks (task 0e0e7017): see Get-WorkPorcelain.
+    $work = Get-WorkPorcelain -RepoRoot $RepoRoot
+    $dirty = $work.Porcelain
+    $addArgs = @('add', '-A', '--', '.') + @($work.Nested | ForEach-Object { ":(exclude)$_" })
     $branch = (Invoke-CleanupGit -RepoRoot $RepoRoot -GitArgs @('rev-parse', '--abbrev-ref', 'HEAD')).Output
 
     if ($dirty) {
@@ -184,7 +230,7 @@ wip: scheduled /fixall run ended mid-task - UNFINISHED, UNVERIFIED
 Saved by scripts/fixall-loop.ps1 (claude exit $ClaudeExitCode) so the checkout can return to main.
 predeploy has not been run on this. Continue from here; do not ship it.
 "@
-        $added = Invoke-CleanupGit -RepoRoot $RepoRoot -GitArgs @('add', '-A')
+        $added = Invoke-CleanupGit -RepoRoot $RepoRoot -GitArgs $addArgs
         $committed = $added
         if ($added.ExitCode -eq 0) {
             $committed = Invoke-CleanupGit -RepoRoot $RepoRoot -GitArgs @('commit', '-q', '--no-verify', '-m', $message)
@@ -202,7 +248,7 @@ predeploy has not been run on this. Continue from here; do not ship it.
     # A CLEAN branch that is not main is the other half of the same problem, and the one that cost
     # `95c7a68f` eleven ticks: the run committed its work and died before pushing or merging, so the
     # code existed only here, invisible, while the task sat in Doing.
-    $stillDirty = (Invoke-CleanupGit -RepoRoot $RepoRoot -GitArgs @('status', '--porcelain')).Output
+    $stillDirty = (Get-WorkPorcelain -RepoRoot $RepoRoot).Porcelain
     if ($branch -ne 'main' -and -not $stillDirty) {
         $pushed = Invoke-CleanupGit -RepoRoot $RepoRoot -GitArgs @('push', '-q', '-u', 'origin', $branch)
         if ($pushed.ExitCode -eq 0) {

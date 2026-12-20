@@ -46,6 +46,27 @@ rather than metered spend. The log is `%LOCALAPPDATA%\Astrid\logs\fixall-windows
 last line is always exactly one `RESULT:` line — `OK`, `SKIPPED` or `FAILED` — so a glance tells
 you what happened. **A skip is the healthy common case:** most ticks have nothing to do.
 
+**But a skip that repeats is a stall, and it files a task** (task `0e0e7017`). From 2026-12-13 to
+12-20 the loop ended 356 ticks in a row with `SKIPPED - astrid-core is dirty`, and nothing reached
+the board. Now every result is counted
+([`scripts/lib/fixall-skipstreak.ps1`](../scripts/lib/fixall-skipstreak.ps1)): the same `SKIPPED`
+reason six ticks running (three hours) makes
+[`scripts/report-skip-streak.mjs`](../scripts/report-skip-streak.mjs) file one task on this board,
+assigned to its owner and titled *The Windows loop keeps skipping: …*, and comment on it once a
+day while the streak lasts. The skips that are the loop working as designed — nothing to do, a
+person or another loop on the machine, a dry run — are marked idle at their `Finish` call and
+neither count nor reset.
+
+**What was dirty, and why it no longer can be.** EnterWorktree makes its worktrees *inside* the
+checkout it runs from, so a core task worked from astrid-core leaves
+`astrid-core/.claude/worktrees/<name>`. ADEV-818 and ADEV-840 merged and stayed, each with an
+untracked gate log; the save step committed them as gitlinks onto a `wip/` branch and guard 2 read
+the core as dirty from then on. Now a git repository nested in a checkout is never its work
+(`Get-WorkPorcelain` in [`scripts/lib/fixall-cleanup.ps1`](../scripts/lib/fixall-cleanup.ps1): not
+dirty to guard 2 or the sweep, never `git add`ed), and every tick removes a worktree under
+`astrid-core/.claude/worktrees/` once GitHub says its branch's PR merged **at that worktree's HEAD**
+(core squash-merges, so ancestry cannot say) and it holds nothing but `*.log` / `*.stackdump`.
+
 Four guards (1, 1b, 2, 3), cheapest first, because the expensive thing is starting a session at
 all:
 

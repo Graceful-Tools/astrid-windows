@@ -230,6 +230,47 @@ Invoke-Case 'bypasses a pre-commit hook, which would refuse unverified work' {
     Assert-Equal 'the tree is clean' '' (Git-In $repo @('status', '--porcelain'))
 }
 
+# ── A worktree nested inside a checkout is not that checkout's work (task 0e0e7017) ────────────
+#
+# WHAT HAPPENED. EnterWorktree makes its worktrees INSIDE the checkout it is run from, under
+# `.claude/worktrees/<name>`. Two core tasks (ADEV-818, ADEV-840) were worked that way; their PRs
+# merged, but each worktree kept an untracked `.check-design.log`. To `git status` in astrid-core that
+# is work, so this function committed the two worktrees AS GITLINKS onto a wip/ branch, three times,
+# and the core then read as dirty for a week: 356 ticks of `SKIPPED - astrid-core is dirty`.
+function New-NestedWorktree([string]$Repo, [string]$Name) {
+    $path = Join-Path $Repo ".claude\worktrees\$Name"
+    & git -C $Repo worktree add -q -b "wt/$Name" $path 2>&1 | Out-Null
+    Set-Content -Path (Join-Path $path '.check-design.log') -Value 'ok' -Encoding utf8 -NoNewline
+    return $path
+}
+
+Invoke-Case 'a checkout whose only change is a nested worktree is left alone (task 0e0e7017)' {
+    param($repo)
+    New-NestedWorktree $repo 'ADEV-818' | Out-Null
+
+    $work = Get-WorkPorcelain -RepoRoot $repo
+    Assert-Equal 'the nested worktree is not counted as work' '' $work.Porcelain
+    Assert-Match 'but it is named, so a caller can say why' 'ADEV-818' ($work.Nested -join ' ')
+
+    $saved = Save-UnfinishedWork -RepoRoot $repo -ClaudeExitCode 1 -Log { param($m) }
+    Assert-Equal 'nothing was saved' '' $saved.SavedBranch
+    Assert-Equal 'HEAD is still main' 'main' (Git-In $repo @('rev-parse', '--abbrev-ref', 'HEAD'))
+    Assert-Equal 'no wip commit was made' 'init' (Git-In $repo @('log', '-1', '--format=%s'))
+    Assert-Equal 'no wip branch was made' '' (Git-In $repo @('branch', '--list', 'wip/*'))
+}
+
+Invoke-Case 'real work beside a nested worktree is saved without the worktree''s gitlink (task 0e0e7017)' {
+    param($repo)
+    New-NestedWorktree $repo 'ADEV-840' | Out-Null
+    Set-Content -Path (Join-Path $repo 'a.txt') -Value 'half done' -Encoding utf8 -NoNewline
+
+    $saved = Save-UnfinishedWork -RepoRoot $repo -ClaudeExitCode 1 -Log { param($m) }
+    Assert-Match 'the real work went to a wip/ branch' '^wip/fixall-windows-' $saved.SavedBranch
+    Assert-Equal 'with the edit' 'half done' (Git-In $repo @('show', ('origin/' + $saved.SavedBranch + ':a.txt')))
+    Assert-NotMatch 'and without a gitlink for the nested worktree' '\.claude' (Git-In $repo @('ls-tree', '-r', '--name-only', ('origin/' + $saved.SavedBranch)))
+    Assert-Equal 'HEAD is back on main' 'main' (Git-In $repo @('rev-parse', '--abbrev-ref', 'HEAD'))
+}
+
 Write-Host ''
 Write-Host 'the loop takes one task per run and can name the task it took' -ForegroundColor Cyan
 
