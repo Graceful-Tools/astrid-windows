@@ -342,8 +342,10 @@
                 The public lists anybody may browse and copy (task f6bc59e8), behind a globe as
                 the web keeps them in its sidebar. The catalogue is the server's and is fetched
                 as the flyout opens; copying one puts it in this account and opens it.
+                Gone when the server's public_lists flag is off (task 01666956).
             -->
             <Button x:Uid="public_lists_button" Grid.Column="2"
+                    Visibility="{x:Bind Shell.PublicListsEnabled, Mode=OneWay, Converter={StaticResource Visible}}"
                     Width="32" Height="32"
                     Padding="0"
                     CornerRadius="{StaticResource AstridRadiusMedium}"

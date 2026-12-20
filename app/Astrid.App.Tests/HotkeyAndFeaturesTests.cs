@@ -87,6 +87,42 @@ public sealed class HotkeyAndFeaturesTests
         Assert.True(shell.GoogleTasksEnabled);
     }
 
+    /// <summary>
+    /// The server's <c>public_lists</c> flag (web ADEV-884), read as <c>publicLists</c>. Off, the
+    /// public list browser is gone: the globe that opens it, and copying from it.
+    /// </summary>
+    [Fact]
+    public async Task Public_lists_off_hides_the_browser_task_01666956()
+    {
+        var core = StartedCore()
+            .AnswerOk("features", new { publicLists = false })
+            .AnswerOk("copyList", new { id = "copy", name = "Copied" });
+        using var shell = new ShellViewModel(core, RunInline);
+
+        await shell.StartAsync();
+
+        Assert.False(shell.PublicListsEnabled);
+        Assert.False(await shell.CopyPublicListAsync("p1"));
+        Assert.DoesNotContain(core.Sent, sent => sent.Contains("\"copyList\""));
+    }
+
+    /// <summary>
+    /// On, and missing, both show it. A missing flag is an older server or a core that does not
+    /// pass it yet, and the server itself reads a missing row as on.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(null)]
+    public async Task Public_lists_on_or_unknown_shows_the_browser_task_01666956(bool? flag)
+    {
+        var core = StartedCore().AnswerOk("features", new { publicLists = flag });
+        using var shell = new ShellViewModel(core, RunInline);
+
+        await shell.StartAsync();
+
+        Assert.True(shell.PublicListsEnabled);
+    }
+
     /// <summary>The three answers to "whose task is this?", as the row draws them.</summary>
     [Fact]
     public void A_row_says_which_leading_control_it_wears()

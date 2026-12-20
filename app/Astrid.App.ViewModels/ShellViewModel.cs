@@ -45,6 +45,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     private bool _needsSignIn;
     private bool _projectModeEnabled = true;
     private bool _googleTasksEnabled = true;
+    private bool _publicListsEnabled = true;
     private string? _statusMessage;
     private bool _isOffline;
     /// <summary>
@@ -381,6 +382,17 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         private set => Set(ref _googleTasksEnabled, value);
     }
 
+    /// <summary>
+    /// Whether the public list browser is offered (the server's <c>public_lists</c> flag, web
+    /// ADEV-884; task 01666956). Off, the server already answers the catalogue empty and refuses
+    /// a copy, so this only takes away a door that opens onto nothing.
+    /// </summary>
+    public bool PublicListsEnabled
+    {
+        get => _publicListsEnabled;
+        private set => Set(ref _publicListsEnabled, value);
+    }
+
     /// <summary>Read the flags from the cache and gate the surfaces.</summary>
     public async Task LoadFeaturesAsync(CancellationToken cancellationToken = default)
     {
@@ -391,6 +403,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         }
         ProjectModeEnabled = features.ProjectMode ?? true;
         GoogleTasksEnabled = features.GoogleTasks ?? true;
+        PublicListsEnabled = features.PublicLists ?? true;
         // A board somebody is looking at that the server has just taken away closes; the list
         // is still there.
         if (!ProjectModeEnabled && IsBoardView)
@@ -1322,6 +1335,10 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// </summary>
     public async Task<bool> CopyPublicListAsync(string listId, CancellationToken cancellationToken = default)
     {
+        if (!PublicListsEnabled)
+        {
+            return false;
+        }
         var copied = await PublicLists.CopyAsync(listId, cancellationToken);
         if (copied is null)
         {

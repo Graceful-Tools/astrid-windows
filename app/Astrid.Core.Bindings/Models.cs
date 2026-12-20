@@ -640,6 +640,12 @@ public sealed record Features
     [JsonPropertyName("googleTasks")] public bool? GoogleTasks { get; init; }
 
     [JsonPropertyName("taskCost")] public bool? TaskCost { get; init; }
+
+    /// <summary>
+    /// The server's <c>public_lists</c> flag (web ADEV-884; task 01666956). Null until the core
+    /// passes it, and the server reads a missing row as on, so null is "show".
+    /// </summary>
+    [JsonPropertyName("publicLists")] public bool? PublicLists { get; init; }
 }
 
 /// <summary>The global quick-add chord, and its parts for the registration.</summary>
