@@ -178,19 +178,101 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
     /// <summary>A list chosen in the composer's picker, which wins until the project changes.</summary>
     private string? _newTaskListPicked;
 
+    /// <summary>
+    /// The core's <c>composer</c> answer for this project (task 6f248704), or null when nobody is
+    /// known to ask about — local mode, or rosters the cache cannot describe. Null keeps the
+    /// composer as it was before it asked: every row list on offer.
+    /// </summary>
+    private Composer? _composer;
+
     /// <summary>The list the composer adds to: the one picked, else the core's answer.</summary>
-    public string? NewTaskListId => _newTaskListPicked ?? _newTaskListId;
+    /// <remarks>
+    /// The saved view's default (spec rule 7) stands while this reader may add to it. When they
+    /// may not, the composer rule's one list, or the first it offers, takes its place: a default
+    /// that the server would refuse is no default at all.
+    /// </remarks>
+    public string? NewTaskListId => Addable(_newTaskListPicked) ?? Addable(_newTaskListId) ?? FallbackListId;
 
     /// <summary>That list's name, for "Add a task to {list}".</summary>
     public string NewTaskListName => NewTaskListId is { Length: > 0 } id ? NameOfList(id) : string.Empty;
 
-    /// <summary>Whether the composer has a list to add to.</summary>
-    public bool CanAddTask => !string.IsNullOrEmpty(NewTaskListId);
+    /// <summary>Whether the composer is drawn: the rule's gate, and somewhere to add to.</summary>
+    public bool CanAddTask => _composer?.CanAdd != false && !string.IsNullOrEmpty(NewTaskListId);
 
-    /// <summary>What the composer's picker offers: the project's lists, in the rows' order.</summary>
-    public IReadOnlyList<ListSummary> NewTaskListChoices => (_answer?.RowListIds ?? [])
+    /// <summary>
+    /// Whether the composer offers a choice of list: the rule's <c>list</c> row. A project with one
+    /// list this reader may add to has nothing to choose.
+    /// </summary>
+    public bool CanPickNewTaskList => _composer is null || _composer.ListChoices is { Count: > 0 };
+
+    /// <summary>
+    /// What the composer's picker offers: the lists the rule says this reader may add to, in the
+    /// rows' order — or, with nobody known to ask about, every row list.
+    /// </summary>
+    public IReadOnlyList<ListSummary> NewTaskListChoices => (_composer is null
+            ? _answer?.RowListIds ?? []
+            : _composer.ListChoices?.Select(pick => pick.Id) ?? [])
         .Select(id => _lists.TryGetValue(id, out var list) ? list : new ListSummary { Id = id, Name = id })
         .ToList();
+
+    /// <summary><paramref name="listId"/>, if the composer may add to it; else null.</summary>
+    private string? Addable(string? listId)
+    {
+        if (string.IsNullOrEmpty(listId))
+        {
+            return null;
+        }
+        if (_composer is null)
+        {
+            return listId;
+        }
+        return _composer.ListChoices is { } choices
+            ? choices.Any(pick => pick.Id == listId) ? listId : null
+            : _composer.Defaults.ListId == listId ? listId : null;
+    }
+
+    /// <summary>Where a task goes when neither the pick nor the saved default may be added to.</summary>
+    private string? FallbackListId => _composer is { CanAdd: true }
+        ? _composer.Defaults.ListId ?? _composer.ListChoices?.FirstOrDefault()?.Id
+        : null;
+
+    /// <summary>
+    /// Ask the composer rule about this project's lists (task 6f248704): the <c>project</c>
+    /// surface in list view, <c>projectBoardColumn</c> on a board.
+    /// </summary>
+    /// <remarks>
+    /// Each list's owner, privacy and roster come from <c>listMembers</c>, which answers from the
+    /// cache, so this works offline. A list the cache cannot describe is left out of the question
+    /// rather than guessed at. Asked once per project opened: a card moving does not change who
+    /// may add.
+    /// </remarks>
+    private async Task LoadComposerAsync(string projectId, CancellationToken cancellationToken)
+    {
+        var lists = new List<object>();
+        string? viewer = null;
+        foreach (var listId in _answer?.RowListIds ?? [])
+        {
+            var settings = await ComposerLists.ReadAsync(_core, listId, cancellationToken);
+            if (projectId != _projectId)
+            {
+                return;
+            }
+            if (settings is null)
+            {
+                continue;
+            }
+            if (!string.IsNullOrEmpty(settings.CurrentUserId))
+            {
+                viewer = settings.CurrentUserId;
+            }
+            lists.Add(ComposerLists.From(settings));
+        }
+        _composer = viewer is null || lists.Count == 0
+            ? null
+            : AstridClient.Composer(IsListMode ? "project" : "projectBoardColumn", null, lists,
+                viewer, "regular");
+        RaiseComposer();
+    }
 
     /// <summary>Send the next task to another of the project's lists.</summary>
     public void PickNewTaskList(string listId)
@@ -217,9 +299,9 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             // An empty title is a stray Enter, not a task.
             return false;
         }
-        var listId = _newTaskListPicked
-            ?? await NewTaskListIdAsync(groupListId, cancellationToken)
-            ?? _newTaskListId;
+        var listId = Addable(_newTaskListPicked)
+            ?? Addable(await NewTaskListIdAsync(groupListId, cancellationToken))
+            ?? NewTaskListId;
         if (string.IsNullOrEmpty(listId))
         {
             return false;
@@ -257,6 +339,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
         Raise(nameof(NewTaskListId));
         Raise(nameof(NewTaskListName));
         Raise(nameof(CanAddTask));
+        Raise(nameof(CanPickNewTaskList));
         Raise(nameof(NewTaskListChoices));
     }
 
@@ -345,6 +428,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             // The switch's choice was for the project it was made on, and so was the composer's.
             _viewModeAsked = null;
             _newTaskListPicked = null;
+            _composer = null;
         }
         _projectId = projectId;
         IsLoading = true;
@@ -353,6 +437,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             await LoadListNamesAsync(cancellationToken);
             await ReloadRowsAsync(cancellationToken);
             await Goals.LoadForProjectAsync(projectId, cancellationToken);
+            await LoadComposerAsync(projectId, cancellationToken);
         }
         finally
         {

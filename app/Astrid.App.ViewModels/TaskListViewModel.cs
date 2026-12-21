@@ -391,28 +391,11 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             {
                 _viewerId = settings.CurrentUserId;
             }
-            list = ComposerList(settings);
+            list = ComposerLists.From(settings);
         }
         _composerList = list;
         AskComposer();
     }
-
-    /// <summary>
-    /// The list in the core's wire shape, as far as the cache describes it. A privacy the core
-    /// does not know is left out rather than sent: an unknown value would fail the whole question.
-    /// </summary>
-    private static object ComposerList(ListSettings settings) => new
-    {
-        id = settings.ListId,
-        name = settings.Name,
-        ownerId = settings.OwnerId,
-        privacy = settings.Privacy?.ToUpperInvariant() is "PRIVATE" or "SHARED" or "PUBLIC"
-            ? settings.Privacy.ToUpperInvariant()
-            : null,
-        listMembers = settings.Members
-            .Select(member => new { userId = member.UserId, role = member.Role })
-            .ToArray(),
-    };
 
     /// <summary>My Tasks and the other views the core assembles: no list to ask about.</summary>
     private bool IsSynthesisedView => string.IsNullOrEmpty(ListId) || ChangeNotification.IsVirtual(ListId);

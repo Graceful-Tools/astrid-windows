@@ -146,13 +146,27 @@ public sealed class AstridClient : IAstridCore, IDisposable
     /// <c>regular</c> (the sidebar and the list) or <c>wide</c> (the task pane open too). An
     /// answer that does not decode is the box as it always was.
     /// </remarks>
-    public static Composer Composer(object? list, string viewerId, string widthClass)
+    public static Composer Composer(object? list, string viewerId, string widthClass) =>
+        Composer("list", list, null, viewerId, widthClass);
+
+    /// <summary>
+    /// The composer on any surface (task 6f248704): <c>list</c>, <c>boardColumn</c>,
+    /// <c>project</c> or <c>projectBoardColumn</c>.
+    /// </summary>
+    /// <remarks>
+    /// <paramref name="list"/> is the one list a list or board column is on; <paramref name="lists"/>
+    /// are a project's destinations, each in the core's wire shape. The core gates a project on any
+    /// one of them the viewer may add to, and offers only those in its <c>list</c> row.
+    /// </remarks>
+    public static Composer Composer(string surface, object? list, IReadOnlyList<object>? lists,
+        string viewerId, string widthClass)
     {
         var request = JsonSerializer.Serialize(new
         {
             kind = "composer",
-            surface = "list",
+            surface,
             list,
+            lists = lists ?? [],
             viewer = new { userId = viewerId },
             widthClass,
         });

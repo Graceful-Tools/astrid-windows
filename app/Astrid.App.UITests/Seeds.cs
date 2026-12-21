@@ -94,10 +94,13 @@ internal static class Seeds
             "INSERT OR REPLACE INTO projects (id, name, json) VALUES ('p1', $name, $json)",
             ("$name", BoardListName),
             ("$json", $$"""{"id":"p1","name":"{{BoardListName}}"}"""));
+        // The reader owns the list, as every list the server sends has an owner: with a reader
+        // signed in and no owner at all, the core's composer rule (task 6f248704) says nobody may
+        // add, and the columns draw no add field.
         Execute(connection,
             "INSERT OR REPLACE INTO lists (id, name, project_id, json) VALUES ('l1', $name, 'p1', $json)",
             ("$name", BoardListName),
-            ("$json", $$"""{"id":"l1","name":"{{BoardListName}}","projectId":"p1"}"""));
+            ("$json", $$"""{"id":"l1","name":"{{BoardListName}}","projectId":"p1","ownerId":"{{OwnerId}}"}"""));
 
         // Without this the app is signed in as nobody, and no card can be the reader's however it
         // is assigned — the credential file the launcher writes carries only a cookie.
