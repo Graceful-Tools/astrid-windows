@@ -151,6 +151,7 @@
                                                 <Button HorizontalAlignment="Stretch"
                                                         HorizontalContentAlignment="Stretch"
                                                         Tag="{x:Bind TitleKey}"
+                                                        AutomationProperties.Name="{x:Bind TitleKey, Converter={StaticResource PickTitle}}"
                                                         Click="OnQuickAddDueChosen">
                                                     <Grid ColumnSpacing="{StaticResource AstridSpace8}">
                                                         <Grid.ColumnDefinitions>

@@ -154,11 +154,13 @@ public sealed class ComposerTests
     }
 
     [Fact]
-    public async Task With_nobody_to_ask_about_the_options_stay_as_they_were_task_20517fb3()
+    public async Task With_nobody_to_ask_about_the_options_keep_their_order_and_gain_due_task_20517fb3()
     {
+        // Found by the UI smoke test: an offline session knows no reader, so the rule is never
+        // asked, and a fallback without due drew no due row at all.
         var view = await Open(new FakeCore().AnswerOk("rowsForList", NoRows()));
 
-        Assert.Equal(["priority", "who"], view.QuickAddRows);
+        Assert.Equal(["priority", "who", "due"], view.QuickAddRows);
     }
 
     [Fact]

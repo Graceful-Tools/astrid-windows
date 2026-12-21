@@ -351,11 +351,13 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     /// <remarks>
     /// The list a task goes to is the list that is open, so a <c>list</c> row has nothing to draw
     /// here and an id this shell does not know is not drawn either. With no answer (nobody known to
-    /// ask about), the flyout is what it always was: priority, then who.
+    /// ask about: local mode, an unreadable cache), the flyout keeps the order it always had,
+    /// priority then who, and adds the due row last: the rule puts due on every surface, and a
+    /// date needs no reader to pick it.
     /// </remarks>
     public IReadOnlyList<string> QuickAddRows =>
         Composer.Rows.Count == 0
-            ? ["priority", "who"]
+            ? ["priority", "who", "due"]
             : Composer.Rows.Select(row => row.Id).Where(id => id is "who" or "priority" or "due").ToList();
 
     /// <summary>The id of the task the box made last, or null.</summary>

@@ -277,6 +277,15 @@ public sealed class ShellSmokeTests
         // 1c84c554): the by-eye half.
         Shoot(app, "composer-1c84c554");
 
+        // The box's settings carry the composer's due row, arranged and asked for as they open
+        // (task 20517fb3). Picking a day closes them; the next task is born with it.
+        app.Invoke("Task settings");
+        Assert.True(
+            app.Sees("When"),
+            $"the settings have no due row; saw: {string.Join(", ", app.Names())}");
+        Shoot(app, "composer-due-20517fb3");
+        app.Invoke("Tomorrow");
+
         // Quick add leaves the task UNASSIGNED, and since task 3c0dfb73 an unassigned row's mark
         // opens the picker rather than completing: a row nobody owns asks whose it is first
         // (AITD-382, astrid-core CONTRACTS D62). So the accessibility name is "Options for …"
