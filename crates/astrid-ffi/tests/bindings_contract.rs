@@ -611,6 +611,8 @@ const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("SettingsSection", "SettingsSection"),
     ("SettingsTab", "SettingsTab"),
     ("SidebarProject", "SidebarProject"),
+    // The sidebar's two public sections (task cba2b772, core ADEV-1042/ADEV-1076).
+    ("SidebarPublicSection", "PublicSection"),
     ("SidebarSections", "Sections"),
     ("SummaryPart", "SummaryPart"),
     ("UserSummary", "User"),

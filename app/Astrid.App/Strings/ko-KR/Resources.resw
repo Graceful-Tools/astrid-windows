@@ -3076,4 +3076,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>작업 {0}개를 건너뛰었습니다: 더 이상 없습니다</value>
   </data>
+  <data name="navigation_public_lists" xml:space="preserve">
+    <value>공개 목록</value>
+  </data>
+  <data name="navigation_public_shared_lists" xml:space="preserve">
+    <value>공개 공유 목록</value>
+  </data>
+  <data name="navigation_see_all_collaborative" xml:space="preserve">
+    <value>모든 협업 목록 보기 →</value>
+  </data>
+  <data name="navigation_see_all_suggested" xml:space="preserve">
+    <value>모든 추천 목록 보기 →</value>
+  </data>
 </root>

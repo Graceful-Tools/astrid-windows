@@ -73,8 +73,74 @@ public class SidebarViewModelTests
         await sidebar.LoadAsync();
 
         Assert.Equal(
-            [0, 1, 2, 3],
-            new[] { sidebar.MyTasksRow, sidebar.FavoritesRow, sidebar.ProjectsRow, sidebar.ListsRow });
+            [0, 1, 2, 3, 4, 5],
+            new[]
+            {
+                sidebar.MyTasksRow, sidebar.FavoritesRow, sidebar.ProjectsRow, sidebar.ListsRow,
+                sidebar.PublicSharedListsRow, sidebar.PublicListsRow,
+            });
+    }
+
+    private static object PublicSection(int total, bool seeAll, params string[] names) => new
+    {
+        lists = names.Select(name => new { id = "p-" + name, name, privacy = "PUBLIC" }).ToArray(),
+        total,
+        seeAll,
+    };
+
+    /// <summary>
+    /// Regression, task cba2b772 (core ADEV-1042/ADEV-1076, D80): the two public sections are the
+    /// core's answer, capped and with "See all" already decided. Windows drew neither; web draws
+    /// both under Lists. The shell binds what arrives and counts nothing.
+    /// </summary>
+    [Fact]
+    public async Task The_public_sections_are_the_cores_capped_answer_task_cba2b772()
+    {
+        var core = Core(new
+        {
+            order = new[] { "myTasks", "favorites", "projects", "lists", "publicSharedLists", "publicLists" },
+            favorites = Array.Empty<object>(),
+            lists = Array.Empty<object>(),
+            publicSharedLists = PublicSection(3, true, "Book club", "Garden"),
+            publicLists = PublicSection(1, false, "Packing"),
+        });
+        var sidebar = new SidebarViewModel(core);
+
+        await sidebar.LoadAsync();
+
+        Assert.Equal(["Book club", "Garden"], sidebar.PublicSharedLists.Select(list => list.Name));
+        Assert.Equal(["Packing"], sidebar.PublicLists.Select(list => list.Name));
+        Assert.True(sidebar.ShowsPublicSharedLists);
+        Assert.True(sidebar.ShowsPublicLists);
+        Assert.True(sidebar.PublicSharedListsSeeAll);
+        Assert.False(sidebar.PublicListsSeeAll);
+    }
+
+    /// <summary>
+    /// Task cba2b772: no section from the core (no catalogue yet, or nothing left once the reader's
+    /// own lists are dropped) draws no heading, and a section the server's <c>public_lists</c> flag
+    /// has taken away is not drawn from a catalogue cached before it went.
+    /// </summary>
+    [Fact]
+    public async Task No_public_section_is_drawn_that_the_core_or_the_flag_withholds_task_cba2b772()
+    {
+        var core = Core(new
+        {
+            favorites = Array.Empty<object>(),
+            lists = Array.Empty<object>(),
+            publicSharedLists = (object?)null,
+            publicLists = PublicSection(1, false, "Packing"),
+        });
+        var sidebar = new SidebarViewModel(core);
+
+        await sidebar.LoadAsync();
+        Assert.False(sidebar.ShowsPublicSharedLists);
+        Assert.Empty(sidebar.PublicSharedLists);
+        Assert.True(sidebar.ShowsPublicLists);
+
+        sidebar.PublicSectionsAllowed = false;
+        Assert.False(sidebar.ShowsPublicLists);
+        Assert.False(sidebar.PublicListsSeeAll);
     }
 
     /// <summary>
@@ -96,9 +162,11 @@ public class SidebarViewModelTests
         await sidebar.LoadAsync();
 
         Assert.Equal(0, sidebar.ListsRow);
-        Assert.Equal(1, sidebar.MyTasksRow);
-        Assert.Equal(2, sidebar.ProjectsRow);
-        Assert.Equal(3, sidebar.FavoritesRow);
+        Assert.Equal(1, sidebar.PublicListsRow);
+        Assert.Equal(2, sidebar.MyTasksRow);
+        Assert.Equal(3, sidebar.ProjectsRow);
+        Assert.Equal(4, sidebar.FavoritesRow);
+        Assert.Equal(5, sidebar.PublicSharedListsRow);
     }
 
     /// <summary>

@@ -3076,4 +3076,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>Пропущено {0} задачи: не найдены</value>
   </data>
+  <data name="navigation_public_lists" xml:space="preserve">
+    <value>Публичные списки</value>
+  </data>
+  <data name="navigation_public_shared_lists" xml:space="preserve">
+    <value>Общие публичные списки</value>
+  </data>
+  <data name="navigation_see_all_collaborative" xml:space="preserve">
+    <value>Все общие списки →</value>
+  </data>
+  <data name="navigation_see_all_suggested" xml:space="preserve">
+    <value>Все рекомендуемые списки →</value>
+  </data>
 </root>

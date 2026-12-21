@@ -3076,4 +3076,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>已跳过 {0} 个任务：已不存在</value>
   </data>
+  <data name="navigation_public_lists" xml:space="preserve">
+    <value>公开清单</value>
+  </data>
+  <data name="navigation_public_shared_lists" xml:space="preserve">
+    <value>公开共享清单</value>
+  </data>
+  <data name="navigation_see_all_collaborative" xml:space="preserve">
+    <value>查看所有协作清单 →</value>
+  </data>
+  <data name="navigation_see_all_suggested" xml:space="preserve">
+    <value>查看所有推荐清单 →</value>
+  </data>
 </root>

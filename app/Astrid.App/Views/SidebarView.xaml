@@ -204,6 +204,8 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <!--
                     Selection is no longer stated here (astrid-core DS5, task 787c7aa5).
@@ -350,6 +352,48 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 </StackPanel>
+
+                <!--
+                    The two public sections (task cba2b772, core ADEV-1042/ADEV-1076, D80): public
+                    lists the reader does not manage, at most two each, and "See all" when there
+                    are more. All of it is the core's answer, read from the last catalogue it
+                    fetched. A row opens the list to read; copying is the browser's, behind
+                    "See all". Their headings are the catalog's words, set in code because a flat
+                    key cannot be an x:Uid.
+                -->
+                <StackPanel Grid.Row="{x:Bind Shell.Sidebar.PublicSharedListsRow, Mode=OneWay}"
+                            Spacing="{StaticResource AstridSpace4}"
+                            Visibility="{x:Bind Shell.Sidebar.ShowsPublicSharedLists, Mode=OneWay, Converter={StaticResource Visible}}">
+                <TextBlock x:Name="PublicSharedListsHeading"
+                           Style="{StaticResource SidebarSectionHeadingStyle}" />
+                <ListView x:Name="PublicSharedListsList"
+                          ItemsSource="{x:Bind Shell.Sidebar.PublicSharedLists, Mode=OneWay}"
+                          IsItemClickEnabled="True"
+                          ItemClick="OnOpenSidebarPublicList"
+                          ItemContainerStyle="{StaticResource SidebarRowStyle}"
+                          ItemTemplate="{StaticResource SidebarRowTemplate}"
+                          SelectionMode="None" />
+                <HyperlinkButton x:Name="PublicSharedListsSeeAll"
+                                 Click="OnSeeAllPublicLists"
+                                 Visibility="{x:Bind Shell.Sidebar.PublicSharedListsSeeAll, Mode=OneWay, Converter={StaticResource Visible}}" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="{x:Bind Shell.Sidebar.PublicListsRow, Mode=OneWay}"
+                            Spacing="{StaticResource AstridSpace4}"
+                            Visibility="{x:Bind Shell.Sidebar.ShowsPublicLists, Mode=OneWay, Converter={StaticResource Visible}}">
+                <TextBlock x:Name="PublicListsHeading"
+                           Style="{StaticResource SidebarSectionHeadingStyle}" />
+                <ListView x:Name="PublicListsList"
+                          ItemsSource="{x:Bind Shell.Sidebar.PublicLists, Mode=OneWay}"
+                          IsItemClickEnabled="True"
+                          ItemClick="OnOpenSidebarPublicList"
+                          ItemContainerStyle="{StaticResource SidebarRowStyle}"
+                          ItemTemplate="{StaticResource SidebarRowTemplate}"
+                          SelectionMode="None" />
+                <HyperlinkButton x:Name="PublicListsSeeAll"
+                                 Click="OnSeeAllPublicLists"
+                                 Visibility="{x:Bind Shell.Sidebar.PublicListsSeeAll, Mode=OneWay, Converter={StaticResource Visible}}" />
+                </StackPanel>
             </Grid>
         </ScrollViewer>
 
@@ -366,7 +410,7 @@
                 as the flyout opens; copying one puts it in this account and opens it.
                 Gone when the server's public_lists flag is off (task 01666956).
             -->
-            <Button x:Uid="public_lists_button" Grid.Column="2"
+            <Button x:Uid="public_lists_button" x:Name="PublicListsButton" Grid.Column="2"
                     Visibility="{x:Bind Shell.PublicListsEnabled, Mode=OneWay, Converter={StaticResource Visible}}"
                     Width="32" Height="32"
                     Padding="0"

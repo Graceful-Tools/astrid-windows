@@ -123,6 +123,49 @@ public sealed class HotkeyAndFeaturesTests
         Assert.True(shell.PublicListsEnabled);
     }
 
+    private static FakeCore SyncingCore(bool? publicLists) => new FakeCore()
+        .AnswerOk("isSignedIn", new { signedIn = true, waitingForCallback = false })
+        .AnswerOk("rowsForList", new { total = 0, offset = 0, rows = Array.Empty<object>() })
+        .AnswerOk("outboxStats", new { hasUnsentWork = false })
+        .AnswerOk("notifications", new { unreadCount = 0, notifications = Array.Empty<object>() })
+        .AnswerOk("features", new { publicLists })
+        .AnswerOk("publicLists", Array.Empty<object>())
+        .AnswerOk("sync", new { fetched = true });
+
+    /// <summary>
+    /// Regression, task cba2b772 (core ADEV-1076, D80): the sidebar's public sections come from
+    /// the last catalogue the core fetched, so the shell asks for it once, after the first sync
+    /// that reached the server. It is not asked again on every pass, which is a network call the
+    /// sidebar does not need several times a minute.
+    /// </summary>
+    [Fact]
+    public async Task The_public_catalogue_is_fetched_once_for_the_sidebar_task_cba2b772()
+    {
+        var core = SyncingCore(publicLists: true);
+        using var shell = new ShellViewModel(core, RunInline);
+
+        await shell.StartAsync();
+        await shell.SyncAsync();
+
+        Assert.Equal(1, core.SentKinds().Count(kind => kind == "publicLists"));
+        // And the sidebar is read again after it, so the sections appear without waiting a pass.
+        var kinds = core.SentKinds().ToList();
+        Assert.Contains("sidebar", kinds.Skip(kinds.IndexOf("publicLists")));
+    }
+
+    /// <summary>Task cba2b772: with the server's flag off there is no catalogue to ask for.</summary>
+    [Fact]
+    public async Task No_public_catalogue_is_fetched_with_the_flag_off_task_cba2b772()
+    {
+        var core = SyncingCore(publicLists: false);
+        using var shell = new ShellViewModel(core, RunInline);
+
+        await shell.StartAsync();
+
+        Assert.DoesNotContain("publicLists", core.SentKinds());
+        Assert.False(shell.Sidebar.PublicSectionsAllowed);
+    }
+
     /// <summary>The three answers to "whose task is this?", as the row draws them.</summary>
     [Fact]
     public void A_row_says_which_leading_control_it_wears()

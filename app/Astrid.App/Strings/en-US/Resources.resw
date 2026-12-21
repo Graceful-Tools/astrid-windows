@@ -3079,4 +3079,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>{0} tasks skipped: they're no longer here</value>
   </data>
+  <data name="navigation_public_lists" xml:space="preserve">
+    <value>Public Lists</value>
+  </data>
+  <data name="navigation_public_shared_lists" xml:space="preserve">
+    <value>Public Shared Lists</value>
+  </data>
+  <data name="navigation_see_all_collaborative" xml:space="preserve">
+    <value>See all collaborative lists →</value>
+  </data>
+  <data name="navigation_see_all_suggested" xml:space="preserve">
+    <value>See all suggested lists →</value>
+  </data>
 </root>

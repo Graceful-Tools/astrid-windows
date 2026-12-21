@@ -3076,4 +3076,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>{0} tarefas ignoradas: já não existem</value>
   </data>
+  <data name="navigation_public_lists" xml:space="preserve">
+    <value>Listas Públicas</value>
+  </data>
+  <data name="navigation_public_shared_lists" xml:space="preserve">
+    <value>Listas Públicas Compartilhadas</value>
+  </data>
+  <data name="navigation_see_all_collaborative" xml:space="preserve">
+    <value>Ver todas as listas colaborativas →</value>
+  </data>
+  <data name="navigation_see_all_suggested" xml:space="preserve">
+    <value>Ver todas as listas sugeridas →</value>
+  </data>
 </root>
