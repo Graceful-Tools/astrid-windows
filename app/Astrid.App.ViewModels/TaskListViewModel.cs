@@ -309,6 +309,122 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         // the rows that have just been cleared for this one.
         await LoadWindowAsync(++_generation, cancellationToken);
         await LoadQuickAddDefaultsAsync(cancellationToken);
+        await LoadComposerAsync(_generation, cancellationToken);
+    }
+
+    // ── The composer (task 1c84c554, astrid-core ADEV-943) ─────────────────────────────────────
+
+    private Composer _composer = new();
+    private object? _composerList;
+    private string? _viewerId;
+    private string _widthClass = "regular";
+
+    /// <summary>
+    /// What the add-task box shows and does on the open list: the core's <c>composer</c> answer
+    /// for the <c>list</c> surface. Never null.
+    /// </summary>
+    /// <remarks>
+    /// The box used to decide for itself. It was drawn on every list, so a read-only seat got a box
+    /// whose every add the server refused, and it always said the same words. Whether this reader
+    /// may add, what the box says, and whether the new task opens are the core's now.
+    /// </remarks>
+    public Composer Composer
+    {
+        get => _composer;
+        private set
+        {
+            if (Set(ref _composer, value))
+            {
+                Raise(nameof(ComposerCanAdd));
+            }
+        }
+    }
+
+    /// <summary>Whether the box is drawn: the rule's gate.</summary>
+    public bool ComposerCanAdd => Composer.CanAdd;
+
+    /// <summary>The id of the task the box made last, or null.</summary>
+    public string? LastCreatedTaskId { get; private set; }
+
+    /// <summary>
+    /// How much room the list has: <c>regular</c> beside the sidebar, <c>wide</c> with the task
+    /// pane open as well. The rule picks the prompt from it, and it is re-asked when it changes.
+    /// </summary>
+    public void SetComposerWidth(bool wide)
+    {
+        var widthClass = wide ? "wide" : "regular";
+        if (widthClass == _widthClass)
+        {
+            return;
+        }
+        _widthClass = widthClass;
+        AskComposer();
+    }
+
+    /// <summary>
+    /// Gather what the rule asks about the open list, then ask it.
+    /// </summary>
+    /// <remarks>
+    /// A real list's owner, privacy and roster come from <c>listMembers</c>, which answers from the
+    /// cache, so this never waits on the network and works offline. It also says who is reading.
+    /// A synthesised view such as My Tasks has no list, and is asked about with the reader the
+    /// last real list named. With nobody known to ask about, the box stays as it was: guessing a
+    /// reader the rule would then refuse would hide the box from somebody who may add.
+    /// </remarks>
+    private async Task LoadComposerAsync(int generation, CancellationToken cancellationToken)
+    {
+        object? list = null;
+        if (!IsSynthesisedView)
+        {
+            var response = await _core.CallAsync(Commands.ListMembers(ListId), cancellationToken);
+            if (generation != _generation)
+            {
+                return;
+            }
+            if (!response.Ok || response.Read<ListSettings>() is not { } settings)
+            {
+                Composer = new Composer();
+                _composerList = null;
+                return;
+            }
+            if (!string.IsNullOrEmpty(settings.CurrentUserId))
+            {
+                _viewerId = settings.CurrentUserId;
+            }
+            list = ComposerList(settings);
+        }
+        _composerList = list;
+        AskComposer();
+    }
+
+    /// <summary>
+    /// The list in the core's wire shape, as far as the cache describes it. A privacy the core
+    /// does not know is left out rather than sent: an unknown value would fail the whole question.
+    /// </summary>
+    private static object ComposerList(ListSettings settings) => new
+    {
+        id = settings.ListId,
+        name = settings.Name,
+        ownerId = settings.OwnerId,
+        privacy = settings.Privacy?.ToUpperInvariant() is "PRIVATE" or "SHARED" or "PUBLIC"
+            ? settings.Privacy.ToUpperInvariant()
+            : null,
+        listMembers = settings.Members
+            .Select(member => new { userId = member.UserId, role = member.Role })
+            .ToArray(),
+    };
+
+    /// <summary>My Tasks and the other views the core assembles: no list to ask about.</summary>
+    private bool IsSynthesisedView => string.IsNullOrEmpty(ListId) || ChangeNotification.IsVirtual(ListId);
+
+    private void AskComposer()
+    {
+        if (string.IsNullOrEmpty(_viewerId) || (_composerList is null && !IsSynthesisedView))
+        {
+            Composer = new Composer();
+            return;
+        }
+        Composer = AstridClient.Composer(_composerList, _viewerId, _widthClass);
     }
 
     /// <summary>
@@ -867,6 +983,10 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         {
             return false;
         }
+        LastCreatedTaskId = response.Value.TryGetProperty("id", out var id)
+                            && id.ValueKind == System.Text.Json.JsonValueKind.String
+            ? id.GetString()
+            : null;
         LastCreatedTitle = response.Value.TryGetProperty("title", out var made)
                            && made.GetString() is { Length: > 0 } named
             ? named

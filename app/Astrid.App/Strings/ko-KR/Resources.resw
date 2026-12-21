@@ -3076,4 +3076,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>작업 {0}개를 건너뛰었습니다: 더 이상 없습니다</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>새 작업 추가</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>작업 추가...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>작업 추가</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>이 목록에 작업 추가</value>
+  </data>
 </root>

@@ -3076,4 +3076,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>{0} tareas omitidas: ya no existen</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>Añadir una tarea nueva</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>Añadir una tarea...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>Agregar tarea</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>Añadir una tarea a esta lista</value>
+  </data>
 </root>

@@ -3076,4 +3076,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>{0} tâches ignorées : elles n’existent plus</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>Ajouter une nouvelle tâche</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>Ajouter une tâche...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>Ajouter une tâche</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>Ajouter une tâche à cette liste</value>
+  </data>
 </root>

@@ -3069,4 +3069,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>{0} Aufgaben übersprungen: nicht mehr vorhanden</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>Neue Aufgabe hinzufügen</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>Aufgabe hinzufügen...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>Aufgabe hinzufügen</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>Aufgabe zu dieser Liste hinzufügen</value>
+  </data>
 </root>

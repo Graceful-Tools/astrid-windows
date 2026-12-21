@@ -3076,4 +3076,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>{0} attività saltate: non esistono più</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>Aggiungi una nuova attività</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>Aggiungi un'attività...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>Aggiungi attività</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>Aggiungi un'attività a questo elenco</value>
+  </data>
 </root>

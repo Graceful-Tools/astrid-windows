@@ -3076,4 +3076,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>Пропущено {0} задачи: не найдены</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>Добавить новую задачу</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>Добавить задачу...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>Добавить задачу</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>Добавить задачу в этот список</value>
+  </data>
 </root>

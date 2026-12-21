@@ -35,7 +35,13 @@
             the item container's own 12 of padding, the checkbox here starts where a row's does,
             and the card's edges line up with the row cards' (task 90d0306e).
         -->
-        <Border Grid.Row="0" Margin="12,0,12,8"
+        <!--
+            Drawn only where the reader may add: the core's composer gate (task 1c84c554). A
+            read-only seat used to get a box whose every add the server refused.
+        -->
+        <Grid Grid.Row="0"
+              Visibility="{x:Bind Shell.Tasks.ComposerCanAdd, Mode=OneWay, Converter={StaticResource Visible}}">
+        <Border Margin="12,0,12,8"
                 VerticalAlignment="Top"
                 Visibility="{x:Bind Shell.ShowsListRows, Mode=OneWay, Converter={StaticResource Visible}}"
                 Padding="12,10"
@@ -178,6 +184,7 @@
                            Visibility="Collapsed" />
             </Grid>
         </Border>
+        </Grid>
 
         <!--
             The selection is the view model's (the core's selection rule, task ea9b2075), and

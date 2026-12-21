@@ -3076,4 +3076,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>{0} 件のタスクをスキップしました: 見つかりません</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>新しいタスクを追加</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>タスクを追加...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>タスクを追加</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>このリストにタスクを追加</value>
+  </data>
 </root>

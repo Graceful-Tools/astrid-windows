@@ -2090,6 +2090,54 @@ public sealed record RecentlyCompletedWindow
 }
 
 /// <summary>
+/// What the add-task input shows and does on one surface — the core's <c>composer</c> answer
+/// (task 1c84c554, astrid-core ADEV-943).
+/// </summary>
+/// <remarks>
+/// The defaults are what this shell's box did before it asked: always drawn, the short prompt, and
+/// staying put for the next title. So an answer that does not decode changes nothing.
+/// </remarks>
+public sealed record Composer
+{
+    /// <summary>Whether this reader may add here at all.</summary>
+    [JsonPropertyName("canAdd")] public bool CanAdd { get; init; } = true;
+
+    /// <summary>Cannot add, but may copy the list's tasks into their own: a public list.</summary>
+    [JsonPropertyName("copyOnly")] public bool CopyOnly { get; init; }
+
+    /// <summary><c>inline</c> or <c>fixedBottom</c>.</summary>
+    [JsonPropertyName("placement")] public string Placement { get; init; } = "inline";
+
+    /// <summary><c>oneColumn</c>, <c>twoColumn</c> or <c>threeColumn</c>.</summary>
+    [JsonPropertyName("layout")] public string Layout { get; init; } = "twoColumn";
+
+    [JsonPropertyName("placeholder")] public ComposerPrompt Placeholder { get; init; } = new();
+
+    /// <summary>The options sheet's rows, in order: <c>list</c>, <c>who</c>, <c>priority</c>, <c>due</c>.</summary>
+    [JsonPropertyName("rows")] public IReadOnlyList<ComposerRow> Rows { get; init; } = [];
+
+    /// <summary><c>openTask</c> or <c>stay</c>.</summary>
+    [JsonPropertyName("afterCreate")] public string AfterCreate { get; init; } = "stay";
+
+    /// <summary>Whether the new task opens once it exists.</summary>
+    public bool OpensCreatedTask => AfterCreate == "openTask";
+}
+
+/// <summary>The composer's prompt: a key, and the list's name for the prompt that names it.</summary>
+public sealed record ComposerPrompt
+{
+    [JsonPropertyName("key")] public string Key { get; init; } = "tasks.addTaskShort";
+
+    [JsonPropertyName("listName")] public string? ListName { get; init; }
+}
+
+/// <summary>One row of the composer's options sheet. Ids are stable.</summary>
+public sealed record ComposerRow
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+}
+
+/// <summary>
 /// One row of a list's Recently completed window picker — the core's <c>recentlyCompletedPicks</c>
 /// rule (task abacbc78, astrid-core ADEV-577), web's presets in web's order.
 /// </summary>

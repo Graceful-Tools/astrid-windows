@@ -3076,4 +3076,16 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>已跳过 {0} 个任务：已不存在</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>添加新任务</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>添加任务...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>添加任务</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>向此列表添加任务</value>
+  </data>
 </root>
