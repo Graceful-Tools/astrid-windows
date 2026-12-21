@@ -118,6 +118,7 @@ public sealed class SidebarViewModel : ObservableObject
             // web's: the Projects section is a second way in, not a move.
             _projects = sections.Projects ?? [];
             Rebuild();
+            Arrange(sections.Order);
 
             // Keep the open list open across a refresh. Re-selecting by identity would drop the
             // selection every time the list was re-fetched, which is several times a minute.
@@ -194,6 +195,65 @@ public sealed class SidebarViewModel : ObservableObject
         {
             target.RemoveAt(target.Count - 1);
         }
+    }
+
+    /// <summary>
+    /// The sections this sidebar draws, by the core's name for each, in the order the XAML
+    /// declares them.
+    /// </summary>
+    /// <remarks>
+    /// This is not an order the shell chooses. It decides only the place of a section the core's
+    /// <c>order</c> leaves out, which a core older than ADEV-1042 does for all of them. Then the
+    /// sidebar stays as it was drawn before it asked.
+    /// </remarks>
+    private static readonly string[] DrawnSections = ["myTasks", "favorites", "lists", "projects"];
+
+    private int[] _rows = [0, 1, 2, 3];
+
+    /// <summary>The row of the sidebar's section grid that My Tasks sits in (task cba2b772).</summary>
+    public int MyTasksRow => _rows[0];
+
+    /// <summary>The row the Favourites section sits in.</summary>
+    public int FavoritesRow => _rows[1];
+
+    /// <summary>The row the Lists section sits in.</summary>
+    public int ListsRow => _rows[2];
+
+    /// <summary>The row the Projects section sits in.</summary>
+    public int ProjectsRow => _rows[3];
+
+    /// <summary>
+    /// Place each section where the core's <c>order</c> puts it (task cba2b772, core ADEV-1042).
+    /// </summary>
+    /// <remarks>
+    /// A name in the order that this shell has no section for, such as the public sections, takes
+    /// no row. A section the order leaves out goes after the ones it names, so no section can be
+    /// lost. The rows are ranks, 0 to 3, so the grid needs only four.
+    /// </remarks>
+    private void Arrange(IReadOnlyList<string> order)
+    {
+        int Rank(int drawn)
+        {
+            var named = order.Select((name, at) => (name, at))
+                .FirstOrDefault(entry => entry.name == DrawnSections[drawn]);
+            return named.name is null ? order.Count + drawn : named.at;
+        }
+
+        var ranked = Enumerable.Range(0, DrawnSections.Length).OrderBy(Rank).ToList();
+        var rows = new int[DrawnSections.Length];
+        for (var row = 0; row < ranked.Count; row++)
+        {
+            rows[ranked[row]] = row;
+        }
+        if (rows.SequenceEqual(_rows))
+        {
+            return;
+        }
+        _rows = rows;
+        Raise(nameof(MyTasksRow));
+        Raise(nameof(FavoritesRow));
+        Raise(nameof(ListsRow));
+        Raise(nameof(ProjectsRow));
     }
 
     /// <summary>The projects as the core last sent them, before the expansion is applied.</summary>

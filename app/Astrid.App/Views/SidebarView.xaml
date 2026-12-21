@@ -192,7 +192,19 @@
         </StackPanel>
 
         <ScrollViewer Grid.Row="1">
-            <StackPanel Margin="12,8,12,8" Spacing="{StaticResource AstridSpace4}">
+            <!--
+                The sections go down the side in the order the core sends (task cba2b772, core
+                ADEV-1042, D80): each section is one group below, and its row comes from the
+                core's `order`, not from where it sits in this file. Web puts Projects above
+                Lists, and this sidebar now does the same because the core says so.
+            -->
+            <Grid Margin="12,8,12,8" RowSpacing="{StaticResource AstridSpace4}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <!--
                     Selection is no longer stated here (astrid-core DS5, task 787c7aa5).
 
@@ -214,12 +226,15 @@
                     lists, which is why it is its own collection.
                 -->
                 <ListView x:Name="MyTasksList"
+                          Grid.Row="{x:Bind Shell.Sidebar.MyTasksRow, Mode=OneWay}"
                           ItemsSource="{x:Bind Shell.Sidebar.MyTasks, Mode=OneWay}"
                           SelectionChanged="OnListSelected"
                           ItemContainerStyle="{StaticResource SidebarRowStyle}"
                           ItemTemplate="{StaticResource SidebarRowTemplate}"
                           SelectionMode="Single" />
 
+                <StackPanel Grid.Row="{x:Bind Shell.Sidebar.FavoritesRow, Mode=OneWay}"
+                            Spacing="{StaticResource AstridSpace4}">
                 <TextBlock x:Uid="favourites" Text="Favourites"
                            Margin="8,12,8,2"
                            FontSize="{StaticResource AstridTypeCompactLabelSize}"
@@ -235,7 +250,10 @@
                           ItemContainerStyle="{StaticResource SidebarRowStyle}"
                           ItemTemplate="{StaticResource SidebarRowTemplate}"
                           SelectionMode="Single" />
+                </StackPanel>
 
+                <StackPanel Grid.Row="{x:Bind Shell.Sidebar.ListsRow, Mode=OneWay}"
+                            Spacing="{StaticResource AstridSpace4}">
                 <TextBlock x:Uid="lists" Text="Lists"
                            Margin="8,12,8,2"
                            FontSize="{StaticResource AstridTypeCompactLabelSize}"
@@ -250,6 +268,7 @@
                           ItemContainerStyle="{StaticResource SidebarRowStyle}"
                           ItemTemplate="{StaticResource SidebarRowTemplate}"
                           SelectionMode="Single" />
+                </StackPanel>
 
                 <!--
                     Projects (task f8b844dd; core AWTD-1681). Tapping a project opens its board;
@@ -259,12 +278,14 @@
                     it reads the project_mode flag itself and sends no section rather than an
                     empty one, so the heading follows that and not Projects.Count directly.
 
-                    A list under a project is ALSO in the Lists section above — the core is
+                    A list under a project is ALSO in the Lists section — the core is
                     explicit that this is a second way in and not a move, as the web is. So these
                     are plain buttons rather than a fourth ListView: the selection highlight has
                     one home, which is the row in Lists, and OnListSelected keeps its three
                     named views rather than an unbounded set of nested ones.
                 -->
+                <StackPanel Grid.Row="{x:Bind Shell.Sidebar.ProjectsRow, Mode=OneWay}"
+                            Spacing="{StaticResource AstridSpace4}">
                 <TextBlock x:Uid="projects" Text="Projects"
                            Style="{StaticResource SidebarSectionHeadingStyle}"
                            Visibility="{x:Bind Shell.Sidebar.ShowsProjects, Mode=OneWay, Converter={StaticResource Visible}}" />
@@ -328,7 +349,8 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </StackPanel>
+                </StackPanel>
+            </Grid>
         </ScrollViewer>
 
         <!-- The same shape as quick add, because it is the same gesture one column over. -->

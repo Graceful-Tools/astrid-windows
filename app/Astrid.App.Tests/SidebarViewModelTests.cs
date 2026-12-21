@@ -54,6 +54,54 @@ public class SidebarViewModelTests
     }
 
     /// <summary>
+    /// Regression, task cba2b772 (core ADEV-1042, D80): the sections go down the side in the
+    /// order the core sends. Windows drew Lists above Projects, where web, and the core's
+    /// <c>order</c>, put Projects first. The shell lays the sections out by that order rather
+    /// than by where each sits in the XAML.
+    /// </summary>
+    [Fact]
+    public async Task The_sections_go_down_the_side_in_the_cores_order()
+    {
+        var core = Core(new
+        {
+            order = new[] { "myTasks", "favorites", "projects", "lists", "publicSharedLists", "publicLists" },
+            favorites = Array.Empty<object>(),
+            lists = Array.Empty<object>(),
+        });
+        var sidebar = new SidebarViewModel(core);
+
+        await sidebar.LoadAsync();
+
+        Assert.Equal(
+            [0, 1, 2, 3],
+            new[] { sidebar.MyTasksRow, sidebar.FavoritesRow, sidebar.ProjectsRow, sidebar.ListsRow });
+    }
+
+    /// <summary>
+    /// Task cba2b772: whatever order the core sends is the one drawn, including one this shell has
+    /// never drawn before. A name the shell has no section for is skipped, and a section the
+    /// order leaves out goes below the ones it names, so nothing is lost.
+    /// </summary>
+    [Fact]
+    public async Task Any_order_the_core_sends_is_the_one_drawn()
+    {
+        var core = Core(new
+        {
+            order = new[] { "lists", "publicLists", "myTasks", "projects" },
+            favorites = Array.Empty<object>(),
+            lists = Array.Empty<object>(),
+        });
+        var sidebar = new SidebarViewModel(core);
+
+        await sidebar.LoadAsync();
+
+        Assert.Equal(0, sidebar.ListsRow);
+        Assert.Equal(1, sidebar.MyTasksRow);
+        Assert.Equal(2, sidebar.ProjectsRow);
+        Assert.Equal(3, sidebar.FavoritesRow);
+    }
+
+    /// <summary>
     /// Regression, task 8d37457b: "Astrid Windows To-do is 124 tasks" beside a list holding a
     /// dozen open ones. The badge arrives on the entry, already the open count.
     /// </summary>

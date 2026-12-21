@@ -478,6 +478,13 @@ public sealed record RowWindow
 public sealed record SidebarSections
 {
     /// <summary>
+    /// The sections top to bottom, by the name of the field that holds each one: the core's
+    /// <c>SECTION_ORDER</c> (task cba2b772, core ADEV-1042, D80). The shell lays its sections
+    /// out by this and does not keep an order of its own. Empty from a core older than ADEV-1042.
+    /// </summary>
+    [JsonPropertyName("order")] public IReadOnlyList<string> Order { get; init; } = [];
+
+    /// <summary>
     /// My Tasks: what you are holding, wherever it lives. Above the favourites, because it is the
     /// view the app opens on rather than one of the lists.
     /// </summary>
