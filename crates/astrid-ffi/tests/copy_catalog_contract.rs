@@ -157,6 +157,31 @@ const NOT_SAID: &[(&str, &str)] = &[
          scope edits. Task e45ff066 draws the project's layer only, whose unset fields say \
          'Default (…)'; the word is in every resw, but nothing here asks for it.",
     ),
+    // Three rules that arrived with the pin bump of task e629ea50 (a7d7bad -> ae37d71). Each is a
+    // surface this shell still decides for itself; adopting the rule is its own task, and that task
+    // gives these keys their resw and fallback words and deletes the entries.
+    (
+        "done_since.",
+        "The `viewOptions` rule's Done-since periods (core ADEV-1043). This shell's view options \
+         do not ask the core for them yet; adopting the rule is filed from task e629ea50.",
+    ),
+    (
+        "empty.",
+        "The `emptyState` rule's messages (core ADEV-945/997). Each list view here still draws its \
+         own empty-state words from the resw; adopting the rule is filed from task e629ea50.",
+    ),
+    (
+        "lists.",
+        "The Sort & Filters sheet as a sync rule, `filter_picks::options` (core ADEV-1053, D81). \
+         This shell's filter sheet is built from `filter_picks::groups` and its `filter.*` words; \
+         the iOS-shaped sheet is not drawn here yet, filed from task e629ea50.",
+    ),
+    ("tasks.assignee", "As `lists.`: a heading of the Sort & Filters sheet not drawn here."),
+    ("tasks.completed", "As `lists.`: a pick of the Sort & Filters sheet not drawn here."),
+    ("tasks.due_date", "As `lists.`: a heading of the Sort & Filters sheet not drawn here."),
+    ("tasks.incomplete", "As `lists.`: a pick of the Sort & Filters sheet not drawn here."),
+    ("tasks.priority", "As `lists.`: a heading of the Sort & Filters sheet not drawn here."),
+    ("time.today", "As `lists.`: a due pick of the Sort & Filters sheet not drawn here."),
 ];
 
 /// Whether `key` is in [`NOT_SAID`], either by name or under a family entry ending in a dot.

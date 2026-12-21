@@ -493,7 +493,8 @@
                             </Grid>
                         </Button>
 
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource AstridSpace4}">
+                        <!-- Title to metadata is `layout.compact.row-meta-gap` (DS43, task e629ea50). -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource AstridRowMetaGap}">
                             <!--
                                 No ColumnSpacing: a Grid pays it beside a collapsed column too, so
                                 the hidden identifier pushed every title 8px right of its own

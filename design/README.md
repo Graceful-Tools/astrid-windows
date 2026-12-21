@@ -83,11 +83,11 @@ The sha to take is normally whatever `crates/astrid-ffi/Cargo.toml` pins, since 
 it. Taking a *newer* design revision than the pin is allowed — nothing here compiles — but say so
 in the commit, because the next person to read `REVISION` will assume it is the pin.
 
-**`REVISION` is AHEAD of the pin** (tasks `5988cf90`, `737b31a8`): `58fe8cb` (astrid-core `main`,
-2026-11-27) against the pin's `8205b54` (core's rewritten history, re-pinned in `150c31d`). The pin
-already has ADEV-215's compact `layout.*` tokens and the Thickness space scale; it lacks ADEV-217's
-type scale, and between the two revisions the only change to these three files is that addition
-to `AstridTokens.xaml`, so no brush moved. Close the gap at the next pin bump.
+**`REVISION` is the pin again** (task `e629ea50`): both are `ae37d71`, astrid-core `main` on
+2026-12-21. The gap that opened at `58fe8cb` (tasks `5988cf90`, `737b31a8`) is closed. Between the
+two revisions no brush moved; the board column's wall went from 6 to 0 and its body padding from
+6 to 4 (ADEV-864), and the size-class widths (ADEV-1021), motion, gesture, toast, composer and
+surface-header tokens were added.
 
 ## What does not follow the tokens, and why
 
