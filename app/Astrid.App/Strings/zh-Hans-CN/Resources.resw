@@ -469,32 +469,11 @@
   <data name="reminder_week_before" xml:space="preserve">
     <value>1 周前</value>
   </data>
-  <data name="filter_any" xml:space="preserve">
-    <value>任意</value>
-  </data>
   <data name="filter_button" xml:space="preserve">
     <value>筛选</value>
   </data>
   <data name="filter_button_active" xml:space="preserve">
     <value>已筛选</value>
-  </data>
-  <data name="filter_completion" xml:space="preserve">
-    <value>已完成的任务</value>
-  </data>
-  <data name="filter_completion_recent" xml:space="preserve">
-    <value>最近完成</value>
-  </data>
-  <data name="filter_completion_incomplete" xml:space="preserve">
-    <value>隐藏</value>
-  </data>
-  <data name="filter_completion_completed" xml:space="preserve">
-    <value>仅已完成</value>
-  </data>
-  <data name="filter_completion_all" xml:space="preserve">
-    <value>全部显示</value>
-  </data>
-  <data name="filter_priority" xml:space="preserve">
-    <value>优先级</value>
   </data>
   <data name="lists_highest_priority" xml:space="preserve">
     <value>最高</value>
@@ -508,68 +487,104 @@
   <data name="lists_low_priority" xml:space="preserve">
     <value>低</value>
   </data>
-  <data name="filter_due" xml:space="preserve">
-    <value>截止</value>
-  </data>
-  <data name="filter_due_overdue" xml:space="preserve">
-    <value>已逾期</value>
-  </data>
-  <data name="filter_due_today" xml:space="preserve">
-    <value>今天</value>
-  </data>
-  <data name="filter_due_this_week" xml:space="preserve">
-    <value>本周</value>
-  </data>
-  <data name="filter_due_this_month" xml:space="preserve">
-    <value>本月</value>
-  </data>
-  <data name="filter_due_none" xml:space="preserve">
-    <value>无截止日期</value>
-  </data>
-  <data name="filter_assignee" xml:space="preserve">
-    <value>指派给</value>
-  </data>
-  <data name="filter_assignee_me" xml:space="preserve">
-    <value>我</value>
-  </data>
-  <data name="filter_assignee_someone_else" xml:space="preserve">
-    <value>其他人</value>
-  </data>
-  <data name="filter_assignee_nobody" xml:space="preserve">
-    <value>无人</value>
-  </data>
-  <data name="filter_repeat" xml:space="preserve">
-    <value>重复</value>
-  </data>
-  <data name="filter_repeat_never" xml:space="preserve">
-    <value>不重复</value>
-  </data>
-  <data name="filter_assigned_by" xml:space="preserve">
-    <value>分配者</value>
-  </data>
-  <data name="filter_assigned_by_me" xml:space="preserve">
-    <value>我</value>
-  </data>
-  <data name="filter_assigned_by_someone_else" xml:space="preserve">
-    <value>其他人</value>
-  </data>
-  <data name="filter_lists" xml:space="preserve">
-    <value>列表</value>
-  </data>
   <data name="filter_lists_also_in" xml:space="preserve">
     <value>同时在{0}中</value>
   </data>
   <data name="filter_lists_also_in_unavailable" xml:space="preserve">
     <value>同时在你无法查看的列表中</value>
   </data>
-  <data name="filter_lists_in_a_list" xml:space="preserve">
-    <value>在列表中</value>
-  </data>
-  <data name="filter_lists_not_in_a_list" xml:space="preserve">
-    <value>不在任何列表中</value>
-  </data>
   <data name="filter_lists_public" xml:space="preserve">
     <value>在公开列表中</value>
+  </data>
+  <data name="lists_task_completion" xml:space="preserve">
+    <value>任务完成</value>
+  </data>
+  <data name="lists_incomplete_completed_recently" xml:space="preserve">
+    <value>待办 + 最近完成</value>
+  </data>
+  <data name="lists_all" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="tasks_completed" xml:space="preserve">
+    <value>已完成</value>
+  </data>
+  <data name="tasks_incomplete" xml:space="preserve">
+    <value>待办</value>
+  </data>
+  <data name="tasks_assignee" xml:space="preserve">
+    <value>谁</value>
+  </data>
+  <data name="lists_me" xml:space="preserve">
+    <value>我</value>
+  </data>
+  <data name="lists_not_me" xml:space="preserve">
+    <value>非我（其他人）</value>
+  </data>
+  <data name="tasks_due_date" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="lists_overdue" xml:space="preserve">
+    <value>已逾期</value>
+  </data>
+  <data name="time_today" xml:space="preserve">
+    <value>今天</value>
+  </data>
+  <data name="lists_this_week" xml:space="preserve">
+    <value>本周</value>
+  </data>
+  <data name="lists_this_month" xml:space="preserve">
+    <value>本月</value>
+  </data>
+  <data name="lists_no_date" xml:space="preserve">
+    <value>无日期</value>
+  </data>
+  <data name="tasks_priority" xml:space="preserve">
+    <value>优先级</value>
+  </data>
+  <data name="lists_all_priorities" xml:space="preserve">
+    <value>所有优先级</value>
+  </data>
+  <data name="lists_assigned_by" xml:space="preserve">
+    <value>分配者</value>
+  </data>
+  <data name="lists_repeating" xml:space="preserve">
+    <value>重复</value>
+  </data>
+  <data name="lists_not_repeating" xml:space="preserve">
+    <value>不重复</value>
+  </data>
+  <data name="lists_list_membership" xml:space="preserve">
+    <value>列表成员资格</value>
+  </data>
+  <data name="lists_all_tasks" xml:space="preserve">
+    <value>所有任务</value>
+  </data>
+  <data name="lists_in_any_list" xml:space="preserve">
+    <value>在任何列表中</value>
+  </data>
+  <data name="lists_not_in_any_list" xml:space="preserve">
+    <value>不在任何列表中</value>
+  </data>
+  <data name="lists_sort_by" xml:space="preserve">
+    <value>排序依据</value>
+  </data>
+  <data name="lists_auto" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="lists_manual" xml:space="preserve">
+    <value>手动</value>
+  </data>
+  <data name="lists_due_date" xml:space="preserve">
+    <value>截止日期</value>
+  </data>
+  <data name="lists_created_date" xml:space="preserve">
+    <value>创建日期</value>
+  </data>
+  <data name="lists_recently_completed" xml:space="preserve">
+    <value>最近完成</value>
+  </data>
+  <data name="lists_sort_policy" xml:space="preserve">
+    <value>策略</value>
   </data>
   <data name="priority_none" xml:space="preserve">
     <value>无</value>
@@ -582,24 +597,6 @@
   </data>
   <data name="priority_high" xml:space="preserve">
     <value>高</value>
-  </data>
-  <data name="sort" xml:space="preserve">
-    <value>排序方式</value>
-  </data>
-  <data name="sort_auto" xml:space="preserve">
-    <value>自动</value>
-  </data>
-  <data name="sort_priority" xml:space="preserve">
-    <value>优先级</value>
-  </data>
-  <data name="sort_when" xml:space="preserve">
-    <value>到期时间</value>
-  </data>
-  <data name="sort_created" xml:space="preserve">
-    <value>添加时间</value>
-  </data>
-  <data name="sort_manual" xml:space="preserve">
-    <value>我排列的顺序</value>
   </data>
   <data name="sort_list" xml:space="preserve">
     <value>按列表分组</value>

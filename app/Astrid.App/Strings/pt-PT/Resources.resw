@@ -469,32 +469,11 @@
   <data name="reminder_week_before" xml:space="preserve">
     <value>1 semana antes</value>
   </data>
-  <data name="filter_any" xml:space="preserve">
-    <value>Qualquer</value>
-  </data>
   <data name="filter_button" xml:space="preserve">
     <value>Filtrar</value>
   </data>
   <data name="filter_button_active" xml:space="preserve">
     <value>Filtrado</value>
-  </data>
-  <data name="filter_completion" xml:space="preserve">
-    <value>Tarefas concluídas</value>
-  </data>
-  <data name="filter_completion_recent" xml:space="preserve">
-    <value>Concluídas recentemente</value>
-  </data>
-  <data name="filter_completion_incomplete" xml:space="preserve">
-    <value>Ocultá-las</value>
-  </data>
-  <data name="filter_completion_completed" xml:space="preserve">
-    <value>Apenas as concluídas</value>
-  </data>
-  <data name="filter_completion_all" xml:space="preserve">
-    <value>Mostrar todas</value>
-  </data>
-  <data name="filter_priority" xml:space="preserve">
-    <value>Prioridade</value>
   </data>
   <data name="lists_highest_priority" xml:space="preserve">
     <value>Máxima</value>
@@ -508,68 +487,104 @@
   <data name="lists_low_priority" xml:space="preserve">
     <value>Baixa</value>
   </data>
-  <data name="filter_due" xml:space="preserve">
-    <value>Prazo</value>
-  </data>
-  <data name="filter_due_overdue" xml:space="preserve">
-    <value>Atrasada</value>
-  </data>
-  <data name="filter_due_today" xml:space="preserve">
-    <value>Hoje</value>
-  </data>
-  <data name="filter_due_this_week" xml:space="preserve">
-    <value>Esta semana</value>
-  </data>
-  <data name="filter_due_this_month" xml:space="preserve">
-    <value>Este mês</value>
-  </data>
-  <data name="filter_due_none" xml:space="preserve">
-    <value>Sem data de vencimento</value>
-  </data>
-  <data name="filter_assignee" xml:space="preserve">
-    <value>Atribuído a</value>
-  </data>
-  <data name="filter_assignee_me" xml:space="preserve">
-    <value>Eu</value>
-  </data>
-  <data name="filter_assignee_someone_else" xml:space="preserve">
-    <value>Outra pessoa</value>
-  </data>
-  <data name="filter_assignee_nobody" xml:space="preserve">
-    <value>Ninguém</value>
-  </data>
-  <data name="filter_repeat" xml:space="preserve">
-    <value>Repetir</value>
-  </data>
-  <data name="filter_repeat_never" xml:space="preserve">
-    <value>Não se repete</value>
-  </data>
-  <data name="filter_assigned_by" xml:space="preserve">
-    <value>Atribuído por</value>
-  </data>
-  <data name="filter_assigned_by_me" xml:space="preserve">
-    <value>Eu</value>
-  </data>
-  <data name="filter_assigned_by_someone_else" xml:space="preserve">
-    <value>Outra pessoa</value>
-  </data>
-  <data name="filter_lists" xml:space="preserve">
-    <value>Listas</value>
-  </data>
   <data name="filter_lists_also_in" xml:space="preserve">
     <value>Também em {0}</value>
   </data>
   <data name="filter_lists_also_in_unavailable" xml:space="preserve">
     <value>Também numa lista que não pode ver</value>
   </data>
-  <data name="filter_lists_in_a_list" xml:space="preserve">
-    <value>Numa lista</value>
-  </data>
-  <data name="filter_lists_not_in_a_list" xml:space="preserve">
-    <value>Sem lista</value>
-  </data>
   <data name="filter_lists_public" xml:space="preserve">
     <value>Numa lista pública</value>
+  </data>
+  <data name="lists_task_completion" xml:space="preserve">
+    <value>Conclusão de tarefa</value>
+  </data>
+  <data name="lists_incomplete_completed_recently" xml:space="preserve">
+    <value>A fazer + Concluídas recentemente</value>
+  </data>
+  <data name="lists_all" xml:space="preserve">
+    <value>Todas</value>
+  </data>
+  <data name="tasks_completed" xml:space="preserve">
+    <value>Concluída</value>
+  </data>
+  <data name="tasks_incomplete" xml:space="preserve">
+    <value>A fazer</value>
+  </data>
+  <data name="tasks_assignee" xml:space="preserve">
+    <value>Quem</value>
+  </data>
+  <data name="lists_me" xml:space="preserve">
+    <value>Eu</value>
+  </data>
+  <data name="lists_not_me" xml:space="preserve">
+    <value>Não eu (Outros)</value>
+  </data>
+  <data name="tasks_due_date" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="lists_overdue" xml:space="preserve">
+    <value>Atrasadas</value>
+  </data>
+  <data name="time_today" xml:space="preserve">
+    <value>Hoje</value>
+  </data>
+  <data name="lists_this_week" xml:space="preserve">
+    <value>Esta semana</value>
+  </data>
+  <data name="lists_this_month" xml:space="preserve">
+    <value>Este mês</value>
+  </data>
+  <data name="lists_no_date" xml:space="preserve">
+    <value>Sem data</value>
+  </data>
+  <data name="tasks_priority" xml:space="preserve">
+    <value>Prioridade</value>
+  </data>
+  <data name="lists_all_priorities" xml:space="preserve">
+    <value>Todas as prioridades</value>
+  </data>
+  <data name="lists_assigned_by" xml:space="preserve">
+    <value>Atribuído por</value>
+  </data>
+  <data name="lists_repeating" xml:space="preserve">
+    <value>Repetitiva</value>
+  </data>
+  <data name="lists_not_repeating" xml:space="preserve">
+    <value>Não repetitiva</value>
+  </data>
+  <data name="lists_list_membership" xml:space="preserve">
+    <value>Associação à lista</value>
+  </data>
+  <data name="lists_all_tasks" xml:space="preserve">
+    <value>Todas as tarefas</value>
+  </data>
+  <data name="lists_in_any_list" xml:space="preserve">
+    <value>Em qualquer lista</value>
+  </data>
+  <data name="lists_not_in_any_list" xml:space="preserve">
+    <value>Sem lista</value>
+  </data>
+  <data name="lists_sort_by" xml:space="preserve">
+    <value>Ordenar por</value>
+  </data>
+  <data name="lists_auto" xml:space="preserve">
+    <value>Automático</value>
+  </data>
+  <data name="lists_manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="lists_due_date" xml:space="preserve">
+    <value>Data de vencimento</value>
+  </data>
+  <data name="lists_created_date" xml:space="preserve">
+    <value>Data de criação</value>
+  </data>
+  <data name="lists_recently_completed" xml:space="preserve">
+    <value>Concluídas recentemente</value>
+  </data>
+  <data name="lists_sort_policy" xml:space="preserve">
+    <value>Política</value>
   </data>
   <data name="priority_none" xml:space="preserve">
     <value>Nenhuma</value>
@@ -582,24 +597,6 @@
   </data>
   <data name="priority_high" xml:space="preserve">
     <value>Alta</value>
-  </data>
-  <data name="sort" xml:space="preserve">
-    <value>Ordenar por</value>
-  </data>
-  <data name="sort_auto" xml:space="preserve">
-    <value>Automático</value>
-  </data>
-  <data name="sort_priority" xml:space="preserve">
-    <value>Prioridade</value>
-  </data>
-  <data name="sort_when" xml:space="preserve">
-    <value>Data de vencimento</value>
-  </data>
-  <data name="sort_created" xml:space="preserve">
-    <value>Data de criação</value>
-  </data>
-  <data name="sort_manual" xml:space="preserve">
-    <value>A ordem que defini</value>
   </data>
   <data name="sort_list" xml:space="preserve">
     <value>Agrupado por lista</value>

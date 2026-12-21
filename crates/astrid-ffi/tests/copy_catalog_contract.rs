@@ -157,9 +157,10 @@ const NOT_SAID: &[(&str, &str)] = &[
          scope edits. Task e45ff066 draws the project's layer only, whose unset fields say \
          'Default (…)'; the word is in every resw, but nothing here asks for it.",
     ),
-    // Three rules that arrived with the pin bump of task e629ea50 (a7d7bad -> ae37d71). Each is a
+    // Two rules that arrived with the pin bump of task e629ea50 (a7d7bad -> ae37d71). Each is a
     // surface this shell still decides for itself; adopting the rule is its own task, and that task
-    // gives these keys their resw and fallback words and deletes the entries.
+    // gives these keys their resw and fallback words and deletes the entries. The third, the Sort &
+    // Filters sheet (`filter_picks::options`, ADEV-1053), is said here since task 931b3d6d.
     (
         "done_since.",
         "The `viewOptions` rule's Done-since periods (core ADEV-1043). This shell's view options \
@@ -170,19 +171,39 @@ const NOT_SAID: &[(&str, &str)] = &[
         "The `emptyState` rule's messages (core ADEV-945/997). Each list view here still draws its \
          own empty-state words from the resw; adopting the rule is filed from task e629ea50.",
     ),
-    (
-        "lists.",
-        "The Sort & Filters sheet as a sync rule, `filter_picks::options` (core ADEV-1053, D81). \
-         This shell's filter sheet is built from `filter_picks::groups` and its `filter.*` words; \
-         the iOS-shaped sheet is not drawn here yet, filed from task e629ea50.",
-    ),
-    ("tasks.assignee", "As `lists.`: a heading of the Sort & Filters sheet not drawn here."),
-    ("tasks.completed", "As `lists.`: a pick of the Sort & Filters sheet not drawn here."),
-    ("tasks.due_date", "As `lists.`: a heading of the Sort & Filters sheet not drawn here."),
-    ("tasks.incomplete", "As `lists.`: a pick of the Sort & Filters sheet not drawn here."),
-    ("tasks.priority", "As `lists.`: a heading of the Sort & Filters sheet not drawn here."),
-    ("time.today", "As `lists.`: a due pick of the Sort & Filters sheet not drawn here."),
 ];
+
+/// The Sort & Filters sheet asks for iOS's words now (core ADEV-1053, D81), and every one of them
+/// is said here (task 931b3d6d).
+///
+/// The core's `filterOptions` answers from `filter_picks` itself, so the pin bump of task
+/// e629ea50 changed every heading and pick this shell's sheet is handed — `filter.priority.high`
+/// became `lists.high_priority` — with no line of the shell changed. Without a word for each, the
+/// sheet draws `lists.task_completion` where "Task completion" belongs. `filter_picks::keys()` is
+/// the sheet's whole vocabulary, the conditional picks (Policy sort, "Also in", project List
+/// sort) included, so none of it may hide in `NOT_SAID` either.
+#[test]
+fn the_sort_and_filters_sheet_says_every_word_task_931b3d6d() {
+    let resources = resource_names();
+    let fallback = fallback_keys();
+    let unsaid: Vec<String> = astrid_core::rows::filter_picks::keys()
+        .into_iter()
+        .flat_map(|key| {
+            [
+                not_said(key).then(|| format!("{key} — registered in NOT_SAID")),
+                (!resources.contains(&flatten(key))).then(|| format!("{key} — no resource")),
+                (!fallback.contains(key)).then(|| format!("{key} — no fallback")),
+            ]
+            .into_iter()
+            .flatten()
+        })
+        .collect();
+    assert!(
+        unsaid.is_empty(),
+        "the Sort & Filters sheet would draw these keys as themselves:\n  {}",
+        unsaid.join("\n  ")
+    );
+}
 
 /// Whether `key` is in [`NOT_SAID`], either by name or under a family entry ending in a dot.
 fn not_said(key: &str) -> bool {

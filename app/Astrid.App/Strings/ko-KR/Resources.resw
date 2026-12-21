@@ -469,32 +469,11 @@
   <data name="reminder_week_before" xml:space="preserve">
     <value>1주일 전</value>
   </data>
-  <data name="filter_any" xml:space="preserve">
-    <value>모두</value>
-  </data>
   <data name="filter_button" xml:space="preserve">
     <value>필터</value>
   </data>
   <data name="filter_button_active" xml:space="preserve">
     <value>필터 적용됨</value>
-  </data>
-  <data name="filter_completion" xml:space="preserve">
-    <value>완료된 작업</value>
-  </data>
-  <data name="filter_completion_recent" xml:space="preserve">
-    <value>최근 완료</value>
-  </data>
-  <data name="filter_completion_incomplete" xml:space="preserve">
-    <value>숨기기</value>
-  </data>
-  <data name="filter_completion_completed" xml:space="preserve">
-    <value>완료된 것만</value>
-  </data>
-  <data name="filter_completion_all" xml:space="preserve">
-    <value>모두 표시</value>
-  </data>
-  <data name="filter_priority" xml:space="preserve">
-    <value>우선순위</value>
   </data>
   <data name="lists_highest_priority" xml:space="preserve">
     <value>최고</value>
@@ -508,68 +487,104 @@
   <data name="lists_low_priority" xml:space="preserve">
     <value>낮음</value>
   </data>
-  <data name="filter_due" xml:space="preserve">
-    <value>기한</value>
-  </data>
-  <data name="filter_due_overdue" xml:space="preserve">
-    <value>기한 초과</value>
-  </data>
-  <data name="filter_due_today" xml:space="preserve">
-    <value>오늘</value>
-  </data>
-  <data name="filter_due_this_week" xml:space="preserve">
-    <value>이번 주</value>
-  </data>
-  <data name="filter_due_this_month" xml:space="preserve">
-    <value>이번 달</value>
-  </data>
-  <data name="filter_due_none" xml:space="preserve">
-    <value>마감일 없음</value>
-  </data>
-  <data name="filter_assignee" xml:space="preserve">
-    <value>담당자</value>
-  </data>
-  <data name="filter_assignee_me" xml:space="preserve">
-    <value>나</value>
-  </data>
-  <data name="filter_assignee_someone_else" xml:space="preserve">
-    <value>다른 사람</value>
-  </data>
-  <data name="filter_assignee_nobody" xml:space="preserve">
-    <value>없음</value>
-  </data>
-  <data name="filter_repeat" xml:space="preserve">
-    <value>반복</value>
-  </data>
-  <data name="filter_repeat_never" xml:space="preserve">
-    <value>반복 안 함</value>
-  </data>
-  <data name="filter_assigned_by" xml:space="preserve">
-    <value>할당자</value>
-  </data>
-  <data name="filter_assigned_by_me" xml:space="preserve">
-    <value>나</value>
-  </data>
-  <data name="filter_assigned_by_someone_else" xml:space="preserve">
-    <value>다른 사람</value>
-  </data>
-  <data name="filter_lists" xml:space="preserve">
-    <value>목록</value>
-  </data>
   <data name="filter_lists_also_in" xml:space="preserve">
     <value>{0}에도 포함</value>
   </data>
   <data name="filter_lists_also_in_unavailable" xml:space="preserve">
     <value>볼 수 없는 목록에도 포함</value>
   </data>
-  <data name="filter_lists_in_a_list" xml:space="preserve">
-    <value>목록에 있음</value>
-  </data>
-  <data name="filter_lists_not_in_a_list" xml:space="preserve">
-    <value>목록에 없음</value>
-  </data>
   <data name="filter_lists_public" xml:space="preserve">
     <value>공개 목록에 있음</value>
+  </data>
+  <data name="lists_task_completion" xml:space="preserve">
+    <value>작업 완료</value>
+  </data>
+  <data name="lists_incomplete_completed_recently" xml:space="preserve">
+    <value>할 일 + 최근 완료</value>
+  </data>
+  <data name="lists_all" xml:space="preserve">
+    <value>모두</value>
+  </data>
+  <data name="tasks_completed" xml:space="preserve">
+    <value>완료</value>
+  </data>
+  <data name="tasks_incomplete" xml:space="preserve">
+    <value>할 일</value>
+  </data>
+  <data name="tasks_assignee" xml:space="preserve">
+    <value>누구</value>
+  </data>
+  <data name="lists_me" xml:space="preserve">
+    <value>나</value>
+  </data>
+  <data name="lists_not_me" xml:space="preserve">
+    <value>나 외 (다른 사람)</value>
+  </data>
+  <data name="tasks_due_date" xml:space="preserve">
+    <value>날짜</value>
+  </data>
+  <data name="lists_overdue" xml:space="preserve">
+    <value>기한 초과</value>
+  </data>
+  <data name="time_today" xml:space="preserve">
+    <value>오늘</value>
+  </data>
+  <data name="lists_this_week" xml:space="preserve">
+    <value>이번 주</value>
+  </data>
+  <data name="lists_this_month" xml:space="preserve">
+    <value>이번 달</value>
+  </data>
+  <data name="lists_no_date" xml:space="preserve">
+    <value>날짜 없음</value>
+  </data>
+  <data name="tasks_priority" xml:space="preserve">
+    <value>우선순위</value>
+  </data>
+  <data name="lists_all_priorities" xml:space="preserve">
+    <value>모든 우선순위</value>
+  </data>
+  <data name="lists_assigned_by" xml:space="preserve">
+    <value>할당자</value>
+  </data>
+  <data name="lists_repeating" xml:space="preserve">
+    <value>반복</value>
+  </data>
+  <data name="lists_not_repeating" xml:space="preserve">
+    <value>반복 안 함</value>
+  </data>
+  <data name="lists_list_membership" xml:space="preserve">
+    <value>목록 멤버십</value>
+  </data>
+  <data name="lists_all_tasks" xml:space="preserve">
+    <value>모든 작업</value>
+  </data>
+  <data name="lists_in_any_list" xml:space="preserve">
+    <value>목록에 포함</value>
+  </data>
+  <data name="lists_not_in_any_list" xml:space="preserve">
+    <value>목록에 없음</value>
+  </data>
+  <data name="lists_sort_by" xml:space="preserve">
+    <value>정렬 기준</value>
+  </data>
+  <data name="lists_auto" xml:space="preserve">
+    <value>자동</value>
+  </data>
+  <data name="lists_manual" xml:space="preserve">
+    <value>수동</value>
+  </data>
+  <data name="lists_due_date" xml:space="preserve">
+    <value>마감일</value>
+  </data>
+  <data name="lists_created_date" xml:space="preserve">
+    <value>생성일</value>
+  </data>
+  <data name="lists_recently_completed" xml:space="preserve">
+    <value>최근 완료</value>
+  </data>
+  <data name="lists_sort_policy" xml:space="preserve">
+    <value>정책</value>
   </data>
   <data name="priority_none" xml:space="preserve">
     <value>없음</value>
@@ -582,24 +597,6 @@
   </data>
   <data name="priority_high" xml:space="preserve">
     <value>높음</value>
-  </data>
-  <data name="sort" xml:space="preserve">
-    <value>정렬 기준</value>
-  </data>
-  <data name="sort_auto" xml:space="preserve">
-    <value>자동</value>
-  </data>
-  <data name="sort_priority" xml:space="preserve">
-    <value>우선순위</value>
-  </data>
-  <data name="sort_when" xml:space="preserve">
-    <value>기한</value>
-  </data>
-  <data name="sort_created" xml:space="preserve">
-    <value>추가된 시점</value>
-  </data>
-  <data name="sort_manual" xml:space="preserve">
-    <value>내가 정한 순서</value>
   </data>
   <data name="sort_list" xml:space="preserve">
     <value>목록별로 그룹화</value>
