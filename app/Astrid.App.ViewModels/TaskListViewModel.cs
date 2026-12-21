@@ -309,6 +309,61 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         // the rows that have just been cleared for this one.
         await LoadWindowAsync(++_generation, cancellationToken);
         await LoadQuickAddDefaultsAsync(cancellationToken);
+        await LoadEmptyStateAsync(_generation, cancellationToken);
+    }
+
+    private EmptyState _emptyState = new();
+
+    /// <summary>
+    /// What the list says when it has no tasks: the core's <c>emptyState</c> answer for the list
+    /// on screen (task 414a5c4c, astrid-core ADEV-945). Never null.
+    /// </summary>
+    /// <remarks>
+    /// The shell used to say one line for every list. Which line fits is the core's now; this only
+    /// gathers what the rule asks about the list.
+    /// </remarks>
+    public EmptyState EmptyState
+    {
+        get => _emptyState;
+        private set => Set(ref _emptyState, value);
+    }
+
+    /// <summary>The synthesised My Tasks view, which the rule gives a line of its own.</summary>
+    private const string MyTasksListId = "virtual:my-tasks";
+
+    /// <summary>
+    /// Ask the core what the open list says when it is empty.
+    /// </summary>
+    /// <remarks>
+    /// A real list's privacy and roster come from <c>listMembers</c>, which answers from the cache,
+    /// so this never waits on the network and works offline. The owner is counted with the members,
+    /// as the rule's <c>memberCount</c> asks, and counted once whether the roster lists them or not.
+    /// A list the cache cannot describe still asks: by its name alone it is the rule's default.
+    /// </remarks>
+    private async Task LoadEmptyStateAsync(int generation, CancellationToken cancellationToken)
+    {
+        string? system = ListId == MyTasksListId ? "myTasks" : null;
+        var isPublic = false;
+        var memberCount = 0;
+        if (system is null && !ChangeNotification.IsVirtual(ListId))
+        {
+            var response = await _core.CallAsync(Commands.ListMembers(ListId), cancellationToken);
+            if (response.Ok && response.Read<ListSettings>() is { } list)
+            {
+                isPublic = string.Equals(list.Privacy, "PUBLIC", StringComparison.OrdinalIgnoreCase);
+                memberCount = list.Members
+                    .Select(member => member.UserId)
+                    .Append(list.OwnerId)
+                    .Where(id => !string.IsNullOrEmpty(id))
+                    .Distinct(StringComparer.Ordinal)
+                    .Count();
+            }
+        }
+        if (generation != _generation)
+        {
+            return;
+        }
+        EmptyState = AstridClient.EmptyState(system, isPublic, memberCount, ListName);
     }
 
     /// <summary>

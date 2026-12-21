@@ -135,6 +135,33 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// What an empty list says — the core's <c>emptyState</c> rule (task 414a5c4c, astrid-core
+    /// ADEV-945): a featured list, then a system list's own line, then public, shared, personal,
+    /// and a list of no known kind by its name.
+    /// </summary>
+    /// <remarks>
+    /// Through the stateless door: which words fit which list is the core's, and the shell only
+    /// says what it knows about the list. <paramref name="system"/> is the rule's own name for a
+    /// system list (<c>myTasks</c>, <c>today</c>, …) or null; <paramref name="memberCount"/> counts
+    /// the owner. An answer that does not decode is the nameless default, never null.
+    /// </remarks>
+    public static EmptyState EmptyState(
+        string? system, bool isPublic, int memberCount, string? listName, bool canAdd = true)
+    {
+        var request = JsonSerializer.Serialize(new
+        {
+            kind = "emptyState",
+            surface = "list",
+            system,
+            @public = isPublic,
+            memberCount,
+            listName,
+            canAdd,
+        });
+        return AstridResponse.Parse(Rule(request)).ValueAs<EmptyState>() ?? new EmptyState();
+    }
+
+    /// <summary>
     /// A list's settings as the core lays them out — its tabs, sections and rows, in order, and
     /// which show — the <c>listSettings</c> rule (task 79a79fa2, astrid-core ADEV-528).
     /// </summary>

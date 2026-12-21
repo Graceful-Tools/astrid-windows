@@ -159,16 +159,12 @@ const NOT_SAID: &[(&str, &str)] = &[
     ),
     // Three rules that arrived with the pin bump of task e629ea50 (a7d7bad -> ae37d71). Each is a
     // surface this shell still decides for itself; adopting the rule is its own task, and that task
-    // gives these keys their resw and fallback words and deletes the entries.
+    // gives these keys their resw and fallback words and deletes the entries. The empty list's
+    // words (`emptyState`, ADEV-945) are said here since task 414a5c4c.
     (
         "done_since.",
         "The `viewOptions` rule's Done-since periods (core ADEV-1043). This shell's view options \
          do not ask the core for them yet; adopting the rule is filed from task e629ea50.",
-    ),
-    (
-        "empty.",
-        "The `emptyState` rule's messages (core ADEV-945/997). Each list view here still draws its \
-         own empty-state words from the resw; adopting the rule is filed from task e629ea50.",
     ),
     (
         "lists.",
@@ -310,5 +306,40 @@ fn the_not_said_register_is_current_task_b63d8679() {
     assert!(
         reasonless.is_empty(),
         "a NOT_SAID entry is only as good as its reason: {reasonless:?}"
+    );
+}
+
+/// An empty list says every word the core's `emptyState` rule can answer (task 414a5c4c, core
+/// ADEV-945): the `empty.*` namespace is that rule's whole vocabulary (its own test holds every key
+/// to it), so none of it may hide in `NOT_SAID`, and each needs a resource and a fallback.
+#[test]
+fn an_empty_list_says_every_word_the_rule_answers_task_414a5c4c() {
+    let resources = resource_names();
+    let fallback = fallback_keys();
+    let keys: Vec<String> = astrid_core::copy_keys()
+        .into_iter()
+        .filter(|key| key.starts_with("empty."))
+        .collect();
+    assert!(
+        keys.len() >= 12,
+        "the core asks for only {} empty.* keys; the emptyState rule has moved",
+        keys.len()
+    );
+    let unsaid: Vec<String> = keys
+        .iter()
+        .flat_map(|key| {
+            [
+                not_said(key).then(|| format!("{key} — registered in NOT_SAID")),
+                (!resources.contains(&flatten(key))).then(|| format!("{key} — no resource")),
+                (!fallback.contains(key)).then(|| format!("{key} — no fallback")),
+            ]
+            .into_iter()
+            .flatten()
+        })
+        .collect();
+    assert!(
+        unsaid.is_empty(),
+        "an empty list would draw these keys as themselves:\n  {}",
+        unsaid.join("\n  ")
     );
 }

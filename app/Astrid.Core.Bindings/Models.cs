@@ -2090,6 +2090,26 @@ public sealed record RecentlyCompletedWindow
 }
 
 /// <summary>
+/// What an empty list says — the core's <c>emptyState</c> answer (task 414a5c4c, astrid-core
+/// ADEV-945). The default is the nameless line, which is what this shell said for every list
+/// before it asked.
+/// </summary>
+public sealed record EmptyState
+{
+    /// <summary>The resource key to say: <c>empty.*</c>.</summary>
+    [JsonPropertyName("messageKey")] public string MessageKey { get; init; } = "empty.default_no_name";
+
+    /// <summary>The name <c>empty.default</c> says, when that is the key; otherwise null.</summary>
+    [JsonPropertyName("listName")] public string? ListName { get; init; }
+
+    /// <summary>What is drawn beside the words: <c>astrid</c>, the character, everywhere today.</summary>
+    [JsonPropertyName("art")] public string Art { get; init; } = "astrid";
+
+    /// <summary>Whether the add-a-task prompt stays under the words.</summary>
+    [JsonPropertyName("showAddPrompt")] public bool ShowAddPrompt { get; init; } = true;
+}
+
+/// <summary>
 /// One row of a list's Recently completed window picker — the core's <c>recentlyCompletedPicks</c>
 /// rule (task abacbc78, astrid-core ADEV-577), web's presets in web's order.
 /// </summary>

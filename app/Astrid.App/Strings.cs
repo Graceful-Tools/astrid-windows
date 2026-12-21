@@ -246,8 +246,20 @@ internal static class Strings
         ["reminder.none"] = "No reminder",
         ["reminder.set"] = "Reminder set",
         ["reminder.at_due_time"] = "At the time it is due",
-        // The empty list's word: the web's emptyState.defaultNoName.
-        ["rows.empty"] = "Time to get organized! Add your first task to get started.",
+        // What an empty list says, by the core's emptyState rule (task 414a5c4c, astrid-core
+        // ADEV-945): the words are the core's, copied from its generated Windows resw.
+        ["empty.featured"] = "This list is empty right now! Copy it to make it your own and start adding tasks.",
+        ["empty.today"] = "Nothing scheduled for today! Enjoy the free time, or add something new.",
+        ["empty.my_tasks"] = "You're all caught up! No tasks assigned to you right now. Time to relax!",
+        ["empty.assigned"] = "No tasks assigned yet! Check back later or create tasks for your team.",
+        ["empty.not_in_list"] = "No orphaned tasks! All your tasks are organized in lists.",
+        ["empty.shared"] = "Start collaborating! Add a task to get this shared list going.",
+        ["empty.public"] = "Share your ideas with the world! Add tasks - anyone can see this public list.",
+        ["empty.personal"] = "Ready to capture your thoughts? Tap add a task to create your first task!",
+        ["empty.default"] = "Let's fill up \"{0}\"! Add your first task to get started.",
+        ["empty.default_no_name"] = "Time to get organized! Add your first task to get started.",
+        ["empty.no_lists"] = "No lists yet. Create your first list to get started!",
+        ["empty.project"] = "Nothing in this project yet! Add a task to get it going.",
         // The settings hub's line under each card, and under each page's title (task 3f5834ed).
         ["settings.account_line"] = "Profile, email verification, and access settings",
         ["settings.reminders_line"] = "Reminders, push notifications, and calendar sync",
