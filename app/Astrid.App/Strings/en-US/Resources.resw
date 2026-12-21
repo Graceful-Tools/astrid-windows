@@ -3079,4 +3079,25 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>{0} tasks skipped: they're no longer here</value>
   </data>
+  <data name="done_since_menu_title" xml:space="preserve">
+    <value>Show Done since</value>
+  </data>
+  <data name="done_since_today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="done_since_this_week" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="done_since_this_month" xml:space="preserve">
+    <value>This month</value>
+  </data>
+  <data name="done_since_this_year" xml:space="preserve">
+    <value>This year</value>
+  </data>
+  <data name="done_since_pick_date" xml:space="preserve">
+    <value>Pick a date…</value>
+  </data>
+  <data name="done_since_all_time" xml:space="preserve">
+    <value>All time</value>
+  </data>
 </root>

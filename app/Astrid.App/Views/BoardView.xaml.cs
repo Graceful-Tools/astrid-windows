@@ -378,6 +378,70 @@ public sealed partial class BoardView : UserControl
         menu.ShowAt(card, args.GetPosition(card));
     }
 
+    // ── Done's period (task c8be8a46, astrid-core ADEV-1043) ────────────────────────────────
+    //
+    // The rows, their order and which is ticked are the core's `viewOptions`; this draws them as a
+    // menu and says them in this shell's words. A picked date names itself in the header.
+
+    private void OnDoneSinceLoaded(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { DataContext: BoardColumnView column } button || !column.HasDoneSince)
+        {
+            return;
+        }
+        button.Content = column.DoneSinceDate is { } day
+            ? day.ToString("d", System.Globalization.CultureInfo.CurrentCulture)
+            : column.DoneSinceTitleKey is { } key ? Strings.Get(key) : string.Empty;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
+            button, Strings.Get(column.DoneSinceMenuTitleKey));
+        ToolTipService.SetToolTip(button, Strings.Get(column.DoneSinceMenuTitleKey));
+    }
+
+    private void OnDoneSinceClicked(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { DataContext: BoardColumnView column } button)
+        {
+            return;
+        }
+        var menu = new MenuFlyout();
+        foreach (var pick in column.DoneSinceChoices)
+        {
+            var item = new ToggleMenuFlyoutItem { Text = Strings.Get(pick.TitleKey), IsChecked = pick.IsSelected };
+            item.Click += async (_, _) =>
+            {
+                if (BoardColumnView.OpensDatePicker(pick))
+                {
+                    ShowDoneSinceCalendar(button, column);
+                    return;
+                }
+                await column.ChooseDoneSinceAsync(pick.Kind);
+            };
+            menu.Items.Add(item);
+        }
+        menu.ShowAt(button);
+    }
+
+    /// <summary>Pick a date…: a calendar under the header, the chosen day counted from its start.</summary>
+    private static void ShowDoneSinceCalendar(FrameworkElement anchor, BoardColumnView column)
+    {
+        var calendar = new CalendarView { SelectionMode = CalendarViewSelectionMode.Single };
+        if (column.DoneSinceDate is { } picked)
+        {
+            calendar.SelectedDates.Add(new DateTimeOffset(picked.ToDateTime(TimeOnly.MinValue)));
+        }
+        var flyout = new Flyout { Content = calendar };
+        calendar.SelectedDatesChanged += async (_, changed) =>
+        {
+            if (changed.AddedDates.Count == 0)
+            {
+                return;
+            }
+            flyout.Hide();
+            await column.ChooseDoneSinceDateAsync(DateOnly.FromDateTime(changed.AddedDates[0].Date));
+        };
+        flyout.ShowAt(anchor);
+    }
+
     // ── The column add field's pickers (task 71ad20a0) ──────────────────────────────────────
     //
     // The flyout lives inside the column DataTemplate, so there is no named field for it: every

@@ -574,6 +574,8 @@ const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("ConnectorTest", "ConnectorTest"),
     ("ConnectorUsage", "ConnectorUsage"),
     ("DefaultPick", "DefaultPick"),
+    // The board's Done-since menu, astrid-core ADEV-1043 (task c8be8a46).
+    ("DoneSincePick", "DoneSincePick"),
     ("FilterGroup", "FilterGroup"),
     ("FilterPick", "FilterPick"),
     ("Goal", "Goal"),
@@ -614,6 +616,7 @@ const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("SidebarSections", "Sections"),
     ("SummaryPart", "SummaryPart"),
     ("UserSummary", "User"),
+    ("ViewOptions", "ViewOptions"),
 ];
 
 /// Keys a dispatch writes BESIDE a paired type's own fields, as `(core type, key)`.

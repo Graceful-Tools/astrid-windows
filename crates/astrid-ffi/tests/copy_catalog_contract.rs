@@ -159,12 +159,8 @@ const NOT_SAID: &[(&str, &str)] = &[
     ),
     // Three rules that arrived with the pin bump of task e629ea50 (a7d7bad -> ae37d71). Each is a
     // surface this shell still decides for itself; adopting the rule is its own task, and that task
-    // gives these keys their resw and fallback words and deletes the entries.
-    (
-        "done_since.",
-        "The `viewOptions` rule's Done-since periods (core ADEV-1043). This shell's view options \
-         do not ask the core for them yet; adopting the rule is filed from task e629ea50.",
-    ),
+    // gives these keys their resw and fallback words and deletes the entries. The first, the
+    // board's Done-since menu (`viewOptions`, ADEV-1043), is said here since task c8be8a46.
     (
         "empty.",
         "The `emptyState` rule's messages (core ADEV-945/997). Each list view here still draws its \
@@ -310,5 +306,31 @@ fn the_not_said_register_is_current_task_b63d8679() {
     assert!(
         reasonless.is_empty(),
         "a NOT_SAID entry is only as good as its reason: {reasonless:?}"
+    );
+}
+
+/// The board's Done-since menu says every word the core's `viewOptions` asks for (task c8be8a46,
+/// core ADEV-1043): the menu's title and its six periods. `view_options::keys()` is the menu's
+/// whole vocabulary, so none of it may hide in `NOT_SAID` either.
+#[test]
+fn the_done_since_menu_says_every_word_task_c8be8a46() {
+    let resources = resource_names();
+    let fallback = fallback_keys();
+    let unsaid: Vec<String> = astrid_core::rows::view_options::keys()
+        .into_iter()
+        .flat_map(|key| {
+            [
+                not_said(key).then(|| format!("{key} — registered in NOT_SAID")),
+                (!resources.contains(&flatten(key))).then(|| format!("{key} — no resource")),
+                (!fallback.contains(key)).then(|| format!("{key} — no fallback")),
+            ]
+            .into_iter()
+            .flatten()
+        })
+        .collect();
+    assert!(
+        unsaid.is_empty(),
+        "the Done-since menu would draw these keys as themselves:\n  {}",
+        unsaid.join("\n  ")
     );
 }

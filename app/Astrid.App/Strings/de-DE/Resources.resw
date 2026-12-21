@@ -3069,4 +3069,25 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>{0} Aufgaben übersprungen: nicht mehr vorhanden</value>
   </data>
+  <data name="done_since_menu_title" xml:space="preserve">
+    <value>Erledigt anzeigen seit</value>
+  </data>
+  <data name="done_since_today" xml:space="preserve">
+    <value>Heute</value>
+  </data>
+  <data name="done_since_this_week" xml:space="preserve">
+    <value>Diese Woche</value>
+  </data>
+  <data name="done_since_this_month" xml:space="preserve">
+    <value>Dieser Monat</value>
+  </data>
+  <data name="done_since_this_year" xml:space="preserve">
+    <value>Dieses Jahr</value>
+  </data>
+  <data name="done_since_pick_date" xml:space="preserve">
+    <value>Datum wählen …</value>
+  </data>
+  <data name="done_since_all_time" xml:space="preserve">
+    <value>Gesamte Zeit</value>
+  </data>
 </root>

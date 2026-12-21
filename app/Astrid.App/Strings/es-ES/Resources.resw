@@ -3076,4 +3076,25 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>{0} tareas omitidas: ya no existen</value>
   </data>
+  <data name="done_since_menu_title" xml:space="preserve">
+    <value>Mostrar Hecho desde</value>
+  </data>
+  <data name="done_since_today" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="done_since_this_week" xml:space="preserve">
+    <value>Esta semana</value>
+  </data>
+  <data name="done_since_this_month" xml:space="preserve">
+    <value>Este mes</value>
+  </data>
+  <data name="done_since_this_year" xml:space="preserve">
+    <value>Este año</value>
+  </data>
+  <data name="done_since_pick_date" xml:space="preserve">
+    <value>Elegir una fecha…</value>
+  </data>
+  <data name="done_since_all_time" xml:space="preserve">
+    <value>Todo el tiempo</value>
+  </data>
 </root>

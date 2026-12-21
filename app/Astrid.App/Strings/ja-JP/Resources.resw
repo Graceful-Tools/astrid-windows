@@ -3076,4 +3076,25 @@
   <data name="selection_skipped_not_found_other" xml:space="preserve">
     <value>{0} 件のタスクをスキップしました: 見つかりません</value>
   </data>
+  <data name="done_since_menu_title" xml:space="preserve">
+    <value>完了の表示期間</value>
+  </data>
+  <data name="done_since_today" xml:space="preserve">
+    <value>今日</value>
+  </data>
+  <data name="done_since_this_week" xml:space="preserve">
+    <value>今週</value>
+  </data>
+  <data name="done_since_this_month" xml:space="preserve">
+    <value>今月</value>
+  </data>
+  <data name="done_since_this_year" xml:space="preserve">
+    <value>今年</value>
+  </data>
+  <data name="done_since_pick_date" xml:space="preserve">
+    <value>日付を選択…</value>
+  </data>
+  <data name="done_since_all_time" xml:space="preserve">
+    <value>すべての期間</value>
+  </data>
 </root>

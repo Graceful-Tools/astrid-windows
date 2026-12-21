@@ -621,8 +621,13 @@ public static class Commands
     /// astrid-web's own implementation — a card in the wrong column looks like somebody moved it,
     /// and a card in no column looks like it was deleted.
     /// </remarks>
-    public static object Board(string listId, int? limit = null) =>
-        new BoardRequest("board", listId, limit);
+    /// <param name="doneSince">
+    /// How far back Done reaches, when the header names a period (task c8be8a46): an RFC 3339
+    /// instant or <c>"all"</c>. Done then holds every card finished since it, in place of the list's
+    /// own completion filter and window. Null is the list's own window.
+    /// </param>
+    public static object Board(string listId, int? limit = null, string? doneSince = null) =>
+        new BoardRequest("board", listId, limit, doneSince);
 
     /// <summary>
     /// Which lists this person's multi-list board for a project draws as rows, and which could be
@@ -1724,7 +1729,8 @@ public static class Commands
     private sealed record BoardRequest(
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("listId")] string ListId,
-        [property: JsonPropertyName("limit")] int? Limit);
+        [property: JsonPropertyName("limit")] int? Limit,
+        [property: JsonPropertyName("doneSince")] string? DoneSince);
 
     private sealed record MoveRequest(
         [property: JsonPropertyName("kind")] string Kind,
