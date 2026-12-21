@@ -194,9 +194,9 @@ public sealed class TaskDetailViewModelTests
         Assert.False(await view.SendReplyAsync("   "), "nothing to say is nothing to post");
     }
 
-    /// <summary>Who may do what: replies on top-level comments, edit and delete on your own.</summary>
+    /// <summary>Replies are offered on top-level comments only, as on the web.</summary>
     [Fact]
-    public void Reply_is_offered_on_top_level_comments_and_edit_only_on_your_own()
+    public void Reply_is_offered_on_top_level_comments_only()
     {
         var mine = new CommentSummary { Id = "a", IsMine = true };
         var theirs = new CommentSummary { Id = "b", IsMine = false };
@@ -204,13 +204,42 @@ public sealed class TaskDetailViewModelTests
         var note = new CommentSummary { Id = "d", IsSystem = true };
 
         Assert.True(mine.CanReply);
-        Assert.True(mine.CanEdit);
         Assert.True(theirs.CanReply);
-        Assert.False(theirs.CanEdit);
         Assert.False(myReply.CanReply);
-        Assert.True(myReply.CanEdit);
         Assert.False(note.CanReply);
-        Assert.False(note.CanEdit);
+    }
+
+    /// <summary>
+    /// Task d9c5070b (ADEV-1022): who may edit and who may delete a comment is the core's
+    /// <c>commentAccess</c> answer, carried on the row as <c>canEdit</c> / <c>canDelete</c>. The
+    /// shell used to decide it from <c>isMine</c>, which hid Delete from the task's creator, its
+    /// assignee and the list's managers, whom the server lets delete.
+    /// </summary>
+    [Fact]
+    public void Comment_actions_come_from_the_core_task_d9c5070b()
+    {
+        static CommentSummary Row(string json) =>
+            System.Text.Json.JsonSerializer.Deserialize<CommentSummary>(json)!;
+
+        // Somebody else's comment on a task I manage: I may delete it, not reword it.
+        var theirs = Row("""{"id":"a","isMine":false,"canEdit":false,"canDelete":true}""");
+        Assert.False(theirs.CanEdit);
+        Assert.True(theirs.CanDelete);
+
+        // My own: both.
+        var mine = Row("""{"id":"b","isMine":true,"canEdit":true,"canDelete":true}""");
+        Assert.True(mine.CanEdit);
+        Assert.True(mine.CanDelete);
+
+        // isMine alone no longer grants anything: the core said no.
+        var mineButRefused = Row("""{"id":"c","isMine":true,"canEdit":false,"canDelete":false}""");
+        Assert.False(mineButRefused.CanEdit);
+        Assert.False(mineButRefused.CanDelete);
+
+        // A stranger's comment: neither.
+        var stranger = Row("""{"id":"d","isMine":false}""");
+        Assert.False(stranger.CanEdit);
+        Assert.False(stranger.CanDelete);
     }
 
     /// <summary>
