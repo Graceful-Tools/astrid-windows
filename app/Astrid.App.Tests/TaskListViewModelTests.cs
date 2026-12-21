@@ -392,7 +392,7 @@ public sealed class TaskListViewModelTests
         Assert.Equal(1, view.Total);
         // The delete and the rows it followed — no re-read. (Opening the list also asks what
         // quick-add would make, task 8aa5732c, which is not a round trip for the delete.)
-        Assert.Equal(["rowsForList", "quickAddDefaults", "deleteTask"], core.SentKinds());
+        Assert.Equal(["rowsForList", "quickAddDefaults", "listMembers", "deleteTask"], core.SentKinds());
     }
 
     /// <summary>
@@ -518,7 +518,7 @@ public sealed class TaskListViewModelTests
         // Opening the list also asks what quick-add would make (task 8aa5732c); the point here is
         // the write and the re-read around it.
         Assert.Equal(
-            ["rowsForList", "quickAddDefaults", "setManualOrder", "rowsForList"],
+            ["rowsForList", "quickAddDefaults", "listMembers", "setManualOrder", "rowsForList"],
             core.SentKinds());
     }
 
@@ -533,7 +533,7 @@ public sealed class TaskListViewModelTests
 
         view.BeginReorder();
         Assert.False(await view.EndReorderAsync());
-        Assert.Equal(["rowsForList", "quickAddDefaults"], core.SentKinds());
+        Assert.Equal(["rowsForList", "quickAddDefaults", "listMembers"], core.SentKinds());
     }
 
     private static object FilterOptions(bool filtered, string dueValue) => new
