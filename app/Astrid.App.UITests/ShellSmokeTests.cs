@@ -267,12 +267,15 @@ public sealed class ShellSmokeTests
             app.Sees("Shopping"),
             $"the new list never appeared; saw: {string.Join(", ", app.Names())}");
 
-        app.Type("Add a task", "Buy oat milk");
+        app.TypeById("QuickAddBox", "Buy oat milk");
         // Two buttons are called Add — the list's and the task's. The task one is the second.
         InvokeSecondAdd(app);
         Assert.True(
             app.Sees("Buy oat milk"),
             $"the new task never appeared; saw: {string.Join(", ", app.Names())}");
+        // The box's prompt and the new task opened beside it are the core composer's (task
+        // 1c84c554): the by-eye half.
+        Shoot(app, "composer-1c84c554");
 
         // Quick add leaves the task UNASSIGNED, and since task 3c0dfb73 an unassigned row's mark
         // opens the picker rather than completing: a row nobody owns asks whose it is first
@@ -322,7 +325,7 @@ public sealed class ShellSmokeTests
             app.Sees("Einkauf"),
             $"the new list never appeared; saw: {string.Join(", ", app.Names())}");
 
-        app.Type("Add a task", "Milch kaufen morgen");
+        app.TypeById("QuickAddBox", "Milch kaufen morgen");
         InvokeSecondAdd(app);
         Assert.True(
             app.Sees("Milch kaufen"),
@@ -358,7 +361,7 @@ public sealed class ShellSmokeTests
             app.Sees("Liste"),
             $"the new list never appeared; saw: {string.Join(", ", app.Names())}");
 
-        app.Type("Add a task", typed);
+        app.TypeById("QuickAddBox", typed);
         InvokeSecondAdd(app);
         Assert.True(
             app.Sees(title),
@@ -383,7 +386,7 @@ public sealed class ShellSmokeTests
         using var app = AstridApp.Launch(signedIn: true);
         app.Type("New list", "Work");
         app.InvokeById("AddListButton");
-        app.Type("Add a task", "Book flights");
+        app.TypeById("QuickAddBox", "Book flights");
         InvokeSecondAdd(app);
         Assert.True(app.Sees("Book flights"));
 
@@ -601,7 +604,7 @@ public sealed class ShellSmokeTests
 
         app.Invoke("Back");
         Assert.Null(app.Find("Back", 1500));
-        Assert.True(app.Sees("Add a task"), "the list did not come back");
+        Assert.True(app.FindById("QuickAddBox") is not null, "the list did not come back");
 
         Assert.False(File.Exists(app.CrashLogPath), Crash(app));
     }

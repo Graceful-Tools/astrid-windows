@@ -136,7 +136,12 @@
                         </Flyout>
                     </Button.Flyout>
                 </Button>
+                <!--
+                    An AutomationId, because the box's name is its prompt and the prompt is the
+                    core composer's answer, which changes with the window (task 1c84c554).
+                -->
                 <TextBox x:Uid="quick_add_box" x:Name="QuickAddBox"
+                         AutomationProperties.AutomationId="QuickAddBox"
                          Grid.Column="1"
                          PlaceholderText="Add a task"
                          Background="{ThemeResource AstridSurfaceHover}"
