@@ -719,6 +719,53 @@ public sealed class DesignTokenTests
     }
 
     /// <summary>
+    /// The list's add-task field is the composer field the tokens describe, at the pointer
+    /// density (astrid-core DS44/DS45, ADEV-943; task 20517fb3).
+    /// </summary>
+    /// <remarks>
+    /// The box was <c>AstridSurfaceHover</c> with no border and a 12,7 padding that belonged to
+    /// nothing. The tokens give the field an <c>input-bg</c> ground, an <c>input-border</c> stroke
+    /// and a radius and padding of its own. This shell is a pointer layout, as the selection
+    /// outline above says, so it takes <c>layout.compact</c>: DS45 names Windows among that row's
+    /// readers. The stroke width is stated in <c>ShellResources.xaml</c> because a
+    /// <c>Thickness</c> cannot take the vendored <c>x:Double</c>, and this compares it to the
+    /// source.
+    /// </remarks>
+    [Fact]
+    public void The_add_task_field_is_the_pointer_densitys_composer_field_task_20517fb3()
+    {
+        var layout = Tokens().GetProperty("layout");
+        var compact = layout.GetProperty("compact").GetProperty("composer-field-border-width").GetDouble();
+        var comfortable = layout.GetProperty("comfortable").GetProperty("composer-field-border-width").GetDouble();
+        Assert.NotEqual(compact, comfortable);
+        Assert.Equal(compact, ShellNumber("AstridComposerFieldThickness"));
+
+        var shell = XDocument
+            .Load(Path.Combine(LocalisationTests.AppDirectory(), "Views", "ShellResources.xaml"))
+            .Root!;
+        var setters = shell.Elements(Ui + "Style")
+            .Single(style => (string?)style.Attribute(Xaml + "Key") == "QuickAddFieldStyle")
+            .Elements(Ui + "Setter")
+            .ToDictionary(setter => (string)setter.Attribute("Property")!, setter => (string?)setter.Attribute("Value"));
+        Assert.Equal("{ThemeResource AstridInputBg}", setters["Background"]);
+        Assert.Equal("{ThemeResource AstridInputBorder}", setters["BorderBrush"]);
+        Assert.Equal("{StaticResource AstridComposerFieldThickness}", setters["BorderThickness"]);
+        Assert.Equal("{StaticResource AstridComposerFieldRadius}", setters["CornerRadius"]);
+        Assert.Equal("{StaticResource AstridComposerFieldPadding}", setters["Padding"]);
+
+        var box = XDocument.Load(Path.Combine(LocalisationTests.AppDirectory(), "Views", "TaskRowsView.xaml"))
+            .Root!
+            .Descendants(Ui + "TextBox")
+            .Single(element => (string?)element.Attribute(Xaml + "Name") == "QuickAddBox");
+        Assert.Equal("{StaticResource QuickAddFieldStyle}", (string?)box.Attribute("Style"));
+        // Nothing on the element overrides what the style draws.
+        foreach (var property in setters.Keys)
+        {
+            Assert.Null(box.Attribute(property));
+        }
+    }
+
+    /// <summary>
     /// The sidebar states no selection colour of its own any more (DS5, task 787c7aa5).
     /// </summary>
     /// <remarks>

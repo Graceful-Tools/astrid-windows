@@ -209,6 +209,41 @@ public sealed partial class TaskRowsView : UserControl
     /// A priority chosen for the task about to be made (task 8aa5732c). The view model asks the
     /// core what that pick produces; nothing about the three states is decided here.
     /// </summary>
+    /// <summary>
+    /// The settings flyout opening: its rows in the core composer's order, and the due choices
+    /// asked for now (task 20517fb3).
+    /// </summary>
+    private async void OnQuickAddSettingsOpening(object sender, object args)
+    {
+        var rows = new Dictionary<string, UIElement>
+        {
+            ["who"] = QuickAddWhoRow,
+            ["priority"] = QuickAddPriorityRow,
+            ["due"] = QuickAddDueRow,
+        };
+        var order = Shell.Tasks.QuickAddRows;
+        QuickAddRowsPanel.Children.Clear();
+        foreach (var id in order)
+        {
+            QuickAddRowsPanel.Children.Add(rows[id]);
+        }
+        if (order.Contains("due"))
+        {
+            await Shell.Tasks.LoadQuickAddDuePicksAsync();
+        }
+    }
+
+    /// <summary>The date the task about to be made is born with, or none if chosen again.</summary>
+    private async void OnQuickAddDueChosen(object sender, RoutedEventArgs args)
+    {
+        QuickAddSettingsFlyout.Hide();
+        if (sender is FrameworkElement { Tag: string key }
+            && Shell.Tasks.QuickAddDuePicks.FirstOrDefault(pick => pick.TitleKey == key) is { } pick)
+        {
+            await Shell.Tasks.PickQuickAddDueAsync(pick);
+        }
+    }
+
     private async void OnQuickAddPriorityPicked(object sender, RoutedEventArgs args)
     {
         QuickAddSettingsFlyout.Hide();

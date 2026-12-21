@@ -95,9 +95,15 @@
                             Named so a pick can dismiss it (task a7748274): a Button inside a
                             Flyout does not close it the way a MenuFlyoutItem closes a MenuFlyout.
                         -->
-                        <Flyout x:Name="QuickAddSettingsFlyout">
-                            <StackPanel Spacing="{StaticResource AstridSpace12}" MinWidth="220">
-                                <StackPanel x:Uid="quick_add_priority" Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}"
+                        <!--
+                            The rows are the core composer's, in its order (task 20517fb3):
+                            code-behind arranges these three panels by `QuickAddRows`, and a row the
+                            rule does not name is not drawn. The due choices are asked for as the
+                            flyout opens, so "Today" is the day it is opened on.
+                        -->
+                        <Flyout x:Name="QuickAddSettingsFlyout" Opening="OnQuickAddSettingsOpening">
+                            <StackPanel x:Name="QuickAddRowsPanel" Spacing="{StaticResource AstridSpace12}" MinWidth="220">
+                                <StackPanel x:Name="QuickAddPriorityRow" x:Uid="quick_add_priority" Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}"
                                             AutomationProperties.Name="Priority">
                                     <Button x:Uid="quick_add_priority_none" Tag="0" Content="&#x25CB;"
                                             Style="{StaticResource PriorityChoice}"
@@ -116,7 +122,7 @@
                                             AutomationProperties.Name="High"
                                             Click="OnQuickAddPriorityPicked" />
                                 </StackPanel>
-                                <ItemsControl ItemsSource="{x:Bind Shell.Tasks.QuickAddAssignees, Mode=OneWay}">
+                                <ItemsControl x:Name="QuickAddWhoRow" ItemsSource="{x:Bind Shell.Tasks.QuickAddAssignees, Mode=OneWay}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="bindings:AssigneeOption">
                                             <Button HorizontalAlignment="Stretch"
@@ -132,6 +138,34 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <!--
+                                    The due row: the core's quick date choices, as the task
+                                    detail's "When" draws them, with a mark on the one chosen.
+                                    Choosing it again takes the date off.
+                                -->
+                                <StackPanel x:Name="QuickAddDueRow" Spacing="{StaticResource AstridSpace4}">
+                                    <TextBlock x:Uid="when_2" Text="When" Style="{ThemeResource CaptionTextBlockStyle}" />
+                                    <ItemsControl ItemsSource="{x:Bind Shell.Tasks.QuickAddDuePicks, Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="bindings:DuePick">
+                                                <Button HorizontalAlignment="Stretch"
+                                                        HorizontalContentAlignment="Stretch"
+                                                        Tag="{x:Bind TitleKey}"
+                                                        Click="OnQuickAddDueChosen">
+                                                    <Grid ColumnSpacing="{StaticResource AstridSpace8}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{x:Bind TitleKey, Converter={StaticResource PickTitle}}" />
+                                                        <FontIcon Grid.Column="1" Style="{StaticResource QuickAddDueMarkStyle}"
+                                                                  Visibility="{x:Bind IsSelected, Converter={StaticResource Visible}}" />
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                             </StackPanel>
                         </Flyout>
                     </Button.Flyout>
@@ -144,10 +178,7 @@
                          AutomationProperties.AutomationId="QuickAddBox"
                          Grid.Column="1"
                          PlaceholderText="Add a task"
-                         Background="{ThemeResource AstridSurfaceHover}"
-                         BorderThickness="0"
-                         CornerRadius="{StaticResource AstridRadiusMedium}"
-                         Padding="12,7"
+                         Style="{StaticResource QuickAddFieldStyle}"
                          KeyDown="OnQuickAddKeyDown" />
                 <!--
                   AutomationId, not just the name: this button and the sidebar's are BOTH called
