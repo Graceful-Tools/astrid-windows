@@ -129,6 +129,35 @@ public sealed class ProjectBoardTests
     }
 
     /// <summary>
+    /// The sidebar draws the two public sections from the core's answer (task cba2b772, core
+    /// ADEV-1076): two shared rows of three with "See all", the reader's own public list left out,
+    /// and the suggested one, under Lists.
+    /// </summary>
+    [Fact]
+    public void The_sidebar_draws_the_public_sections_task_cba2b772()
+    {
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.PublicCatalogue);
+        Thread.Sleep(1500);
+
+        Assert.True(app.Sees("Public Shared Lists"), "the shared section's heading is drawn");
+        Assert.True(app.Sees("Public Lists"), "the suggested section's heading is drawn");
+        Assert.True(app.Sees(Seeds.SharedPublicFirst), "the first shared list has a row");
+        Assert.True(app.Sees(Seeds.SharedPublicSecond), "the second shared list has a row");
+        Assert.False(app.Sees(Seeds.SharedPublicThird), "the third is behind See all (the cap is 2)");
+        Assert.False(app.Sees(Seeds.SharedPublicMine), "the reader's own public list is not offered");
+        Assert.True(app.Sees(Seeds.SuggestedPublic), "the suggested list has a row");
+        Assert.True(app.Sees("See all collaborative lists →"), "See all follows the capped section");
+        Assert.False(app.Sees("See all suggested lists →"), "and not the one that fits");
+
+        var lists = Bounds(app, "Lists");
+        var shared = Bounds(app, "Public Shared Lists");
+        var suggested = Bounds(app, "Public Lists");
+        _output.WriteLine($"Lists {lists}, Public Shared Lists {shared}, Public Lists {suggested}");
+        Assert.True(lists.Y < shared.Y && shared.Y < suggested.Y,
+            "Lists, then the shared section, then the suggested one, in the core's order");
+    }
+
+    /// <summary>
     /// The sidebar draws a Projects section, and a project expands to its lists (task f8b844dd).
     /// </summary>
     /// <remarks>

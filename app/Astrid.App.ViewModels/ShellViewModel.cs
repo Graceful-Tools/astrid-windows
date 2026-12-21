@@ -1246,6 +1246,14 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         // photo, and it is on screen before anybody opens Settings (task ffcc6abf). After the
         // rows, because the rows are what somebody opened the window to read.
         await Settings.LoadAccountAsync(cancellationToken);
+        // The sidebar's public sections are drawn for a named reader (task cba2b772), so once the
+        // account says who that is the sidebar is read again: a cache read, no network, and the
+        // sections the core kept from the last catalogue appear before any sync.
+        if (Settings.Account.AccountId is { Length: > 0 } accountId && Sidebar.ViewerId != accountId)
+        {
+            Sidebar.ViewerId = accountId;
+            await Sidebar.LoadAsync(cancellationToken);
+        }
         await RefreshOutboxAsync(cancellationToken);
         await SeedStreamStateAsync(cancellationToken);
         // The badge from the cache, before the network: it is right the moment the window opens.

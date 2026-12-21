@@ -98,7 +98,7 @@ public sealed class SidebarViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var response = await _core.CallAsync(Commands.Sidebar(), cancellationToken);
+            var response = await _core.CallAsync(Commands.Sidebar(ViewerId), cancellationToken);
             if (!response.Ok)
             {
                 ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
@@ -219,6 +219,16 @@ public sealed class SidebarViewModel : ObservableObject
     private int[] _rows = [0, 1, 2, 3, 4, 5];
 
     // ── The public sections (task cba2b772, core ADEV-1042/ADEV-1076, D80) ─────────────────────
+
+    /// <summary>
+    /// Who is reading: the signed-in account's id, which the shell sets once it knows it, or null.
+    /// </summary>
+    /// <remarks>
+    /// The core draws the public sections, and drops a foreign public list from Lists, only for a
+    /// named reader (ADEV-1076). It does not take the session's user in place of a missing id
+    /// there, so the sidebar sends it.
+    /// </remarks>
+    public string? ViewerId { get; set; }
 
     private bool _publicSectionsAllowed = true;
     private bool _publicSharedSeeAll;

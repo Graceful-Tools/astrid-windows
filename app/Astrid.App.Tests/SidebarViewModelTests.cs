@@ -117,6 +117,26 @@ public class SidebarViewModelTests
     }
 
     /// <summary>
+    /// Regression, task cba2b772: the core draws the public sections only for a named reader
+    /// (<c>currentUserId</c>; ADEV-1076 does not fall back to the session for it), so the sidebar
+    /// says who is reading once the account is known, and sends no id before that.
+    /// </summary>
+    [Fact]
+    public async Task The_sidebar_names_its_reader_for_the_public_sections_task_cba2b772()
+    {
+        var core = Core(Sections());
+        var sidebar = new SidebarViewModel(core);
+
+        await sidebar.LoadAsync();
+        sidebar.ViewerId = "u-me";
+        await sidebar.LoadAsync();
+
+        Assert.DoesNotContain("currentUserId", core.Sent[0]);
+        using var second = JsonDocument.Parse(core.Sent[1]);
+        Assert.Equal("u-me", second.RootElement.GetProperty("currentUserId").GetString());
+    }
+
+    /// <summary>
     /// Task cba2b772: no section from the core (no catalogue yet, or nothing left once the reader's
     /// own lists are dropped) draws no heading, and a section the server's <c>public_lists</c> flag
     /// has taken away is not drawn from a catalogue cached before it went.
