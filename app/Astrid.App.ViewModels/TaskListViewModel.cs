@@ -427,12 +427,29 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             if (Set(ref _composer, value))
             {
                 Raise(nameof(ComposerCanAdd));
+                Raise(nameof(QuickAddRows));
             }
         }
     }
 
     /// <summary>Whether the box is drawn: the rule's gate.</summary>
     public bool ComposerCanAdd => Composer.CanAdd;
+
+    /// <summary>
+    /// The rows of the box's settings flyout, in the order the rule lists them: of <c>who</c>,
+    /// <c>priority</c> and <c>due</c>, those it names (task 20517fb3).
+    /// </summary>
+    /// <remarks>
+    /// The list a task goes to is the list that is open, so a <c>list</c> row has nothing to draw
+    /// here and an id this shell does not know is not drawn either. With no answer (nobody known to
+    /// ask about: local mode, an unreadable cache), the flyout keeps the order it always had,
+    /// priority then who, and adds the due row last: the rule puts due on every surface, and a
+    /// date needs no reader to pick it.
+    /// </remarks>
+    public IReadOnlyList<string> QuickAddRows =>
+        Composer.Rows.Count == 0
+            ? ["priority", "who", "due"]
+            : Composer.Rows.Select(row => row.Id).Where(id => id is "who" or "priority" or "due").ToList();
 
     /// <summary>The id of the task the box made last, or null.</summary>
     public string? LastCreatedTaskId { get; private set; }
@@ -1013,6 +1030,48 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         return LoadQuickAddDefaultsAsync(cancellationToken);
     }
 
+    // ── Quick add's due row (task 20517fb3, astrid-core ADEV-943) ──────────────────────────────
+
+    private DuePick? _quickAddDue;
+
+    /// <summary>The core's quick date choices for the task the box is about to make.</summary>
+    public ObservableCollection<DuePick> QuickAddDuePicks { get; } = [];
+
+    /// <summary>Whether a date has been picked for the next task.</summary>
+    public bool QuickAddHasDue => _quickAddDue is not null;
+
+    /// <summary>
+    /// Ask the core for the due choices, with the date picked so far as its draft.
+    /// </summary>
+    /// <remarks>
+    /// Asked when the flyout opens rather than with the list, so "Today" is the day it is opened
+    /// on. The instants are the core's (<c>rows::due_picks</c>), as the task detail's are: an
+    /// all-day date at the reader's calendar day, which a shell computing midnight for itself
+    /// would put on the day before for anyone west of UTC. A failure leaves the last answer.
+    /// </remarks>
+    public async Task LoadQuickAddDuePicksAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await _core.CallAsync(
+            Commands.DueDateOptionsForDraft(_quickAddDue?.DueDateTime, isAllDay: _quickAddDue?.Hour is null),
+            cancellationToken);
+        if (!response.Ok || response.Read<DueDateOptions>() is not { } options)
+        {
+            return;
+        }
+        Replace(QuickAddDuePicks, options.Dates);
+    }
+
+    /// <summary>
+    /// Choose the date the next task is born with. Choosing the one already chosen takes it off,
+    /// since the core offers no "No due date" choice (task 6ee938cc).
+    /// </summary>
+    public Task PickQuickAddDueAsync(DuePick pick, CancellationToken cancellationToken = default)
+    {
+        _quickAddDue = pick.IsSelected || pick.DueDateTime is null ? null : pick;
+        Raise(nameof(QuickAddHasDue));
+        return LoadQuickAddDuePicksAsync(cancellationToken);
+    }
+
     /// <summary>Add a task to this list.</summary>
     public async Task<bool> CreateTaskAsync(string title, CancellationToken cancellationToken = default)
     {
@@ -1036,6 +1095,9 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
                 // the same pass that produced the preview (task 8aa5732c).
                 priority: _quickAddPriorityPick,
                 assigneeId: _quickAddAssigneePick,
+                // The due row's pick, as the core's instant (task 20517fb3). Unpicked, absent.
+                dueDateTime: _quickAddDue?.DueDateTime,
+                isAllDay: _quickAddDue is null ? null : _quickAddDue.Hour is null,
                 // The reader's language decides which words are dates and priorities.
                 locale: System.Globalization.CultureInfo.CurrentUICulture.Name), cancellationToken);
         if (!Handle(response))
@@ -1055,6 +1117,8 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         // chosen for one task is not a mode the box stays in.
         _quickAddPriorityPick = null;
         _quickAddAssigneePick = null;
+        _quickAddDue = null;
+        Raise(nameof(QuickAddHasDue));
         await LoadQuickAddDefaultsAsync(cancellationToken);
 
         await RefreshAsync(cancellationToken);

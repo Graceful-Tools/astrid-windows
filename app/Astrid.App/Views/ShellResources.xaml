@@ -271,6 +271,28 @@
     <Thickness x:Key="AstridSelectionOutlineThickness">1.5</Thickness>
 
     <!--
+        The add-task field, as the composer tokens draw it (astrid-core DS44/DS45, ADEV-943; task
+        20517fb3): an `input-bg` ground in an `input-border` stroke, with the composer field's own
+        radius and padding. At the pointer density, for the reason the selection outline above
+        gives: DS45 names Windows among `layout.compact`'s readers. The stroke is
+        `layout.compact.composer-field-border-width`, stated here because a Thickness cannot take
+        the vendored x:Double; `DesignTokenTests` compares the two.
+    -->
+    <Thickness x:Key="AstridComposerFieldThickness">0.5</Thickness>
+    <Style x:Key="QuickAddFieldStyle" TargetType="TextBox">
+        <Setter Property="Background" Value="{ThemeResource AstridInputBg}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource AstridInputBorder}" />
+        <Setter Property="BorderThickness" Value="{StaticResource AstridComposerFieldThickness}" />
+        <Setter Property="CornerRadius" Value="{StaticResource AstridComposerFieldRadius}" />
+        <Setter Property="Padding" Value="{StaticResource AstridComposerFieldPadding}" />
+    </Style>
+    <!-- The mark beside the due choice already made, in the add-task box's flyout (task 20517fb3). -->
+    <Style x:Key="QuickAddDueMarkStyle" TargetType="FontIcon">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Glyph" Value="&#xE73E;" />
+    </Style>
+
+    <!--
         Completing a task pops its mark (astrid-core DS16, task 787c7aa5).
 
         `state.complete-pop-scale`, on `motion.spring` — which is a named entry with its own damping

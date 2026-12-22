@@ -139,6 +139,19 @@ public static class Commands
         new WithTaskId("dueDateOptions", taskId);
 
     /// <summary>
+    /// The quick due choices for a task not made yet: the add-task box's due row (task 20517fb3).
+    /// </summary>
+    /// <remarks>
+    /// No task to name, so the date the box holds so far goes as the core's <c>draft</c>, which is
+    /// how a pick reads back as chosen. With nothing picked there is no draft, and the core answers
+    /// for a task with no date.
+    /// </remarks>
+    public static object DueDateOptionsForDraft(string? dueDateTime, bool isAllDay) =>
+        dueDateTime is null
+            ? new KindOnly("dueDateOptions")
+            : new DueDraftRequest("dueDateOptions", new DueDraft(dueDateTime, isAllDay));
+
+    /// <summary>
     /// What a chosen calendar day means for this task, as an instant.
     /// </summary>
     /// <remarks>
@@ -1565,6 +1578,15 @@ public static class Commands
         // Written even when null: the route only acts on an `image` key that is present, and the
         // core clears a photo by sending null rather than by leaving it out.
         [property: JsonPropertyName("image")] string? Image);
+
+    /// <summary>The date an editor holds before the task exists (task 20517fb3).</summary>
+    private sealed record DueDraftRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("draft")] DueDraft Draft);
+
+    private sealed record DueDraft(
+        [property: JsonPropertyName("dueDateTime")] string DueDateTime,
+        [property: JsonPropertyName("isAllDay")] bool IsAllDay);
 
     /// <summary>A calendar day, as <c>YYYY-MM-DD</c>.</summary>
     private sealed record DayRequest(
