@@ -214,8 +214,9 @@ public sealed class ProjectBoardTests
         var names = app.Names();
         _output.WriteLine("on screen: " + string.Join(" | ", names));
 
-        // The refusal is on screen, in the core's words.
-        Assert.Contains("the session is not valid", names);
+        // The refusal is on screen, as the word for the core's copyKey, failure.unauthorized
+        // (task 367f6a97), and not as the core's own English message.
+        Assert.Contains("Your session has expired. Sign in again.", names);
 
         // And neither empty-board notice is: those are answers about a board that WAS read, and
         // saying "this project has no lists yet" about a board nobody could read would be a
