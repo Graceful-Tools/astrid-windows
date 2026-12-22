@@ -391,7 +391,8 @@ public sealed class TaskListViewModelTests
         Assert.Single(view.Rows);
         Assert.Equal(1, view.Total);
         // The delete and the rows it followed — no re-read. (Opening the list also asks what
-        // quick-add would make, task 8aa5732c, which is not a round trip for the delete.)
+        // quick-add would make, task 8aa5732c, and reads the roster once for the composer's gate and
+        // the empty list's words, tasks 1c84c554 and 414a5c4c. None is a round trip for the delete.)
         Assert.Equal(["rowsForList", "quickAddDefaults", "listMembers", "deleteTask"], core.SentKinds());
     }
 
@@ -515,8 +516,8 @@ public sealed class TaskListViewModelTests
 
         var sent = core.Sent.First(item => item.Contains("setManualOrder"));
         Assert.Contains("\"order\":[\"t1\",\"t0\"]", sent);
-        // Opening the list also asks what quick-add would make (task 8aa5732c); the point here is
-        // the write and the re-read around it.
+        // Opening the list also asks what quick-add would make (task 8aa5732c) and reads the roster
+        // for the composer (task 1c84c554); the point here is the write and the re-read around it.
         Assert.Equal(
             ["rowsForList", "quickAddDefaults", "listMembers", "setManualOrder", "rowsForList"],
             core.SentKinds());

@@ -3130,4 +3130,16 @@
   <data name="done_since_all_time" xml:space="preserve">
     <value>All time</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>Add a new task</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>Add a task...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>Add task</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>Add a task to this list</value>
+  </data>
 </root>

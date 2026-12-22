@@ -311,6 +311,21 @@ public sealed class AstridApp : IDisposable
         Thread.Sleep(200);
     }
 
+    /// <summary>
+    /// Type into a box found by its <c>AutomationId</c>: for a box whose name is its prompt, which
+    /// the core chooses and which changes with the window (task 1c84c554).
+    /// </summary>
+    public void TypeById(string automationId, string text)
+    {
+        var element = FindById(automationId)
+            ?? throw new InvalidOperationException(
+                $"no control with AutomationId '{automationId}' on screen. Saw: "
+                + string.Join(", ", Names()));
+        var pattern = (ValuePattern)element.GetCurrentPattern(ValuePattern.Pattern);
+        pattern.SetValue(text);
+        Thread.Sleep(200);
+    }
+
     /// <summary>Every name on screen. What a failure message should show.</summary>
     public IReadOnlyList<string> Names() =>
         Window.FindAll(TreeScope.Descendants, Condition.TrueCondition)

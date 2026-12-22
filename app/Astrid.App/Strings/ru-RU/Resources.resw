@@ -3127,4 +3127,16 @@
   <data name="done_since_all_time" xml:space="preserve">
     <value>За всё время</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>Добавить новую задачу</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>Добавить задачу...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>Добавить задачу</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>Добавить задачу в этот список</value>
+  </data>
 </root>

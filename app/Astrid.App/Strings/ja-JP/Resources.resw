@@ -3127,4 +3127,16 @@
   <data name="done_since_all_time" xml:space="preserve">
     <value>すべての期間</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>新しいタスクを追加</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>タスクを追加...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>タスクを追加</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>このリストにタスクを追加</value>
+  </data>
 </root>

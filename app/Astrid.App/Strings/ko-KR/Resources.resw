@@ -3127,4 +3127,16 @@
   <data name="done_since_all_time" xml:space="preserve">
     <value>전체 기간</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>새 작업 추가</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>작업 추가...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>작업 추가</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>이 목록에 작업 추가</value>
+  </data>
 </root>

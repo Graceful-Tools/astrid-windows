@@ -98,28 +98,6 @@ const NOT_SAID: &[(&str, &str)] = &[
     ("comment_attach.documents", "As `comment_attach.camera`: the attach menu is not drawn here."),
     ("comment_attach.file", "As `comment_attach.camera`: the attach menu is not drawn here."),
     ("comment_attach.photos", "As `comment_attach.camera`: the attach menu is not drawn here."),
-    (
-        "tasks.addNewTask",
-        "The core's quick-add prompts. `quick_add::PLACEHOLDER_KEYS` is reached through the \
-         quick-add parse, which this shell does not bind — `Commands.cs` has no record for it, and \
-         the add-task box carries its own `x:Uid` literal that a translator reaches through the \
-         resw like any other piece of shell chrome. Binding the parse is what would make these \
-         four needed, and that is not this task.",
-    ),
-    (
-        "tasks.addTaskPlaceholder",
-        "As `tasks.addNewTask`: a quick-add prompt this shell never asks the core for.",
-    ),
-    (
-        "tasks.addTaskShort",
-        "As `tasks.addNewTask`: a quick-add prompt this shell never asks the core for.",
-    ),
-    (
-        "tasks.addTaskToCurrentList",
-        "As `tasks.addNewTask`: a quick-add prompt this shell never asks the core for. astrid-core's \
-         `strings/README.md` singles this one out as having been returned by `placeholder()` for \
-         months with no catalog on any platform carrying it.",
-    ),
     // The agentPolicy editor (core ADEV-593). Tasks 995db69f and 67378cb6 draw the list's layer —
     // the Autonomy preset, the nine actions, routing, escalation and "In effect on this list" —
     // and task 52979461 the project's layer with its headings and "Default (…)"; each gave its
@@ -256,6 +234,32 @@ fn every_copy_key_has_a_word_task_b63d8679() {
         "the pinned core emits keys this shell draws as the key itself — give each a word under \
          the flattened name, or register it in NOT_SAID with a reason:\n  {}",
         silent.join("\n  ")
+    );
+}
+
+/// The add-task box says whichever prompt the core's `composer` rule answers (task 1c84c554, core
+/// ADEV-943), so every prompt it can answer has its word, in both places. These are
+/// `quick_add::PLACEHOLDER_KEYS`, which the rule's `placeholder` is chosen from.
+#[test]
+fn the_composer_says_every_prompt_task_1c84c554() {
+    const PROMPTS: [&str; 5] = [
+        "tasks.addNewTask",
+        "tasks.addTaskPlaceholder",
+        "tasks.addTaskShort",
+        "tasks.addTaskToCurrentList",
+        "tasks.addTaskToList",
+    ];
+    let emitted: BTreeSet<String> = astrid_core::copy_keys().into_iter().collect();
+    let resources = resource_names();
+    let fallback = fallback_keys();
+    let silent: Vec<&str> = PROMPTS
+        .into_iter()
+        .inspect(|key| assert!(emitted.contains(*key), "{key} is no longer the core's"))
+        .filter(|key| !resources.contains(&flatten(key)) || !fallback.contains(*key))
+        .collect();
+    assert!(
+        silent.is_empty(),
+        "the composer would draw these prompts as keys: {silent:?}"
     );
 }
 

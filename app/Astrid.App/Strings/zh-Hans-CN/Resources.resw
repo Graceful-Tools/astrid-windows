@@ -3127,4 +3127,16 @@
   <data name="done_since_all_time" xml:space="preserve">
     <value>全部时间</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>添加新任务</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>添加任务...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>添加任务</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>向此列表添加任务</value>
+  </data>
 </root>

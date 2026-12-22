@@ -339,6 +339,11 @@ internal static class Strings
         // The project view's List sort and its composer (core ADEV-786, task 4519f4a6).
         ["sort.list"] = "Grouped by list",
         ["tasks.addTaskToList"] = "Add a task to {0}",
+        // The list's add-task box says the core composer's prompt (core ADEV-943, task 1c84c554).
+        ["tasks.addNewTask"] = "Add a new task",
+        ["tasks.addTaskPlaceholder"] = "Add a task...",
+        ["tasks.addTaskShort"] = "Add task",
+        ["tasks.addTaskToCurrentList"] = "Add a task to this list",
         ["chat.sending"] = "{0} · sending",
         ["role.owner"] = "Owner",
         ["role.admin"] = "Admin",

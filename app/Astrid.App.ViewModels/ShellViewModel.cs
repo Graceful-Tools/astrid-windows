@@ -1000,6 +1000,8 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         Raise(nameof(ShowsDetailFullScreen));
         Raise(nameof(CanEnterFullScreen));
         Raise(nameof(CanExitFullScreen));
+        // Three columns with the pane open, two without: the composer's prompt follows (task 1c84c554).
+        Tasks.SetComposerWidth(ShowsDetailPane);
     }
 
     /// <summary>

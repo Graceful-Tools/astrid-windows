@@ -3127,4 +3127,16 @@
   <data name="done_since_all_time" xml:space="preserve">
     <value>Altijd</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>Nieuwe taak toevoegen</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>Taak toevoegen...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>Taak toevoegen</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>Taak aan deze lijst toevoegen</value>
+  </data>
 </root>

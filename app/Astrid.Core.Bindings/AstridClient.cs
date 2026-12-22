@@ -184,6 +184,31 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// What one list's add-task box shows and does — the core's <c>composer</c> rule on the
+    /// <c>list</c> surface (task 1c84c554, astrid-core ADEV-943): the gate, the prompt, the
+    /// options rows, and whether the new task opens.
+    /// </summary>
+    /// <remarks>
+    /// Through the stateless door: the shell says what it knows about the list and who is reading
+    /// it, and the core decides. <paramref name="list"/> is the list in the core's wire shape, or
+    /// null for My Tasks and the other synthesised views. <paramref name="widthClass"/> is
+    /// <c>regular</c> (the sidebar and the list) or <c>wide</c> (the task pane open too). An
+    /// answer that does not decode is the box as it always was.
+    /// </remarks>
+    public static Composer Composer(object? list, string viewerId, string widthClass)
+    {
+        var request = JsonSerializer.Serialize(new
+        {
+            kind = "composer",
+            surface = "list",
+            list,
+            viewer = new { userId = viewerId },
+            widthClass,
+        });
+        return AstridResponse.Parse(Rule(request)).ValueAs<Composer>() ?? new Composer();
+    }
+
+    /// <summary>
     /// A list's settings as the core lays them out — its tabs, sections and rows, in order, and
     /// which show — the <c>listSettings</c> rule (task 79a79fa2, astrid-core ADEV-528).
     /// </summary>

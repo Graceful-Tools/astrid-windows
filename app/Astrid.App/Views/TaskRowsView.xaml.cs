@@ -52,13 +52,18 @@ public sealed partial class TaskRowsView : UserControl
                 {
                     ShowSelectionNotice();
                 }
-                if (change.PropertyName == nameof(TaskListViewModel.EmptyState))
+                else if (change.PropertyName == nameof(TaskListViewModel.EmptyState))
                 {
                     SayEmptyState();
+                }
+                else if (change.PropertyName == nameof(TaskListViewModel.Composer))
+                {
+                    SayComposerPrompt();
                 }
             };
             MirrorSelection();
             SayEmptyState();
+            SayComposerPrompt();
         };
     }
 
@@ -75,6 +80,16 @@ public sealed partial class TaskRowsView : UserControl
     }
 
     private bool _watching;
+
+    /// <summary>
+    /// The box's prompt, as the core's composer answered it (task 1c84c554): its key, with the
+    /// list's name for the prompt that names it.
+    /// </summary>
+    private void SayComposerPrompt()
+    {
+        var prompt = Shell.Tasks.Composer.Placeholder;
+        QuickAddBox.PlaceholderText = Strings.Get(prompt.Key, prompt.ListName ?? string.Empty);
+    }
 
     /// <summary>
     /// Does one action to every selected task, asking first if it deletes; <see cref="ShellPage"/>
@@ -246,6 +261,12 @@ public sealed partial class TaskRowsView : UserControl
             // Cleared only on success, so a task that could not be created is not also a task the
             // user has to retype.
             QuickAddBox.Text = string.Empty;
+            // Whether the new task opens is the core's answer (task 1c84c554). It opens in the pane
+            // beside the list, and the focus comes back to the box for the next title.
+            if (Shell.Tasks.Composer.OpensCreatedTask && Shell.Tasks.LastCreatedTaskId is { } created)
+            {
+                await Shell.OpenTaskAsync(created);
+            }
             QuickAddBox.Focus(FocusState.Programmatic);
             // The notice stays as long as the web's toast does. A second add in the meantime
             // restarts the clock rather than having the first one's clock take the second down.

@@ -3127,4 +3127,16 @@
   <data name="done_since_all_time" xml:space="preserve">
     <value>Depuis toujours</value>
   </data>
+  <data name="tasks_addNewTask" xml:space="preserve">
+    <value>Ajouter une nouvelle tâche</value>
+  </data>
+  <data name="tasks_addTaskPlaceholder" xml:space="preserve">
+    <value>Ajouter une tâche...</value>
+  </data>
+  <data name="tasks_addTaskShort" xml:space="preserve">
+    <value>Ajouter une tâche</value>
+  </data>
+  <data name="tasks_addTaskToCurrentList" xml:space="preserve">
+    <value>Ajouter une tâche à cette liste</value>
+  </data>
 </root>
