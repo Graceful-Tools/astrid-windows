@@ -123,7 +123,7 @@ public sealed class NotificationsViewModel : ObservableObject
         if (!response.Ok)
         {
             NeedsSignIn = response.NeedsSignIn;
-            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
             return false;
         }
         ErrorMessage = null;

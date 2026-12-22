@@ -1225,7 +1225,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
             _lastRetryRevived = null;
             Raise(nameof(LastRetryRevived));
             Raise(nameof(ShowsRetryOutcome));
-            StatusMessage = response.Error?.Message;
+            StatusMessage = response.Error?.Words;
             return;
         }
         _lastRetryRevived = response.Read<DeadLettersRevived>()?.Revived ?? 0;
@@ -1398,7 +1398,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
             cancellationToken);
         if (!response.Ok && !response.IsStillPending)
         {
-            StatusMessage = response.Error?.Message;
+            StatusMessage = response.Error?.Words;
             return false;
         }
         await Tasks.RefreshAsync(cancellationToken);

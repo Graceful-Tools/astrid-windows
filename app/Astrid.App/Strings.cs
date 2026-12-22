@@ -581,6 +581,14 @@ internal static class Strings
         ["action_name.remove_from"] = "Remove from {0}",
         ["action_name.rename"] = "Rename {0}",
 
+        // The failures the core words itself, by their copyKey (task 367f6a97).
+        ["failure.cache"] = "Something went wrong saving on this device.",
+        ["failure.not_found"] = "That item couldn't be found.",
+        ["failure.offline"] = "You're offline. This will go through when you reconnect.",
+        ["failure.timeout"] = "The request timed out. Try again.",
+        ["failure.unauthorized"] = "Your session has expired. Sign in again.",
+        ["failure.unreadable"] = "The server's answer couldn't be read. Try again.",
+
         // What a view model says went wrong, by key (task 56baf980): `Messages`.
         ["message.colour_swatch"] = "Colour {0}",
         ["message.invite_needs_connection"] = "This needs a connection. Nobody has been invited yet.",

@@ -241,7 +241,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         {
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return false;
         }
         _session.ErrorMessage = null;
@@ -315,7 +315,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
             connect ? Commands.ConnectCopilot() : Commands.DisconnectCopilot(), cancellationToken);
         if (!response.Ok)
         {
-            _session.ErrorMessage = response.Error?.Message;
+            _session.ErrorMessage = response.Error?.Words;
             return null;
         }
         if (!connect)
@@ -334,7 +334,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
             Commands.SetAgentMode(agent, mode), cancellationToken);
         if (!response.Ok)
         {
-            _session.ErrorMessage = response.Error?.Message;
+            _session.ErrorMessage = response.Error?.Words;
             return false;
         }
         await LoadAgentsAsync(cancellationToken);
@@ -369,7 +369,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         {
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return false;
         }
         await LoadAgentsAsync(cancellationToken);
@@ -466,7 +466,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         {
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return null;
         }
         _session.ErrorMessage = null;
@@ -514,7 +514,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         {
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return false;
         }
         CopilotToken = response.Read<MintedAccessToken>();
@@ -569,7 +569,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         {
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return false;
         }
         // Shown once. Kept in memory only, and only until the screen goes.
@@ -585,7 +585,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         var response = await _session.Core.CallAsync(Commands.DeleteWebhook(), cancellationToken);
         if (!response.Ok)
         {
-            _session.ErrorMessage = response.Error?.Message;
+            _session.ErrorMessage = response.Error?.Words;
             return false;
         }
         NewWebhookSecret = null;
@@ -599,7 +599,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         var response = await _session.Core.CallAsync(Commands.TestWebhook(), cancellationToken);
         WebhookTestResult = response.Ok
             ? Messages.WebhookSent
-            : response.Error?.Message ?? Messages.WebhookNotSent;
+            : response.Error?.Words ?? Messages.WebhookNotSent;
     }
 
     /// <summary>Register an agent of this account's own.</summary>
@@ -614,7 +614,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
             Commands.RegisterCustomAgent(name.Trim()), cancellationToken);
         if (!response.Ok)
         {
-            _session.ErrorMessage = response.Error?.Message;
+            _session.ErrorMessage = response.Error?.Words;
             return null;
         }
         await LoadWebhookAsync(cancellationToken);
@@ -632,7 +632,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
             Commands.DeleteCustomAgent(agentId), cancellationToken);
         if (!response.Ok)
         {
-            _session.ErrorMessage = response.Error?.Message;
+            _session.ErrorMessage = response.Error?.Words;
             return false;
         }
         await LoadWebhookAsync(cancellationToken);

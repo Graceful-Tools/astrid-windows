@@ -288,7 +288,7 @@ public sealed class GoalsViewModel : ObservableObject
         var response = await _core.CallAsync(command, cancellationToken);
         if (!response.Ok)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return false;
         }
         ErrorMessage = null;

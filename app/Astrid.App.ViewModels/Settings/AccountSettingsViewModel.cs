@@ -206,7 +206,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
             // this is where it belongs.
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return false;
         }
         _session.ErrorMessage = null;
@@ -336,7 +336,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
         {
             PasskeysUnavailable = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message ?? Messages.PasskeysLoadFailed;
+                : response.Error?.Words ?? Messages.PasskeysLoadFailed;
             PasskeysLoaded = true;
             Raise(nameof(HasNoPasskeys));
             return false;
@@ -419,7 +419,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
             {
                 _session.ErrorMessage = begun.IsStillPending
                     ? Messages.NeedsConnection
-                    : begun.Error?.Message ?? Messages.PasskeyStartFailed;
+                    : begun.Error?.Words ?? Messages.PasskeyStartFailed;
                 return false;
             }
             if (begun.Value.ValueKind != JsonValueKind.Object
@@ -446,7 +446,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
             {
                 _session.ErrorMessage = registered.IsStillPending
                     ? Messages.NeedsConnection
-                    : registered.Error?.Message;
+                    : registered.Error?.Words;
                 return false;
             }
             _session.ErrorMessage = null;
@@ -468,7 +468,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
         var response = await _session.Core.CallAsync(Commands.RenamePasskey(id, name.Trim()), cancellationToken);
         if (!response.Ok)
         {
-            _session.ErrorMessage = response.Error?.Message;
+            _session.ErrorMessage = response.Error?.Words;
             return false;
         }
         _session.ErrorMessage = null;
@@ -481,7 +481,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
         var response = await _session.Core.CallAsync(Commands.RevokePasskey(id), cancellationToken);
         if (!response.Ok)
         {
-            _session.ErrorMessage = response.Error?.Message;
+            _session.ErrorMessage = response.Error?.Words;
             return false;
         }
         _session.ErrorMessage = null;
@@ -514,7 +514,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
             VerificationSent = false;
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return false;
         }
         _session.ErrorMessage = null;
@@ -541,7 +541,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
             {
                 _session.ErrorMessage = response.IsStillPending
                     ? Messages.NeedsConnection
-                    : response.Error?.Message;
+                    : response.Error?.Words;
                 return false;
             }
             _session.ErrorMessage = null;

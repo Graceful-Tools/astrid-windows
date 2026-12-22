@@ -72,7 +72,7 @@ public sealed class SettingsSession : ObservableObject
             }
             // Offline is not a failure to report here: what is on screen came from the cache and
             // is still what this account last chose.
-            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
             return false;
         }
         ErrorMessage = null;

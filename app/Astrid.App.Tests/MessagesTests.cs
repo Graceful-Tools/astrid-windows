@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Astrid.App.ViewModels;
+using Astrid.Core.Bindings;
 using Xunit;
 
 namespace Astrid.App.Tests;
@@ -56,7 +57,7 @@ public sealed partial class MessagesTests
     public void Every_message_has_its_words_task_56baf980()
     {
         var keys = typeof(Messages).GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(field => field.Name != nameof(Messages.Prefix))
+            .Where(field => field.Name is not (nameof(Messages.Prefix) or nameof(Messages.FailurePrefix)))
             .Select(field => (string)field.GetRawConstantValue()!)
             .ToList();
         var resw = File.ReadAllText(Path.Combine(
@@ -93,10 +94,53 @@ public sealed partial class MessagesTests
     {
         var bare = LocalisationTests.WindowXaml(LocalisationTests.AppDirectory())
             .SelectMany(path => Regex.Matches(File.ReadAllText(path),
-                    "Text=\"\\{x:Bind [\\w.]*(?:ErrorMessage|WebhookTestResult)[^\"]*\"")
+                    "Text=\"\\{x:Bind [\\w.]*(?:ErrorMessage|WebhookTestResult|PasskeysUnavailable|ExternalAccountsUnavailable)[^\"]*\"")
                 .Where(match => !match.Value.Contains("StaticResource MessageText", StringComparison.Ordinal))
                 .Select(match => $"{Path.GetFileName(path)}: {match.Value}"))
             .ToList();
         Assert.True(bare.Count == 0, string.Join("\n", bare));
+    }
+
+    /// <summary>
+    /// A failure the core worded is shown by its key, which the converter says in the reader's
+    /// language; its message is English only (task 367f6a97, core ADEV-1106).
+    /// </summary>
+    [Fact]
+    public async Task A_failure_the_core_worded_shows_its_key_task_367f6a97()
+    {
+        var core = new FakeCore().AnswerFailure(
+            "sidebar", AstridFailureKind.Unauthorized, "Your session has expired.", "failure.unauthorized");
+        var sidebar = new SidebarViewModel(core);
+
+        await sidebar.LoadAsync();
+
+        Assert.Equal("failure.unauthorized", sidebar.ErrorMessage);
+        Assert.True(Messages.IsKey(sidebar.ErrorMessage!));
+    }
+
+    /// <summary>With no key, the server wrote the words, and they are shown as they came.</summary>
+    [Fact]
+    public async Task A_failure_the_server_worded_shows_its_message_task_367f6a97()
+    {
+        var core = new FakeCore().AnswerFailure(
+            "sidebar", AstridFailureKind.Refused, "Email address is already in use");
+        var sidebar = new SidebarViewModel(core);
+
+        await sidebar.LoadAsync();
+
+        Assert.Equal("Email address is already in use", sidebar.ErrorMessage);
+        Assert.False(Messages.IsKey(sidebar.ErrorMessage!));
+    }
+
+    /// <summary>One reader for every failure: <c>Message</c> alone is English when the core wrote it.</summary>
+    [Fact]
+    public void No_view_model_shows_a_failures_bare_message_task_367f6a97()
+    {
+        var bare = Sources()
+            .SelectMany(source => Regex.Matches(source.Code, @"Error[?!]?\.Message\b")
+                .Select(match => $"{source.File}: {match.Value}"))
+            .ToList();
+        Assert.True(bare.Count == 0,
+            "show AstridFailure.Words, not Message:\n  " + string.Join("\n  ", bare));
     }
 }

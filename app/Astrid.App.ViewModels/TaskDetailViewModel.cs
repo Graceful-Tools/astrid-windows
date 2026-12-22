@@ -885,7 +885,7 @@ public sealed class TaskDetailViewModel : ObservableObject
                     Close();
                     return;
                 }
-                ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+                ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
                 return;
             }
 
@@ -1804,7 +1804,7 @@ public sealed class TaskDetailViewModel : ObservableObject
         {
             // Unlike a journalled write, an offline copy genuinely did not happen — the server
             // makes the copy — so it is reported rather than treated as pending.
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return null;
         }
         ErrorMessage = null;
@@ -2172,7 +2172,7 @@ public sealed class TaskDetailViewModel : ObservableObject
             return true;
         }
         // Offline is not a failure to report: the change is journalled and will go.
-        ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+        ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
         return false;
     }
 

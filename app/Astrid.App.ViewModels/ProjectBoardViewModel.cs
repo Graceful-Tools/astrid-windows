@@ -199,7 +199,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             Commands.SaveProjectViewField(_projectId, field, value), cancellationToken);
         if (!response.Ok)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return false;
         }
         ErrorMessage = null;
@@ -350,7 +350,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             cancellationToken);
         if (!response.Ok && !response.IsStillPending)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return false;
         }
         ErrorMessage = null;
@@ -573,7 +573,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
         if (!response.Ok)
         {
             // Offline is not a failure: the move is in the Outbox and the board already shows it.
-            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
         }
         await RefreshAsync(cancellationToken);
         return response.Ok;
@@ -651,7 +651,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             Commands.ProjectBoardRows(_projectId), cancellationToken);
         if (!response.Ok || response.Read<ProjectBoardRowsAnswer>() is not { } answer)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             _answer = null;
             _view = null;
             Sections.Clear();
@@ -831,7 +831,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
         var response = await _core.CallAsync(command, cancellationToken);
         if (!response.Ok || response.Read<ProjectBoardRowsAnswer>() is not { } answer)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return false;
         }
         ErrorMessage = null;

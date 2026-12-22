@@ -35,7 +35,7 @@ public sealed class DataSettingsViewModel : ObservableObject
         {
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return false;
         }
         _session.ErrorMessage = null;

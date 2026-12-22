@@ -69,7 +69,7 @@ public sealed class IntegrationsSettingsViewModel : ObservableObject
         {
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return false;
         }
         await LoadGoogleSyncModeAsync(cancellationToken);
@@ -200,7 +200,7 @@ public sealed class IntegrationsSettingsViewModel : ObservableObject
         {
             ExternalAccountsUnavailable = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message ?? Messages.LinkedListsLoadFailed;
+                : response.Error?.Words ?? Messages.LinkedListsLoadFailed;
             ExternalAccountsLoaded = true;
             Raise(nameof(HasNoGoogleLinks));
             Raise(nameof(HasNoGitHubLinks));
@@ -246,7 +246,7 @@ public sealed class IntegrationsSettingsViewModel : ObservableObject
             {
                 _session.ErrorMessage = response.IsStillPending
                     ? Messages.NeedsConnection
-                    : response.Error?.Message;
+                    : response.Error?.Words;
                 return false;
             }
             _session.ErrorMessage = null;

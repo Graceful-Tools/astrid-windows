@@ -20,6 +20,16 @@ public static class Messages
     public const string Prefix = "message.";
 
     /// <summary>
+    /// What marks a failure the core worded, by its <c>copyKey</c> (core ADEV-1106, task 367f6a97).
+    /// </summary>
+    public const string FailurePrefix = "failure.";
+
+    /// <summary>Whether a drawn message is a key to look up, not a sentence to draw as it came.</summary>
+    public static bool IsKey(string message) =>
+        message.StartsWith(Prefix, StringComparison.Ordinal)
+        || message.StartsWith(FailurePrefix, StringComparison.Ordinal);
+
+    /// <summary>
     /// The one line for every action that cannot wait in the outbox. It names no action, because it
     /// is drawn beside the thing just pressed, and one sentence is translated well where twenty
     /// near-copies would not be.

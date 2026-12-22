@@ -87,7 +87,7 @@ public sealed class SignInViewModel : ObservableObject
         var response = await _core.CallAsync(Commands.BeginSignIn(), cancellationToken);
         if (!response.Ok || !response.Value.TryGetProperty("authorizeUrl", out var element))
         {
-            ErrorMessage = response.Error?.Message ?? Messages.SignInStartFailed;
+            ErrorMessage = response.Error?.Words ?? Messages.SignInStartFailed;
             return null;
         }
 
@@ -111,7 +111,7 @@ public sealed class SignInViewModel : ObservableObject
 
         if (!response.Ok)
         {
-            ErrorMessage = wasWaiting ? response.Error?.Message : null;
+            ErrorMessage = wasWaiting ? response.Error?.Words : null;
             return false;
         }
 

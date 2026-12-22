@@ -90,7 +90,7 @@ public sealed class ChatViewModel : ObservableObject
             Commands.SendChatMessage(_channelId, content.Trim()), cancellationToken);
         if (!response.Ok && !response.IsStillPending)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return false;
         }
         // Straight back to the cache: the message is already in it, at the moment it was typed.
@@ -105,7 +105,7 @@ public sealed class ChatViewModel : ObservableObject
         {
             // A conversation that could not be caught up is not an error worth a red line: what is
             // already on screen is still true, and the next refresh will carry the rest.
-            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
             return;
         }
         ErrorMessage = null;

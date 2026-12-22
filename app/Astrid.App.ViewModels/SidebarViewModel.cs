@@ -101,7 +101,7 @@ public sealed class SidebarViewModel : ObservableObject
             var response = await _core.CallAsync(Commands.Sidebar(), cancellationToken);
             if (!response.Ok)
             {
-                ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+                ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
                 return;
             }
             ErrorMessage = null;
@@ -147,7 +147,7 @@ public sealed class SidebarViewModel : ObservableObject
         var response = await _core.CallAsync(Commands.CreateList(trimmed), cancellationToken);
         if (!response.Ok)
         {
-            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
             return false;
         }
 
@@ -166,7 +166,7 @@ public sealed class SidebarViewModel : ObservableObject
         var response = await _core.CallAsync(Commands.SetListFavorite(listId, favorite), cancellationToken);
         if (!response.Ok)
         {
-            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
             return false;
         }
         await LoadAsync(cancellationToken);

@@ -256,7 +256,7 @@ public sealed class AgentPolicyViewModel : ObservableObject
                 : response.Read<ListOrchestrationPolicy>() is not null);
             if (!landed)
             {
-                ErrorMessage = response.Error?.Message;
+                ErrorMessage = response.Error?.Words;
                 // Redraw what was showing, so a picker the reader moved goes back.
                 Show(policy);
                 return false;

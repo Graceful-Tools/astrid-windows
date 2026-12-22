@@ -43,11 +43,13 @@ internal sealed class FakeCore : IAstridCore
         return Answer(kind, payload);
     }
 
-    /// <summary>Queue a failure.</summary>
-    public FakeCore AnswerFailure(string kind, AstridFailureKind failure, string message = "no")
+    /// <summary>Queue a failure, with the <c>copyKey</c> the core gives one it worded itself.</summary>
+    public FakeCore AnswerFailure(
+        string kind, AstridFailureKind failure, string message = "no", string? copyKey = null)
     {
+        var key = copyKey is null ? string.Empty : $",\"copyKey\":\"{copyKey}\"";
         var kindName = JsonSerializer.Serialize(failure, CommandJson.Options);
-        return Answer(kind, $"{{\"ok\":false,\"error\":{{\"kind\":{kindName},\"message\":\"{message}\"}}}}");
+        return Answer(kind, $"{{\"ok\":false,\"error\":{{\"kind\":{kindName},\"message\":\"{message}\"{key}}}}}");
     }
 
     /// <summary>What to answer when nothing is queued for a kind.</summary>

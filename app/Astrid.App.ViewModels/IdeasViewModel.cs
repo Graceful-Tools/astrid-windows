@@ -177,7 +177,7 @@ public sealed class IdeasViewModel : ObservableObject
             var response = await _core.CallAsync(Commands.SetProjectTradeoff(projectId, tradeoff), cancellationToken);
             if (!response.Ok || response.Read<ProjectOrchestrationPolicy>() is not { } saved)
             {
-                ErrorMessage = response.Error?.Message;
+                ErrorMessage = response.Error?.Words;
                 // Redraw what was showing, so a picker the reader moved goes back.
                 Redraw();
                 return false;

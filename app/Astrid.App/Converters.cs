@@ -1250,14 +1250,15 @@ public sealed partial class InsightLineConverter : IValueConverter
 }
 
 /// <summary>
-/// A view model's message, in the reader's language (task 56baf980). A key the app set itself is
-/// looked up; a sentence the server or the core sent is drawn as it came.
+/// A view model's message, in the reader's language (task 56baf980). A key the app set itself, or
+/// one the core gave a failure it worded (task 367f6a97), is looked up; a sentence the server sent
+/// is drawn as it came.
 /// </summary>
 public sealed partial class MessageConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language) =>
         value is not string text ? string.Empty
-        : text.StartsWith(Messages.Prefix, StringComparison.Ordinal) ? Strings.Get(text)
+        : Messages.IsKey(text) ? Strings.Get(text)
         : text;
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>

@@ -193,7 +193,7 @@ public sealed class ConnectionsViewModel : ObservableObject
             {
                 _session.ErrorMessage = response.IsStillPending
                     ? Messages.NeedsConnection
-                    : response.Error?.Message;
+                    : response.Error?.Words;
                 return;
             }
             var panel = response.Read<ConnectionsPanel>();
@@ -254,7 +254,7 @@ public sealed class ConnectionsViewModel : ObservableObject
         RequiresWebSession = response.Error?.Status == 403;
         _session.ErrorMessage = response.IsStillPending
             ? Messages.NeedsConnection
-            : response.Error?.Message;
+            : response.Error?.Words;
         return false;
     }
 
@@ -471,7 +471,7 @@ public sealed class ConnectionsViewModel : ObservableObject
         {
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return false;
         }
         EditingClientId = client.ClientId;
@@ -568,7 +568,7 @@ public sealed class ConnectionsViewModel : ObservableObject
                 RequiresWebSession = response.Error?.Status == 403;
                 _session.ErrorMessage = response.IsStillPending
                     ? Messages.NeedsConnection
-                    : response.Error?.Message;
+                    : response.Error?.Words;
                 return false;
             }
             _session.ErrorMessage = null;

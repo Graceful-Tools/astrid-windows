@@ -137,7 +137,7 @@
         -->
         <TextBlock TextWrapping="Wrap"
                    Foreground="{ThemeResource AstridTextMuted}"
-                   Text="{x:Bind Shell.Settings.Account.PasskeysUnavailable, Mode=OneWay}"
+                   Text="{x:Bind Shell.Settings.Account.PasskeysUnavailable, Mode=OneWay, Converter={StaticResource MessageText}}"
                    Visibility="{x:Bind Shell.Settings.Account.HasPasskeysUnavailable, Mode=OneWay, Converter={StaticResource Visible}}" />
         <TextBlock x:Name="PasskeysEmpty"
                    Foreground="{ThemeResource AstridTextMuted}"

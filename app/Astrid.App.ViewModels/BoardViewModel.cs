@@ -200,7 +200,7 @@ public sealed class BoardViewModel : ObservableObject
         else
         {
             // Offline is not a failure: the writes are in the Outbox.
-            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
         }
         await RefreshAsync(cancellationToken);
         return response.Ok;
@@ -277,7 +277,7 @@ public sealed class BoardViewModel : ObservableObject
             {
                 // A list with no board is not an error, and neither is one that has not synced yet.
                 ErrorMessage = response.Error?.Kind == AstridFailureKind.Refused
-                    ? response.Error.Message
+                    ? response.Error.Words
                     : null;
                 _board = null;
                 Rebuild();
@@ -415,7 +415,7 @@ public sealed class BoardViewModel : ObservableObject
         if (!response.Ok)
         {
             // Offline is not a failure: the move is in the Outbox and the board already shows it.
-            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
         }
         await RefreshAsync(cancellationToken);
         return response.Ok;
@@ -503,7 +503,7 @@ public sealed class BoardViewModel : ObservableObject
         if (!response.Ok)
         {
             // Offline is not a failure, as with a move: the write is in the Outbox.
-            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
         }
         await RefreshAsync(cancellationToken);
         return response.Ok;
@@ -523,7 +523,7 @@ public sealed class BoardViewModel : ObservableObject
             Commands.CopyTask(taskId, targetListId: null, includeComments: false), cancellationToken);
         if (!response.Ok)
         {
-            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
         }
         await RefreshAsync(cancellationToken);
         return response.Ok;
@@ -672,7 +672,7 @@ public sealed class BoardViewModel : ObservableObject
         if (!response.Ok)
         {
             // Offline is not a failure: the card is in the Outbox and the board already shows it.
-            ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+            ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
         }
         await RefreshAsync(cancellationToken);
         return response.Ok;

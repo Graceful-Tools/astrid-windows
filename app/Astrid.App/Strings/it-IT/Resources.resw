@@ -3139,6 +3139,24 @@
   <data name="tasks_addTaskToCurrentList" xml:space="preserve">
     <value>Aggiungi un'attività a questo elenco</value>
   </data>
+  <data name="failure_cache" xml:space="preserve">
+    <value>Qualcosa è andato storto durante il salvataggio su questo dispositivo.</value>
+  </data>
+  <data name="failure_not_found" xml:space="preserve">
+    <value>Impossibile trovare questo elemento.</value>
+  </data>
+  <data name="failure_offline" xml:space="preserve">
+    <value>Sei offline. Verrà inviato quando ti riconnetti.</value>
+  </data>
+  <data name="failure_timeout" xml:space="preserve">
+    <value>La richiesta è scaduta. Riprova.</value>
+  </data>
+  <data name="failure_unauthorized" xml:space="preserve">
+    <value>La tua sessione è scaduta. Accedi di nuovo.</value>
+  </data>
+  <data name="failure_unreadable" xml:space="preserve">
+    <value>Impossibile leggere la risposta del server. Riprova.</value>
+  </data>
   <data name="message_colour_swatch" xml:space="preserve">
     <value>Colore {0}</value>
   </data>

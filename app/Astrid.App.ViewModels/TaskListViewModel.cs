@@ -1296,7 +1296,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
 
         NeedsSignIn = response.NeedsSignIn;
         // Offline is not a failure to report: the write is journalled. Everything else is.
-        ErrorMessage = response.IsStillPending ? null : response.Error?.Message;
+        ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
         return false;
     }
 

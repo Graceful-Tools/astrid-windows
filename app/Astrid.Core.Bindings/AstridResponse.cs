@@ -122,16 +122,32 @@ public enum AstridFailureKind
 /// <param name="Code">
 /// A machine-readable reason within the kind, when the core or the server gave one —
 /// <c>WAITING_NEEDS_CONDITION</c> is the first. Null is the ordinary case: treat the failure by
-/// its <paramref name="Kind"/> and show its <paramref name="Message"/>. Never branch on the
+/// its <paramref name="Kind"/> and show its <see cref="Words"/>. Never branch on the
 /// message, which is prose and is translated.
+/// </param>
+/// <param name="CopyKey">
+/// The key for this failure's words when the core worded it itself, such as
+/// <c>failure.unauthorized</c> (core ADEV-1106). Null when the server wrote the message.
 /// </param>
 public sealed record AstridFailure(
     AstridFailureKind Kind,
     string Message,
     int? Status,
     string? Id,
-    string? Code = null)
+    string? Code = null,
+    string? CopyKey = null)
 {
+    /// <summary>
+    /// What to show for this failure: the core's key for it, or the server's own sentence
+    /// (task 367f6a97).
+    /// </summary>
+    /// <remarks>
+    /// A view model shows this and never <see cref="Message"/>, which is English when the core
+    /// wrote it. The shell's <c>MessageConverter</c> turns the key into the reader's language
+    /// where it is drawn.
+    /// </remarks>
+    public string Words => CopyKey ?? Message;
+
     internal static AstridFailure Read(JsonElement element)
     {
         var kind = element.TryGetProperty("kind", out var kindElement)
@@ -145,7 +161,8 @@ public sealed record AstridFailure(
             : (int?)null;
         var id = element.TryGetProperty("id", out var idElement) ? idElement.GetString() : null;
         var code = element.TryGetProperty("code", out var codeElement) ? codeElement.GetString() : null;
-        return new AstridFailure(kind, message, status, id, code);
+        var copyKey = element.TryGetProperty("copyKey", out var copyElement) ? copyElement.GetString() : null;
+        return new AstridFailure(kind, message, status, id, code, copyKey);
     }
 }
 

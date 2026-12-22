@@ -183,5 +183,5 @@ public sealed class PublicListViewModel : ObservableObject
     private static string Reason(AstridResponse response, string offline) =>
         response.IsStillPending || response.Error?.Kind == AstridFailureKind.Offline
             ? offline
-            : response.Error?.Message ?? offline;
+            : response.Error?.Words ?? offline;
 }

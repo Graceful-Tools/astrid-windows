@@ -58,7 +58,7 @@ public sealed class ContactsSettingsViewModel : ObservableObject
         {
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return false;
         }
         _session.ErrorMessage = null;
@@ -86,7 +86,7 @@ public sealed class ContactsSettingsViewModel : ObservableObject
         {
             _session.ErrorMessage = response.IsStillPending
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return false;
         }
         _session.ErrorMessage = null;

@@ -155,7 +155,7 @@ public sealed class AppearanceSettingsViewModel : ObservableObject
         var response = await _session.Core.CallAsync(Commands.SetHotkey(chord), cancellationToken);
         if (!response.Ok)
         {
-            _session.ErrorMessage = response.Error?.Message;
+            _session.ErrorMessage = response.Error?.Words;
             return false;
         }
         _session.ErrorMessage = null;
@@ -197,7 +197,7 @@ public sealed class AppearanceSettingsViewModel : ObservableObject
         var response = await _session.Core.CallAsync(Commands.SetTheme(theme), cancellationToken);
         if (!response.Ok)
         {
-            _session.ErrorMessage = response.Error?.Message;
+            _session.ErrorMessage = response.Error?.Words;
             return false;
         }
         Apply(response);
@@ -239,7 +239,7 @@ public sealed class AppearanceSettingsViewModel : ObservableObject
             Commands.SetTitleDisplay(display), cancellationToken);
         if (!response.Ok)
         {
-            _session.ErrorMessage = response.Error?.Message;
+            _session.ErrorMessage = response.Error?.Words;
             return false;
         }
         ApplyTitleDisplay(response);

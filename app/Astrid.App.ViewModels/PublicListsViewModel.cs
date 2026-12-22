@@ -63,7 +63,7 @@ public sealed class PublicListsViewModel : ObservableObject
             {
                 ErrorMessage = response.IsStillPending || response.Error?.Kind == AstridFailureKind.Offline
                     ? Messages.NeedsConnection
-                    : response.Error?.Message;
+                    : response.Error?.Words;
                 return;
             }
             ErrorMessage = null;
@@ -92,7 +92,7 @@ public sealed class PublicListsViewModel : ObservableObject
         {
             ErrorMessage = response.IsStillPending || response.Error?.Kind == AstridFailureKind.Offline
                 ? Messages.NeedsConnection
-                : response.Error?.Message;
+                : response.Error?.Words;
             return null;
         }
         ErrorMessage = null;

@@ -104,12 +104,6 @@ const NOT_SAID: &[(&str, &str)] = &[
     ("comment_attach.documents", "As `comment_attach.camera`: the attach menu is not drawn here."),
     ("comment_attach.file", "As `comment_attach.camera`: the attach menu is not drawn here."),
     ("comment_attach.photos", "As `comment_attach.camera`: the attach menu is not drawn here."),
-    (
-        "failure.",
-        "The failures the core words itself (core ADEV-1106), named by a failure's `copyKey`. This \
-         shell still draws the failure's `message`, in English; task 367f6a97 reads the key and \
-         says these. Arrived with the pin bump of task 53f29b58.",
-    ),
     // The agentPolicy editor (core ADEV-593). Tasks 995db69f and 67378cb6 draw the list's layer —
     // the Autonomy preset, the nine actions, routing, escalation and "In effect on this list" —
     // and task 52979461 the project's layer with its headings and "Default (…)"; each gave its

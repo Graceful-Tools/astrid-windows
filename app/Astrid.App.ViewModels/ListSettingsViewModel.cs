@@ -357,7 +357,7 @@ public sealed class ListSettingsViewModel : ObservableObject
         var response = await _core.CallAsync(Commands.SetListProject(ListId, projectId), cancellationToken);
         if (!response.Ok)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             Raise(nameof(SelectedProject));
             return false;
         }
@@ -371,7 +371,7 @@ public sealed class ListSettingsViewModel : ObservableObject
         var response = await _core.CallAsync(Commands.CreateBoardForList(ListId), cancellationToken);
         if (!response.Ok)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return false;
         }
         ErrorMessage = null;
@@ -394,7 +394,7 @@ public sealed class ListSettingsViewModel : ObservableObject
         var response = await _core.CallAsync(Commands.UpdateProjectKey(projectId, trimmed), cancellationToken);
         if (!response.Ok || response.Read<ProjectSummary>() is not { } saved)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             // The box still holds what was typed; this redraws the key the core has.
             Raise(nameof(ProjectKey));
             return false;
@@ -535,7 +535,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             Commands.SaveProjectBoardRows(projectId, listIds, addListId, removeListId), cancellationToken);
         if (!response.Ok || response.Read<ProjectBoardRowsAnswer>() is not { } answer)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return false;
         }
         ErrorMessage = null;
@@ -586,7 +586,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             Commands.ConnectProjectSource(projectId, choice.Kind, choice.ServiceKey), cancellationToken);
         if (!response.Ok || response.Read<Connector>() is not { } connector)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return false;
         }
         ErrorMessage = null;
@@ -608,7 +608,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             Commands.TestProjectConnector(projectId, connectorId), cancellationToken);
         if (!response.Ok || response.Read<ConnectorTest>() is not { } tested)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return false;
         }
         ErrorMessage = null;
@@ -631,7 +631,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             Commands.RemoveProjectConnector(projectId, connectorId), cancellationToken);
         if (!response.Ok || response.Read<ProjectConnectors>() is not { } answer)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return false;
         }
         ErrorMessage = null;
@@ -724,7 +724,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             cancellationToken);
         if (!response.Ok || response.Read<Connector>() is not { } connector)
         {
-            ErrorMessage = response.Error?.Message;
+            ErrorMessage = response.Error?.Words;
             return false;
         }
         ErrorMessage = null;
@@ -1568,7 +1568,7 @@ public sealed class ListSettingsViewModel : ObservableObject
         }
         ErrorMessage = response.IsStillPending
             ? Messages.InviteNeedsConnection
-            : response.Error?.Message;
+            : response.Error?.Words;
         return false;
     }
 
