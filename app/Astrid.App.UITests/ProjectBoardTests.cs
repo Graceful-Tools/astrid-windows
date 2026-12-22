@@ -169,6 +169,8 @@ public sealed class ProjectBoardTests
         Thread.Sleep(800);
         Assert.False(HeaderHas(app, "HideMessagesButton"), "the messages are still beside the board");
         Assert.False(HeaderHas(app, "BoardFullScreenButton"));
+        Assert.True(app.FindById("BoardExitFullScreenButton", 500)?.Current.HasKeyboardFocus,
+            "the focus did not stay on the control that was pressed");
         Shoot(app, "board-full-screen");
 
         app.InvokeById("BoardExitFullScreenButton");
