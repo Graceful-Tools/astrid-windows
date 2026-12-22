@@ -1340,7 +1340,8 @@
                                 A reply steps in from its parent author's side (task 97c817dd);
                                 the margin comes from the row, which knows. Under every bubble
                                 are its quiet words — Reply on a top-level comment, Edit and
-                                Delete on your own — and, when asked for, a reply box or an
+                                Delete where the core's commentAccess allows (task d9c5070b) —
+                                and, when asked for, a reply box or an
                                 editor in the bubble's place.
                             -->
                             <StackPanel Margin="{x:Bind IndentSide, Converter={StaticResource ReplyIndent}}"
@@ -1529,7 +1530,7 @@
                                     <Button x:Uid="delete_2" Content="Delete" Style="{StaticResource BubbleAction}"
                                             Tag="{x:Bind Id}"
                                             AutomationProperties.Name="Delete comment"
-                                            Visibility="{x:Bind CanEdit, Converter={StaticResource Visible}}"
+                                            Visibility="{x:Bind CanDelete, Converter={StaticResource Visible}}"
                                             Click="OnDeleteCommentAsked" />
                                 </StackPanel>
 

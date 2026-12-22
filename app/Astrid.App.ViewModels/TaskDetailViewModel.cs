@@ -2430,8 +2430,20 @@ public sealed record CommentSummary
     /// <summary>Only a top-level comment takes replies, as on the web; a reply to a reply would be a thread nobody can draw.</summary>
     public bool CanReply => IsBubble && !IsReply;
 
-    /// <summary>Your own words are yours to change or take back; nobody else's.</summary>
-    public bool CanEdit => IsBubble && IsMine;
+    /// <summary>
+    /// Whether this account may reword the comment: the core's <c>commentAccess</c> answer (task
+    /// d9c5070b, ADEV-1022). Only the author may, and never on a system note.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonPropertyName("canEdit")]
+    public bool CanEdit { get; init; }
+
+    /// <summary>
+    /// Whether this account may delete the comment: the core's <c>commentAccess</c> answer (task
+    /// d9c5070b, ADEV-1022). The author, the task's creator and assignee, and the list's owner and
+    /// admins may; a plain member and a stranger may not.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonPropertyName("canDelete")]
+    public bool CanDelete { get; init; }
 
     public bool HasFiles => Files.Count > 0;
 
