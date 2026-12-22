@@ -171,6 +171,10 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
             {
                 OnOpenListChanged();
             }
+            if (args.PropertyName == nameof(TaskListViewModel.Access))
+            {
+                RaiseHeader();
+            }
             if (args.PropertyName == nameof(TaskListViewModel.ListName))
             {
                 Raise(nameof(HeaderTitle));
@@ -276,7 +280,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         {
             if (Set(ref _projectModeEnabled, value))
             {
-                Raise(nameof(ShowsBoardToggle));
+                RaiseHeader();
             }
         }
     }
@@ -332,8 +336,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// </remarks>
     // And in the project view, whose list/board switch it is too (task d354ed6c): a project opens
     // like a list, so it takes the list's switch rather than a control of its own.
-    public bool ShowsBoardToggle =>
-        ProjectModeEnabled && (OpenListHasBoard || IsProjectBoardView);
+    public bool ShowsBoardToggle => HasControl("viewSwitch") && HasBoardToTurnTo;
 
     /// <summary>
     /// Whether the list/board switch reads "board": the open list's board, or in the project view
@@ -372,8 +375,73 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// hidden by the very act of opening it — the trap task a66f0a16 closed for the single-list
     /// board, where the only way back was to open the board's own list again.
     /// </remarks>
-    public bool ShowsProjectBoardToggle =>
+    public bool ShowsProjectBoardToggle => HasControl("viewSwitch") && HasBoardToTurnTo;
+
+    // ── The header's controls (task 4bb4201f, astrid-core ADEV-945/997) ─────────────────────────
+    //
+    // Which controls the header shows, and in what order, is the core's `surfaceHeader`. This says
+    // what is on screen and maps each id onto the buttons this shell draws for it:
+    //
+    // - `sidebarToggle` is the sidebar's own rail, which stands in its place while it is hidden.
+    // - `viewSwitch` is one button per view it can turn to: the messages, the board, the project.
+    // - `funnel` and `gear` are themselves, with the two differences noted on each.
+    // - `fullScreen` is not drawn: this shell has no full-screen board yet.
+
+    private bool HasBoardToTurnTo =>
         ProjectModeEnabled && (OpenListHasBoard || IsProjectBoardView);
+
+    /// <summary>The core's answer for what is on screen now.</summary>
+    /// <remarks>
+    /// Asked each time rather than kept: it is a pure function of facts that change in a dozen
+    /// places, and a kept answer would be stale after whichever one forgot to ask again.
+    /// </remarks>
+    private IReadOnlyList<HeaderControl> HeaderControls => AstridClient.SurfaceHeader(new SurfaceHeaderInput
+    {
+        Surface = IsProjectBoardView ? "project" : Tasks.IsSynthesisedView ? "systemList" : "list",
+        View = IsBoardSwitchOn ? "board" : "list",
+        CanManage = Tasks.Access.CanManage,
+        Member = Tasks.Access.IsMember,
+        Public = !IsProjectBoardView && Tasks.Access.IsPublic,
+        SidebarCollapsed = !IsSidebarOpen,
+        ChatPaneHidden = !IsChatOpen,
+        HasBoard = ProjectModeEnabled && OpenListHasBoard,
+        ProjectModeOffered = ProjectModeEnabled,
+    });
+
+    private bool HasControl(string id) => HeaderControls.Any(control => control.Id == id);
+
+    private bool HasListGear => HeaderControls.Any(control => control.Opens == "listSettings");
+
+    /// <summary>
+    /// Whether the switch offers the messages: only while they are not already beside the list. The
+    /// pane has its own button to close it. A project has no messages of its own.
+    /// </summary>
+    public bool ShowsMessagesSwitch =>
+        HasControl("viewSwitch") && !IsProjectBoardView && !IsChatOpen;
+
+    /// <summary>Whether the header offers Sort &amp; Filters.</summary>
+    /// <remarks>
+    /// The rule puts a named list's behind its gear, in List Settings › Filters. This shell's list
+    /// settings have no such section, so the funnel stays wherever that gear is.
+    /// </remarks>
+    public bool ShowsFilters => HasControl("funnel") || HasListGear;
+
+    /// <summary>
+    /// Whether the header offers the open list's settings. Not on My Tasks, which has no list to
+    /// configure, nor on a project: this shell has no project settings, and the button would open
+    /// those of whichever list was open before it.
+    /// </summary>
+    public bool ShowsListSettings => HasListGear;
+
+    /// <summary>Something the header's rule asks about moved: redraw its controls.</summary>
+    private void RaiseHeader()
+    {
+        Raise(nameof(ShowsBoardToggle));
+        Raise(nameof(ShowsProjectBoardToggle));
+        Raise(nameof(ShowsMessagesSwitch));
+        Raise(nameof(ShowsFilters));
+        Raise(nameof(ShowsListSettings));
+    }
 
     /// <summary>Whether Google Tasks linking is offered (the <c>google_tasks</c> flag).</summary>
     public bool GoogleTasksEnabled
@@ -598,7 +666,13 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     public bool IsChatOpen
     {
         get => _isChatOpen;
-        private set => Set(ref _isChatOpen, value);
+        private set
+        {
+            if (Set(ref _isChatOpen, value))
+            {
+                RaiseHeader();
+            }
+        }
     }
 
     /// <summary>Show or hide the conversation for the open list.</summary>
@@ -730,8 +804,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 Raise(nameof(ShowsListRows));
                 // The toggle is offered while this is open even on a list with no project, so
                 // there is always a way back; so its visibility moves with this.
-                Raise(nameof(ShowsProjectBoardToggle));
-                Raise(nameof(ShowsBoardToggle));
+                RaiseHeader();
                 Raise(nameof(IsBoardSwitchOn));
                 Raise(nameof(HeaderTitle));
                 Raise(nameof(Filters));
@@ -776,9 +849,8 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     private void RaiseBoardAvailability()
     {
         Raise(nameof(OpenListHasBoard));
-        Raise(nameof(ShowsBoardToggle));
         Raise(nameof(OpenListProjectId));
-        Raise(nameof(ShowsProjectBoardToggle));
+        RaiseHeader();
     }
 
     /// <summary>

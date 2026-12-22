@@ -93,11 +93,67 @@
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}"
                         VerticalAlignment="Center">
             <!--
+                Which of these show, and their order, is the core's surfaceHeader rule (task
+                4bb4201f): the view switch, the funnel, the gear. ShellViewModel maps its answer
+                onto these buttons. Search is this shell's own and stands after them.
+            -->
+            <!--
                 Search replaces what the list shows rather than opening a screen of its
                 own: the results are rows like any other, and they complete and open the
                 same way. A second surface that behaved almost-but-not-quite like the
                 list is how two code paths for one thing begin.
             -->
+            <!--
+                The conversation about this list. A panel beside the tasks rather than
+                a screen of its own: it is about the work on the left, and reading it
+                should not mean losing sight of that.
+
+                Offered only while the pane is hidden: open, it has its own button to close.
+            -->
+            <ToggleButton x:Uid="chat_toggle" x:Name="ChatToggle"
+                          VerticalAlignment="Center"
+                          AutomationProperties.Name="Chat"
+                          ToolTipService.ToolTip="Chat"
+                          Content="&#xE8BD;"
+                          FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                          IsChecked="{x:Bind Shell.IsChatOpen, Mode=OneWay}"
+                          Visibility="{x:Bind Shell.ShowsMessagesSwitch, Mode=OneWay, Converter={StaticResource Visible}}"
+                          Click="OnToggleChat" />
+            <!--
+                The board and the list are two views of one list's work, not two
+                screens: the toggle swaps what is drawn and nothing else moves.
+                Drawn only on a list that HAS a board (task a66f0a16), as
+                astrid-web's header is — the account's project_mode flag alone was
+                offering it on every list, with a notice as the only outcome.
+            -->
+            <ToggleButton x:Uid="board_toggle" x:Name="BoardToggle"
+                          VerticalAlignment="Center"
+                          AutomationProperties.Name="Board view"
+                          ToolTipService.ToolTip="Board view"
+                          Content="&#xF0E2;"
+                          FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                          IsChecked="{x:Bind Shell.IsBoardSwitchOn, Mode=OneWay}"
+                          Visibility="{x:Bind Shell.ShowsBoardToggle, Mode=OneWay, Converter={StaticResource Visible}}"
+                          Click="OnToggleBoard" />
+            <!--
+                And the project's whole board, every chosen list a row (task f8b844dd). Beside
+                the list's own board rather than inside it: they are two boards, not two states
+                of one, and the reader goes from a list to its board to its project's board.
+
+                Drawn on the same two gates as the toggle above, because a list that has a board
+                has a project. astrid-web reaches this from its Projects sidebar section, which
+                is a core change away here (web task 00cf4d5c) and will be a second way in rather
+                than a replacement for this one.
+            -->
+            <ToggleButton x:Uid="project_board_toggle" x:Name="ProjectBoardToggle"
+                          VerticalAlignment="Center"
+                          AutomationProperties.Name="Project board"
+                          ToolTipService.ToolTip="Project board"
+                          Content="&#xF168;"
+                          FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                          IsChecked="{x:Bind Shell.IsProjectBoardView, Mode=OneWay}"
+                          Visibility="{x:Bind Shell.ShowsProjectBoardToggle, Mode=OneWay, Converter={StaticResource Visible}}"
+                          Click="OnToggleProjectBoard" />
             <!--
                 What the list is filtered and sorted by. The values come from the core,
                 which is the only place they are matched on — a filter set here means
@@ -105,6 +161,7 @@
             -->
             <Button x:Uid="filter_button_2" x:Name="FilterButton"
                     VerticalAlignment="Center"
+                    Visibility="{x:Bind Shell.ShowsFilters, Mode=OneWay, Converter={StaticResource Visible}}"
                     AutomationProperties.Name="Filters"
                     ToolTipService.ToolTip="{x:Bind Shell.Filters.IsFiltered, Mode=OneWay, Converter={StaticResource FilterText}}"
                     Content="&#xE71C;"
@@ -151,25 +208,13 @@
                 </Button.Flyout>
             </Button>
             <!--
-                The conversation about this list. A panel beside the tasks rather than
-                a screen of its own: it is about the work on the left, and reading it
-                should not mean losing sight of that.
-            -->
-            <ToggleButton x:Uid="chat_toggle" x:Name="ChatToggle"
-                          VerticalAlignment="Center"
-                          AutomationProperties.Name="Chat"
-                          ToolTipService.ToolTip="Chat"
-                          Content="&#xE8BD;"
-                          FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                          IsChecked="{x:Bind Shell.IsChatOpen, Mode=OneWay}"
-                          Click="OnToggleChat" />
-            <!--
                 The list's own settings: its name, who it is shared with, and the way
                 out of it. Behind a button rather than always on screen, because it is
                 the thing somebody does once per list and never again.
             -->
             <Button x:Uid="list_settings_button" x:Name="ListSettingsButton"
                     VerticalAlignment="Center"
+                    Visibility="{x:Bind Shell.ShowsListSettings, Mode=OneWay, Converter={StaticResource Visible}}"
                     AutomationProperties.Name="List settings"
                     ToolTipService.ToolTip="List settings"
                     Content="&#xE713;"
@@ -180,41 +225,6 @@
                     </Flyout>
                 </Button.Flyout>
             </Button>
-            <!--
-                The board and the list are two views of one list's work, not two
-                screens: the toggle swaps what is drawn and nothing else moves.
-                Drawn only on a list that HAS a board (task a66f0a16), as
-                astrid-web's header is — the account's project_mode flag alone was
-                offering it on every list, with a notice as the only outcome.
-            -->
-            <ToggleButton x:Uid="board_toggle" x:Name="BoardToggle"
-                          VerticalAlignment="Center"
-                          AutomationProperties.Name="Board view"
-                          ToolTipService.ToolTip="Board view"
-                          Content="&#xF0E2;"
-                          FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                          IsChecked="{x:Bind Shell.IsBoardSwitchOn, Mode=OneWay}"
-                          Visibility="{x:Bind Shell.ShowsBoardToggle, Mode=OneWay, Converter={StaticResource Visible}}"
-                          Click="OnToggleBoard" />
-            <!--
-                And the project's whole board, every chosen list a row (task f8b844dd). Beside
-                the list's own board rather than inside it: they are two boards, not two states
-                of one, and the reader goes from a list to its board to its project's board.
-
-                Drawn on the same two gates as the toggle above, because a list that has a board
-                has a project. astrid-web reaches this from its Projects sidebar section, which
-                is a core change away here (web task 00cf4d5c) and will be a second way in rather
-                than a replacement for this one.
-            -->
-            <ToggleButton x:Uid="project_board_toggle" x:Name="ProjectBoardToggle"
-                          VerticalAlignment="Center"
-                          AutomationProperties.Name="Project board"
-                          ToolTipService.ToolTip="Project board"
-                          Content="&#xF168;"
-                          FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                          IsChecked="{x:Bind Shell.IsProjectBoardView, Mode=OneWay}"
-                          Visibility="{x:Bind Shell.ShowsProjectBoardToggle, Mode=OneWay, Converter={StaticResource Visible}}"
-                          Click="OnToggleProjectBoard" />
                 <!--
                     Search collapses to its icon, which is what astrid-web does when the
                     row is short: a box wide enough to type in does not fit beside a

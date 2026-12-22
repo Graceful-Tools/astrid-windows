@@ -162,6 +162,17 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// The header's controls for what is on screen, in order, and what each opens — the core's
+    /// <c>surfaceHeader</c> rule (task 4bb4201f, astrid-core ADEV-945/997).
+    /// </summary>
+    /// <remarks>
+    /// Through the stateless door. An answer that does not decode is no controls, never null: the
+    /// shell's input is its own to get right, and the tests hold it to that.
+    /// </remarks>
+    public static IReadOnlyList<HeaderControl> SurfaceHeader(SurfaceHeaderInput input) =>
+        AstridResponse.Parse(Rule(JsonSerializer.Serialize(input))).ValueAs<List<HeaderControl>>() ?? [];
+
+    /// <summary>
     /// The board's Done-since menu, with <paramref name="doneSince"/> ticked and each preset's
     /// start counted back from <paramref name="today"/> — the core's <c>viewOptions</c> rule (task
     /// c8be8a46, astrid-core ADEV-1043).

@@ -2176,6 +2176,53 @@ public sealed record RecentlyCompletedPick
 }
 
 /// <summary>
+/// What a header's controls depend on — the input of the core's <c>surfaceHeader</c> rule (task
+/// 4bb4201f, astrid-core ADEV-945/997).
+/// </summary>
+/// <remarks>
+/// No <c>width</c>: this window has one layout, the core's <c>regular</c> (EXCEPTIONS.md X13). No
+/// <c>featured</c>: the public catalogue is a screen of its own here, not this header.
+/// </remarks>
+public sealed record SurfaceHeaderInput
+{
+    [JsonPropertyName("kind")] public string Kind { get; init; } = "surfaceHeader";
+
+    /// <summary><c>list</c>, <c>systemList</c>, <c>savedView</c> or <c>project</c>.</summary>
+    [JsonPropertyName("surface")] public string Surface { get; init; } = "list";
+
+    /// <summary><c>list</c> or <c>board</c>.</summary>
+    [JsonPropertyName("view")] public string View { get; init; } = "list";
+
+    [JsonPropertyName("canManage")] public bool CanManage { get; init; }
+
+    [JsonPropertyName("member")] public bool Member { get; init; }
+
+    [JsonPropertyName("public")] public bool Public { get; init; }
+
+    [JsonPropertyName("sidebarCollapsed")] public bool SidebarCollapsed { get; init; }
+
+    /// <summary>The list's messages are not in their own pane beside it.</summary>
+    [JsonPropertyName("chatPaneHidden")] public bool ChatPaneHidden { get; init; }
+
+    [JsonPropertyName("hasBoard")] public bool HasBoard { get; init; }
+
+    [JsonPropertyName("projectModeOffered")] public bool ProjectModeOffered { get; init; } = true;
+}
+
+/// <summary>One control of a header (task 4bb4201f). Ids are stable.</summary>
+public sealed record HeaderControl
+{
+    /// <summary>
+    /// <c>sidebarToggle</c>, <c>title</c>, <c>copy</c>, <c>viewSwitch</c>, <c>fullScreen</c>,
+    /// <c>funnel</c> or <c>gear</c>.
+    /// </summary>
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    /// <summary>What it opens; null for the title.</summary>
+    [JsonPropertyName("opens")] public string? Opens { get; init; }
+}
+
+/// <summary>
 /// The board's Done-since menu and the week it counts in — the core's <c>viewOptions</c> rule
 /// (task c8be8a46, astrid-core ADEV-1043), web's and iOS's periods in their order.
 /// </summary>

@@ -334,6 +334,10 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             }
             settings = response.Ok ? response.Read<ListSettings>() : null;
         }
+        Access = settings is null ? new ListAccess() : new ListAccess(
+            CanManage: settings.CanManageList,
+            IsMember: settings.Members.Any(member => member.UserId == settings.CurrentUserId),
+            IsPublic: IsPublicList(settings));
         AskEmptyState(settings);
         if (!string.IsNullOrEmpty(settings?.CurrentUserId))
         {
@@ -342,6 +346,21 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         _composerList = settings is null ? null : ComposerList(settings);
         AskComposer();
     }
+
+    private ListAccess _access = new();
+
+    /// <summary>
+    /// What the open list is to its reader, as the cache last described it: what the header's rule
+    /// asks (task 4bb4201f). A list the cache cannot describe is an ordinary one.
+    /// </summary>
+    public ListAccess Access
+    {
+        get => _access;
+        private set => Set(ref _access, value);
+    }
+
+    private static bool IsPublicList(ListSettings? list) =>
+        string.Equals(list?.Privacy, "PUBLIC", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Ask the core what the open list says when it is empty.
@@ -353,7 +372,6 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     /// </remarks>
     private void AskEmptyState(ListSettings? list)
     {
-        var isPublic = string.Equals(list?.Privacy, "PUBLIC", StringComparison.OrdinalIgnoreCase);
         var memberCount = list is null
             ? 0
             : list.Members
@@ -363,7 +381,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
                 .Distinct(StringComparer.Ordinal)
                 .Count();
         EmptyState = AstridClient.EmptyState(
-            ListId == MyTasksListId ? "myTasks" : null, isPublic, memberCount, ListName);
+            ListId == MyTasksListId ? "myTasks" : null, IsPublicList(list), memberCount, ListName);
     }
 
     private EmptyState _emptyState = new();
@@ -452,7 +470,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     };
 
     /// <summary>My Tasks and the other views the core assembles: no list to ask about.</summary>
-    private bool IsSynthesisedView => string.IsNullOrEmpty(ListId) || ChangeNotification.IsVirtual(ListId);
+    public bool IsSynthesisedView => string.IsNullOrEmpty(ListId) || ChangeNotification.IsVirtual(ListId);
 
     /// <summary>
     /// Ask the core about the add-task box. With nobody known to ask about, the box stays as it was:
@@ -1265,3 +1283,9 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         }
     }
 }
+
+/// <summary>What a list is to its reader (task 4bb4201f): the facts the header's rule asks for.</summary>
+/// <param name="CanManage">The reader owns or administers it — the core's answer.</param>
+/// <param name="IsMember">The reader is on its roster.</param>
+/// <param name="IsPublic">Anybody may read it.</param>
+public sealed record ListAccess(bool CanManage = false, bool IsMember = false, bool IsPublic = false);

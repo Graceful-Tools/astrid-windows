@@ -210,7 +210,7 @@ public sealed class BoardCalloutTests
             && callout.Contains(element.Current.BoundingRectangle));
 
         // With the chat pane shut the callout has room, and the states stand in one row.
-        app.Toggle("Chat");
+        app.Invoke("Hide messages");
         Thread.Sleep(1500);
         (_, chips, _) = StateChips(app);
         Assert.All(chips, chip => Assert.Equal(chips[0].Bounds.Y, chip.Bounds.Y));
