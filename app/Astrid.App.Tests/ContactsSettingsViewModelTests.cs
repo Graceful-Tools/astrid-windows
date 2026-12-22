@@ -41,6 +41,6 @@ public sealed class ContactsSettingsViewModelTests
         Assert.True(view.ContactsAreEmpty);
 
         Assert.False(await view.LoadContactsAsync());
-        Assert.Equal("Contacts need a connection.", settings.ErrorMessage);
+        Assert.Equal(Messages.NeedsConnection, settings.ErrorMessage);
     }
 }

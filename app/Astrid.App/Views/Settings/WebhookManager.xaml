@@ -35,7 +35,7 @@
                  IsClosable="False"
                  Title="Copy this now"
                  Message="{x:Bind Agents.NewWebhookSecret, Mode=OneWay}" />
-        <TextBlock Text="{x:Bind Agents.WebhookTestResult, Mode=OneWay}"
+        <TextBlock Text="{x:Bind Agents.WebhookTestResult, Mode=OneWay, Converter={StaticResource MessageText}}"
                    FontSize="{StaticResource AstridTypeCompactLabelSize}"
                    Foreground="{ThemeResource AstridTextMuted}" />
         <!--

@@ -192,7 +192,7 @@ public sealed class ConnectionsViewModel : ObservableObject
             if (!response.Ok)
             {
                 _session.ErrorMessage = response.IsStillPending
-                    ? "Reading connections needs a connection."
+                    ? Messages.NeedsConnection
                     : response.Error?.Message;
                 return;
             }
@@ -253,7 +253,7 @@ public sealed class ConnectionsViewModel : ObservableObject
         Restore(section, index, connection);
         RequiresWebSession = response.Error?.Status == 403;
         _session.ErrorMessage = response.IsStillPending
-            ? "Revoking needs a connection."
+            ? Messages.NeedsConnection
             : response.Error?.Message;
         return false;
     }
@@ -470,7 +470,7 @@ public sealed class ConnectionsViewModel : ObservableObject
         if (!response.Ok || response.Read<OAuthClientSummary>() is not { } client)
         {
             _session.ErrorMessage = response.IsStillPending
-                ? "Editing a client needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return false;
         }
@@ -567,7 +567,7 @@ public sealed class ConnectionsViewModel : ObservableObject
             {
                 RequiresWebSession = response.Error?.Status == 403;
                 _session.ErrorMessage = response.IsStillPending
-                    ? "Saving a client needs a connection."
+                    ? Messages.NeedsConnection
                     : response.Error?.Message;
                 return false;
             }

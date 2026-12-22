@@ -34,7 +34,7 @@ public sealed class DataSettingsViewModel : ObservableObject
         if (!response.Ok)
         {
             _session.ErrorMessage = response.IsStillPending
-                ? "An export needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return false;
         }

@@ -130,7 +130,7 @@
             <StackPanel Spacing="{StaticResource AstridSpace8}">
                 <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                            TextWrapping="Wrap"
-                           Text="{x:Bind Shell.Chat.ErrorMessage, Mode=OneWay}"
+                           Text="{x:Bind Shell.Chat.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
                            Visibility="{x:Bind Shell.Chat.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
                 <Grid ColumnSpacing="{StaticResource AstridSpace8}">
                     <Grid.ColumnDefinitions>

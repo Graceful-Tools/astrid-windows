@@ -1664,7 +1664,7 @@
                 </Grid>
                 <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                            TextWrapping="Wrap"
-                           Text="{x:Bind Shell.Detail.ErrorMessage, Mode=OneWay}"
+                           Text="{x:Bind Shell.Detail.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
                            Visibility="{x:Bind Shell.Detail.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
             </StackPanel>
         </Border>

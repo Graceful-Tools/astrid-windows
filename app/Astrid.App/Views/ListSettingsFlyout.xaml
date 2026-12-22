@@ -42,7 +42,7 @@
         </ScrollViewer>
         <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                    TextWrapping="Wrap"
-                   Text="{x:Bind Shell.ListSettings.ErrorMessage, Mode=OneWay}"
+                   Text="{x:Bind Shell.ListSettings.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
                    Visibility="{x:Bind Shell.ListSettings.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
 
         <!--
@@ -191,7 +191,7 @@
                                 BorderBrush="{ThemeResource AstridTextPrimary}"
                                 Background="{x:Bind Hex, Converter={StaticResource ChipColour}}"
                                 Tag="{x:Bind Hex}"
-                                AutomationProperties.Name="{x:Bind ActionName}"
+                                AutomationProperties.Name="{x:Bind views:ListSettingsFlyout.SwatchName(Hex)}"
                                 ToolTipService.ToolTip="{x:Bind Hex}"
                                 Click="OnListColourChosen" />
                     </DataTemplate>
@@ -908,7 +908,7 @@
             </ItemsControl>
             <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                        TextWrapping="Wrap"
-                       Text="{x:Bind Shell.ListSettings.AgentPolicy.ErrorMessage, Mode=OneWay}"
+                       Text="{x:Bind Shell.ListSettings.AgentPolicy.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
                        Visibility="{x:Bind Shell.ListSettings.AgentPolicy.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
         </StackPanel>
         <!--
@@ -992,7 +992,7 @@
             </StackPanel>
             <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                        TextWrapping="Wrap"
-                       Text="{x:Bind Shell.ListSettings.Ideas.ErrorMessage, Mode=OneWay}"
+                       Text="{x:Bind Shell.ListSettings.Ideas.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
                        Visibility="{x:Bind Shell.ListSettings.Ideas.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
         </StackPanel>
             <!--

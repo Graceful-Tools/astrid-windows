@@ -573,6 +573,20 @@ internal static class Strings
         // German joins with "und" and the next language may not use a comma at all.
         ["list.separator"] = ", ",
         ["list.conjunction"] = "{0} and {1}",
+
+        // What a view model says went wrong, by key (task 56baf980): `Messages`.
+        ["message.colour_swatch"] = "Colour {0}",
+        ["message.invite_needs_connection"] = "This needs a connection. Nobody has been invited yet.",
+        ["message.linked_lists_load_failed"] = "Your linked lists could not be loaded.",
+        ["message.list_unreadable"] = "That list could not be read.",
+        ["message.needs_connection"] = "This needs a connection. Try again when you're online.",
+        ["message.passkey_needs_hello"] = "This device cannot add a passkey yet. Set up Windows Hello first.",
+        ["message.passkey_no_challenge"] = "This server did not offer a passkey challenge.",
+        ["message.passkey_start_failed"] = "A passkey could not be started.",
+        ["message.passkeys_load_failed"] = "Your passkeys could not be loaded.",
+        ["message.sign_in_start_failed"] = "Sign-in could not be started.",
+        ["message.webhook_not_sent"] = "The test was not sent.",
+        ["message.webhook_sent"] = "Test sent.",
     };
 
     /// <summary>The fallback table, for the tests that check every key has a string.</summary>

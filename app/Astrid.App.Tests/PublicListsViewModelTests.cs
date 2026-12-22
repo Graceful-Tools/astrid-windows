@@ -57,7 +57,7 @@ public sealed class PublicListsViewModelTests
         Assert.Contains(core.Sent, json => json.Contains("\"kind\":\"copyList\"") && json.Contains("\"listId\":\"pub1\""));
 
         await view.LoadAsync();
-        Assert.Equal("Browsing public lists needs a connection.", view.ErrorMessage);
+        Assert.Equal(Messages.NeedsConnection, view.ErrorMessage);
         Assert.False(view.IsEmpty, "an error is not an empty catalogue");
     }
 }

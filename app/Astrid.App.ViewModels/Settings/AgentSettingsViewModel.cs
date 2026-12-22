@@ -240,7 +240,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         if (!response.Ok)
         {
             _session.ErrorMessage = response.IsStillPending
-                ? "Choosing a model needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return false;
         }
@@ -368,7 +368,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         if (!response.Ok)
         {
             _session.ErrorMessage = response.IsStillPending
-                ? "Saving a key needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return false;
         }
@@ -465,7 +465,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         if (!response.Ok)
         {
             _session.ErrorMessage = response.IsStillPending
-                ? "Minting credentials needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return null;
         }
@@ -513,7 +513,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         if (!response.Ok)
         {
             _session.ErrorMessage = response.IsStillPending
-                ? "Minting a token needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return false;
         }
@@ -568,7 +568,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         if (!response.Ok)
         {
             _session.ErrorMessage = response.IsStillPending
-                ? "Configuring a webhook needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return false;
         }
@@ -598,8 +598,8 @@ public sealed class AgentSettingsViewModel : ObservableObject
     {
         var response = await _session.Core.CallAsync(Commands.TestWebhook(), cancellationToken);
         WebhookTestResult = response.Ok
-            ? "Sent."
-            : response.Error?.Message ?? "It did not go.";
+            ? Messages.WebhookSent
+            : response.Error?.Message ?? Messages.WebhookNotSent;
     }
 
     /// <summary>Register an agent of this account's own.</summary>

@@ -205,7 +205,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
             // A 409 — the address is somebody else's — arrives from the core as a sentence, and
             // this is where it belongs.
             _session.ErrorMessage = response.IsStillPending
-                ? "Changing your email address needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return false;
         }
@@ -335,8 +335,8 @@ public sealed class AccountSettingsViewModel : ObservableObject
         if (!response.Ok)
         {
             PasskeysUnavailable = response.IsStillPending
-                ? "Passkeys need a connection."
-                : response.Error?.Message ?? "Passkeys could not be loaded.";
+                ? Messages.NeedsConnection
+                : response.Error?.Message ?? Messages.PasskeysLoadFailed;
             PasskeysLoaded = true;
             Raise(nameof(HasNoPasskeys));
             return false;
@@ -407,7 +407,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
         if (!_ceremony.IsAvailable)
         {
             _session.ErrorMessage =
-                "This machine cannot add a passkey. Windows Hello has to be set up first.";
+                Messages.PasskeyNeedsHello;
             return false;
         }
         IsAddingPasskey = true;
@@ -418,8 +418,8 @@ public sealed class AccountSettingsViewModel : ObservableObject
             if (!begun.Ok)
             {
                 _session.ErrorMessage = begun.IsStillPending
-                    ? "Adding a passkey needs a connection."
-                    : begun.Error?.Message ?? "A passkey could not be started.";
+                    ? Messages.NeedsConnection
+                    : begun.Error?.Message ?? Messages.PasskeyStartFailed;
                 return false;
             }
             if (begun.Value.ValueKind != JsonValueKind.Object
@@ -427,7 +427,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
                 || !begun.Value.TryGetProperty("sessionId", out var session)
                 || session.GetString() is not { Length: > 0 } sessionId)
             {
-                _session.ErrorMessage = "This server did not offer a passkey challenge.";
+                _session.ErrorMessage = Messages.PasskeyNoChallenge;
                 return false;
             }
 
@@ -445,7 +445,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
             if (!registered.Ok)
             {
                 _session.ErrorMessage = registered.IsStillPending
-                    ? "Adding a passkey needs a connection."
+                    ? Messages.NeedsConnection
                     : registered.Error?.Message;
                 return false;
             }
@@ -513,7 +513,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
         {
             VerificationSent = false;
             _session.ErrorMessage = response.IsStillPending
-                ? "Sending the email needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return false;
         }
@@ -540,7 +540,7 @@ public sealed class AccountSettingsViewModel : ObservableObject
             if (!response.Ok)
             {
                 _session.ErrorMessage = response.IsStillPending
-                    ? "Deleting the account needs a connection."
+                    ? Messages.NeedsConnection
                     : response.Error?.Message;
                 return false;
             }

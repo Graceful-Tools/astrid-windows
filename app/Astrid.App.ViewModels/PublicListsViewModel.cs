@@ -62,7 +62,7 @@ public sealed class PublicListsViewModel : ObservableObject
             if (!response.Ok)
             {
                 ErrorMessage = response.IsStillPending || response.Error?.Kind == AstridFailureKind.Offline
-                    ? "Browsing public lists needs a connection."
+                    ? Messages.NeedsConnection
                     : response.Error?.Message;
                 return;
             }
@@ -91,7 +91,7 @@ public sealed class PublicListsViewModel : ObservableObject
         if (!response.Ok)
         {
             ErrorMessage = response.IsStillPending || response.Error?.Kind == AstridFailureKind.Offline
-                ? "Copying a list needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return null;
         }

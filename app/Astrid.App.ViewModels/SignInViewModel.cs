@@ -87,7 +87,7 @@ public sealed class SignInViewModel : ObservableObject
         var response = await _core.CallAsync(Commands.BeginSignIn(), cancellationToken);
         if (!response.Ok || !response.Value.TryGetProperty("authorizeUrl", out var element))
         {
-            ErrorMessage = response.Error?.Message ?? "sign-in could not be started";
+            ErrorMessage = response.Error?.Message ?? Messages.SignInStartFailed;
             return null;
         }
 

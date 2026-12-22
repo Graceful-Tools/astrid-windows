@@ -365,7 +365,7 @@
                                        Visibility="{x:Bind Shell.PublicLists.IsEmpty, Mode=OneWay, Converter={StaticResource Visible}}" />
                             <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                        TextWrapping="Wrap"
-                                       Text="{x:Bind Shell.PublicLists.ErrorMessage, Mode=OneWay}"
+                                       Text="{x:Bind Shell.PublicLists.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
                                        Visibility="{x:Bind Shell.PublicLists.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
                             <ListView ItemsSource="{x:Bind Shell.PublicLists.Lists, Mode=OneWay}"
                                       SelectionMode="None"

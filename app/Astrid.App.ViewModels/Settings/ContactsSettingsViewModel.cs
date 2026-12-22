@@ -57,7 +57,7 @@ public sealed class ContactsSettingsViewModel : ObservableObject
         if (!response.Ok)
         {
             _session.ErrorMessage = response.IsStillPending
-                ? "Contacts need a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return false;
         }
@@ -85,7 +85,7 @@ public sealed class ContactsSettingsViewModel : ObservableObject
         if (!response.Ok)
         {
             _session.ErrorMessage = response.IsStillPending
-                ? "Clearing contacts needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return false;
         }

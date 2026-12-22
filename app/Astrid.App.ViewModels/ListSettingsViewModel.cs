@@ -1567,7 +1567,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             return false;
         }
         ErrorMessage = response.IsStillPending
-            ? "That needs a connection — nobody has been invited yet."
+            ? Messages.InviteNeedsConnection
             : response.Error?.Message;
         return false;
     }
@@ -1634,8 +1634,4 @@ public sealed record SourceChoice(string Kind, string ServiceKey, string Name)
 }
 
 /// <summary>One colour the list could wear, and whether it does.</summary>
-public sealed record ColorSwatch(string Hex, bool IsSelected)
-{
-    /// <summary>What a screen reader should call the swatch.</summary>
-    public string ActionName => $"Colour {Hex}";
-}
+public sealed record ColorSwatch(string Hex, bool IsSelected);

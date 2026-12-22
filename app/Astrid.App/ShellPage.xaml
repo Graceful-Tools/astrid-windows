@@ -149,7 +149,7 @@
             <TextBlock Grid.Row="3"
                        Margin="20,4,20,12"
                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                       Text="{x:Bind Shell.Tasks.ErrorMessage, Mode=OneWay}"
+                       Text="{x:Bind Shell.Tasks.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
                        Visibility="{x:Bind Shell.Tasks.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
         </Grid>
 

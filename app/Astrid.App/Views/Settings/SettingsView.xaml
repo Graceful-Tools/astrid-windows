@@ -455,7 +455,7 @@
 
                     <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                TextWrapping="Wrap"
-                               Text="{x:Bind Shell.Settings.ErrorMessage, Mode=OneWay}"
+                               Text="{x:Bind Shell.Settings.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
                                Visibility="{x:Bind Shell.Settings.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
                 </StackPanel>
             </ScrollViewer>

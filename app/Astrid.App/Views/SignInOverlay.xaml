@@ -102,7 +102,7 @@
 
                 <TextBlock TextWrapping="Wrap" TextAlignment="Center"
                            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                           Text="{x:Bind Shell.SignIn.ErrorMessage, Mode=OneWay}"
+                           Text="{x:Bind Shell.SignIn.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
                            Visibility="{x:Bind Shell.SignIn.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
             </StackPanel>
         </Border>

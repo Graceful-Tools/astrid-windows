@@ -69,7 +69,7 @@ public sealed class SettingsViewModelTests
         view.PropertyChanged += (_, changed) => raised.Add(changed.PropertyName);
 
         Assert.False(await view.Contacts.LoadContactsAsync());
-        Assert.Equal("Contacts need a connection.", view.ErrorMessage);
+        Assert.Equal(Messages.NeedsConnection, view.ErrorMessage);
 
         Assert.True(await view.Data.ExportAsync("json", "C:/exports/astrid.json"));
         Assert.Null(view.ErrorMessage);

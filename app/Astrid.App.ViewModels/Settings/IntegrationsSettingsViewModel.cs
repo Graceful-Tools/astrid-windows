@@ -68,7 +68,7 @@ public sealed class IntegrationsSettingsViewModel : ObservableObject
         if (!response.Ok)
         {
             _session.ErrorMessage = response.IsStillPending
-                ? "Changing how lists link needs a connection."
+                ? Messages.NeedsConnection
                 : response.Error?.Message;
             return false;
         }
@@ -199,8 +199,8 @@ public sealed class IntegrationsSettingsViewModel : ObservableObject
         if (!response.Ok)
         {
             ExternalAccountsUnavailable = response.IsStillPending
-                ? "Linked lists need a connection."
-                : response.Error?.Message ?? "Linked lists could not be loaded.";
+                ? Messages.NeedsConnection
+                : response.Error?.Message ?? Messages.LinkedListsLoadFailed;
             ExternalAccountsLoaded = true;
             Raise(nameof(HasNoGoogleLinks));
             Raise(nameof(HasNoGitHubLinks));
@@ -245,7 +245,7 @@ public sealed class IntegrationsSettingsViewModel : ObservableObject
             if (!response.Ok)
             {
                 _session.ErrorMessage = response.IsStillPending
-                    ? "Making a list on Google needs a connection."
+                    ? Messages.NeedsConnection
                     : response.Error?.Message;
                 return false;
             }

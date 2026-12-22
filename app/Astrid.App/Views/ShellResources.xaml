@@ -55,6 +55,7 @@
     <local:DepthIndentConverter x:Key="DepthIndent" />
     <local:BoolToVisibilityConverter x:Key="Visible" />
     <local:DueLabelConverter x:Key="DueText" />
+    <local:MessageConverter x:Key="MessageText" />
     <local:PickTitleConverter x:Key="PickTitle" />
     <local:AddTaskToListConverter x:Key="AddTaskToList" />
     <local:AssigneeNameConverter x:Key="AssigneeText" />

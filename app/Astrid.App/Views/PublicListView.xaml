@@ -81,7 +81,7 @@
                        HorizontalAlignment="Center" VerticalAlignment="Top"
                        TextWrapping="Wrap" TextAlignment="Center"
                        Foreground="{ThemeResource AstridTextMuted}"
-                       Text="{x:Bind Shell.PublicList.ErrorMessage, Mode=OneWay}"
+                       Text="{x:Bind Shell.PublicList.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
                        Visibility="{x:Bind Shell.PublicList.HasError, Mode=OneWay, Converter={StaticResource Visible}}" />
 
             <!--

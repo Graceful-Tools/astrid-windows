@@ -124,14 +124,14 @@ public sealed class PublicListViewModel : ObservableObject
             if (!opened.Ok)
             {
                 ListId = null;
-                ErrorMessage = Reason(opened, "Opening a public list needs a connection.");
+                ErrorMessage = Reason(opened, Messages.NeedsConnection);
                 return false;
             }
             var list = opened.Read<OpenedPublicList>();
             if (list is null)
             {
                 ListId = null;
-                ErrorMessage = "That list could not be read.";
+                ErrorMessage = Messages.ListUnreadable;
                 return false;
             }
 
@@ -149,7 +149,7 @@ public sealed class PublicListViewModel : ObservableObject
                 Commands.FeaturedRows(listId, list.List), cancellationToken);
             if (!rows.Ok)
             {
-                ErrorMessage = Reason(rows, "Reading this list's tasks needs a connection.");
+                ErrorMessage = Reason(rows, Messages.NeedsConnection);
                 return true;
             }
             foreach (var row in rows.Read<RowWindow>()?.Rows ?? [])

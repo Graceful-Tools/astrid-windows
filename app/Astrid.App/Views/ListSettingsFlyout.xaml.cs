@@ -464,6 +464,9 @@ public sealed partial class ListSettingsFlyout : UserControl
 
     // ── Connected services (task 39457485) ──────────────────────────────────────────────────
 
+    /// <summary>What a screen reader should call a colour swatch.</summary>
+    public static string SwatchName(string hex) => Strings.Get("message.colour_swatch", hex);
+
     /// <summary>The connector row's Test, from the core's catalog.</summary>
     public static string TestLabel => Strings.Get("settings.agents.test_key");
 
