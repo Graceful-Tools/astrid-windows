@@ -813,9 +813,10 @@ public static class Commands
     /// returns. Answers <see cref="ProjectViewAnswer"/>: the groups (lanes or sections), each
     /// drawn task's row once, and where a new task goes.
     /// </remarks>
+    /// <param name="doneSince">How far back Done reaches, as <see cref="Board"/> takes it (task 53f29b58).</param>
     public static object ProjectView(string projectId, bool wide = true, string? viewMode = null,
-        int? limit = null) =>
-        new ProjectViewRequest("projectView", projectId, wide, viewMode, limit);
+        int? limit = null, string? doneSince = null) =>
+        new ProjectViewRequest("projectView", projectId, wide, viewMode, limit, doneSince);
 
     /// <summary>
     /// The project view's Sort &amp; Filters (core ADEV-786, task 4519f4a6): a list's groups, filled
@@ -1880,7 +1881,8 @@ public static class Commands
         [property: JsonPropertyName("projectId")] string ProjectId,
         [property: JsonPropertyName("wide")] bool Wide,
         [property: JsonPropertyName("viewMode")] string? ViewMode,
-        [property: JsonPropertyName("limit")] int? Limit);
+        [property: JsonPropertyName("limit")] int? Limit,
+        [property: JsonPropertyName("doneSince")] string? DoneSince);
 
     private sealed record ProjectViewFilterOptionsRequest(
         [property: JsonPropertyName("kind")] string Kind,

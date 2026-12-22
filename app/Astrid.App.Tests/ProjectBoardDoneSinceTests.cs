@@ -104,25 +104,67 @@ public sealed class ProjectBoardDoneSinceTests
         Assert.Equal("done_since.this_week", Done(view).DoneSinceTitleKey);
     }
 
-    /// <summary>
-    /// The flat board is the core's <c>projectView</c>, which takes no period: a menu there would be
-    /// a control that changes nothing, so Done has none.
-    /// </summary>
-    [Fact]
-    public async Task The_flat_board_offers_no_period_it_cannot_ask_for_task_e68cd584()
+    /// <summary>A project drawn as one flat board, answered however often it is asked for.</summary>
+    private static FakeCore FlatCore()
     {
-        var core = new FakeCore()
-            .AnswerOk("projectBoardRows", new { projectId = "p1", rowListIds = new[] { "web" }, candidateListIds = Array.Empty<string>() })
-            .AnswerOk("projectView", new
+        var core = new FakeCore();
+        for (var read = 0; read < 3; read++)
+        {
+            core.AnswerOk("projectBoardRows", new { projectId = "p1", rowListIds = new[] { "web" }, candidateListIds = Array.Empty<string>() });
+            core.AnswerOk("projectView", new
             {
                 viewMode = "board",
                 grouped = false,
-                groups = new[] { new { columns = new[] { new { id = "__virtual_done__", name = "Done", kind = "done", taskIds = Array.Empty<string>() } } } },
+                groups = new[]
+                {
+                    new
+                    {
+                        columns = new[]
+                        {
+                            new { id = "ready", name = "Ready", kind = "status", taskIds = Array.Empty<string>() },
+                            new { id = "__virtual_done__", name = "Done", kind = "done", taskIds = Array.Empty<string>() },
+                        },
+                    },
+                },
             });
+        }
+        return core;
+    }
+
+    /// <summary>What the last draw asked the flat board's Done to reach back to.</summary>
+    private static string? SentToProjectView(FakeCore core) => core.Sent
+        .Select(json => JsonDocument.Parse(json).RootElement)
+        .Where(command => command.GetProperty("kind").GetString() == "projectView")
+        .Select(command => command.TryGetProperty("doneSince", out var value) ? value.GetString() : null)
+        .Last();
+
+    /// <summary>
+    /// The flat board is the core's <c>projectView</c>, which takes the period since core ADEV-1097:
+    /// its Done names one and asks for it, as the lanes' does.
+    /// </summary>
+    [Fact]
+    public async Task The_flat_board_asks_for_its_period_task_53f29b58()
+    {
+        var core = FlatCore();
         var view = new ProjectBoardViewModel(core, Wednesday);
 
         await view.LoadAsync("p1");
 
-        Assert.False(Assert.Single(view.Heads).HasDoneSince);
+        Assert.Equal(new DateTime(2026, 12, 21),
+            DateTimeOffset.Parse(SentToProjectView(core)!).LocalDateTime);
+        Assert.True(Done(view).HasDoneSince);
+        Assert.Equal("done_since.this_week", Done(view).DoneSinceTitleKey);
+        Assert.False(view.Heads.Single(head => head.Name == "Ready").HasDoneSince);
+
+        await Done(view).ChooseDoneSinceAsync("all_time");
+
+        Assert.Equal("all", SentToProjectView(core));
+        Assert.Equal("done_since.all_time", Done(view).DoneSinceTitleKey);
+
+        await Done(view).ChooseDoneSinceDateAsync(new DateOnly(2026, 12, 5));
+
+        Assert.Equal(new DateTime(2026, 12, 5),
+            DateTimeOffset.Parse(SentToProjectView(core)!).LocalDateTime);
+        Assert.Equal(new DateOnly(2026, 12, 5), Done(view).DoneSinceDate);
     }
 }

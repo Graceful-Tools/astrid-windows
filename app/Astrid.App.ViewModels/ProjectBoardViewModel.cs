@@ -108,15 +108,11 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
     }
 
     /// <summary>Put these columns on the header strip, and say so.</summary>
-    /// <param name="offersDoneSince">
-    /// Whether Done's head carries the period menu. The lanes take a period; the flat board and the
-    /// list view are the core's <c>projectView</c>, which takes none.
-    /// </param>
-    private void SetColumns(IReadOnlyList<BoardColumn> columns, bool offersDoneSince)
+    private void SetColumns(IReadOnlyList<BoardColumn> columns)
     {
         Columns = columns;
         Heads = columns
-            .Select(column => new ProjectBoardColumnHead(this, column, offersDoneSince))
+            .Select(column => new ProjectBoardColumnHead(this, column))
             .ToList();
         Raise(nameof(Heads));
         Raise(nameof(Columns));
@@ -666,7 +662,8 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
 
         // The rows read comes first: it refreshes the saved view the project view is built from.
         var viewResponse = await _core.CallAsync(
-            Commands.ProjectView(_projectId, wide: true, viewMode: _viewModeAsked),
+            Commands.ProjectView(_projectId, wide: true, viewMode: _viewModeAsked,
+                doneSince: _doneSince.Ask(_projectId)),
             cancellationToken);
         _view = viewResponse.Ok ? viewResponse.Read<ProjectViewAnswer>() : null;
         RaiseMode();
@@ -723,7 +720,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             {
                 Sections.Add(new ProjectViewSection(this, group.ListId, RowsOf(group, group.TaskIds)));
             }
-            SetColumns([], offersDoneSince: false);
+            SetColumns([]);
         }
         else
         {
@@ -740,7 +737,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
                 })
                 .ToList();
             Rows.Add(new ProjectBoardRowView(this, string.Empty, columns));
-            SetColumns(columns, offersDoneSince: false);
+            SetColumns(columns);
         }
         RaiseComposer();
         Raise(nameof(CanAddRow));
@@ -807,7 +804,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
         {
             Rows.Add(row);
         }
-        SetColumns(drawn.Count > 0 ? drawn[0].Source : [], offersDoneSince: true);
+        SetColumns(drawn.Count > 0 ? drawn[0].Source : []);
         RaiseComposer();
         Raise(nameof(CanAddRow));
         Raise(nameof(AddListCandidates));
@@ -850,21 +847,17 @@ public sealed class ProjectBoardColumnHead : IDoneSinceHeader
 {
     private readonly ProjectBoardViewModel _board;
     private readonly BoardColumn _column;
-    private readonly bool _offersDoneSince;
 
-    internal ProjectBoardColumnHead(ProjectBoardViewModel board, BoardColumn column,
-        bool offersDoneSince)
+    internal ProjectBoardColumnHead(ProjectBoardViewModel board, BoardColumn column)
     {
         _board = board;
         _column = column;
-        _offersDoneSince = offersDoneSince;
     }
 
     public string Name => _column.Name;
 
     /// <inheritdoc />
-    public bool HasDoneSince =>
-        _offersDoneSince && _column.Kind == "done" && DoneSinceChoices.Count > 0;
+    public bool HasDoneSince => _column.Kind == "done" && DoneSinceChoices.Count > 0;
 
     /// <inheritdoc />
     public IReadOnlyList<DoneSincePick> DoneSinceChoices => _board.DoneSinceMenu.DoneSince;
