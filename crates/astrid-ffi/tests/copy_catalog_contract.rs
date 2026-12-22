@@ -89,6 +89,12 @@ fn fallback_keys() -> BTreeSet<String> {
 /// pass: say what this shell draws instead, or name the task that will say it.
 const NOT_SAID: &[(&str, &str)] = &[
     (
+        "actions.delete",
+        "The list row's swipe, `rowSwipe` (core ADEV-1100), which this shell does not ask for: its \
+         rows have no swipe, and a task is deleted from the detail pane or the selection bar, which \
+         have their own words. Arrived with the pin bump of task 9d68d1aa.",
+    ),
+    (
         "comment_attach.camera",
         "The comment bar's attach menu, `commentAttachMenu` (core ADEV-755), which this shell does \
          not ask for: its comment bar has its own attach button and words. Arrived with the pin \
