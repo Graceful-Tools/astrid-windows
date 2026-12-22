@@ -59,6 +59,9 @@ public sealed class DevicePreferences : IDevicePreferences
     /// <summary>Whether the messages pane is beside the work.</summary>
     public const string ChatOpen = "chatOpen";
 
+    /// <summary>Whether a board takes the messages pane's width as well (task 65edf788).</summary>
+    public const string BoardFullScreen = "boardFullScreen";
+
     private readonly string _path;
     private readonly Dictionary<string, bool> _flags;
 

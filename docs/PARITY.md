@@ -139,10 +139,11 @@ The callout's header has the "Task Details" title as the Mac's does, but not the
 button: PRODUCT_CONTRACT §3 says full screen is "never offered on the inline/board panel", so the
 Mac's board callout is the one out of step there.
 
-**The header's controls** are the core's `surfaceHeader` (task `4bb4201f`), drawn in its order. Three
+**The header's controls** are the core's `surfaceHeader` (task `4bb4201f`), drawn in its order. Two
 things differ on purpose: a named list keeps its funnel, because list settings here have no Filters
-section for the gear to open; a project has no gear, because there are no project settings here; and
-there is no full-screen board. The sidebar's and the messages' toggles are the rails at the window's
+section for the gear to open; and a project has no gear, because there are no project settings here.
+Full screen drops the messages pane beside a board and is remembered, as web's is (task `65edf788`).
+The sidebar's and the messages' toggles are the rails at the window's
 edges.
 
 **List rows and the sidebar: what differs from the Mac on purpose** (task 43ab450c, from the same

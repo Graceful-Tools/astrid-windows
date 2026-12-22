@@ -115,6 +115,9 @@ public sealed partial class ListHeaderView : UserControl
         await Shell.ShowChatAsync(ChatToggle.IsChecked == true);
     }
 
+    private void OnToggleBoardFullScreen(object sender, RoutedEventArgs args) =>
+        Shell.ShowBoardFullScreen(Shell.CanEnterBoardFullScreen);
+
     // ── The list's settings and members ──────────────────────────────────────────────────────
 
     private async void OnListSettingsOpening(object sender, object args)
