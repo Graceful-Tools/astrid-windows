@@ -3175,4 +3175,19 @@
   <data name="message_webhook_sent" xml:space="preserve">
     <value>Test inviato.</value>
   </data>
+  <data name="action_name_complete" xml:space="preserve">
+    <value>Completa {0}</value>
+  </data>
+  <data name="action_name_copy" xml:space="preserve">
+    <value>Copia {0}</value>
+  </data>
+  <data name="action_name_remove" xml:space="preserve">
+    <value>Rimuovi {0}</value>
+  </data>
+  <data name="action_name_remove_from" xml:space="preserve">
+    <value>Rimuovi da {0}</value>
+  </data>
+  <data name="action_name_rename" xml:space="preserve">
+    <value>Rinomina {0}</value>
+  </data>
 </root>

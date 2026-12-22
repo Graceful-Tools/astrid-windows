@@ -134,7 +134,7 @@ public sealed class BoardCardMarkTests
     /// The mark button belonging to the card with this title.
     /// </summary>
     /// <remarks>
-    /// Found by the mark's OWN automation name — <c>LeadingActionName</c>, which carries the title
+    /// Found by the mark's OWN automation name — <c>LeadingActionKey</c>, which carries the title
     /// so a screen reader says what the control would do to which task. That makes it addressable
     /// here without walking from the card, and it is the same string a screen reader reads, so a
     /// name that stopped carrying the title would fail this too.

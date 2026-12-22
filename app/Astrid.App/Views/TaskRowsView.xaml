@@ -441,7 +441,7 @@
                                 Padding="0"
                                 Width="{StaticResource RowLeadingColumn}" Height="32"
                                 VerticalAlignment="Top"
-                                AutomationProperties.Name="{x:Bind LeadingActionName}"
+                                AutomationProperties.Name="{x:Bind local:ActionNames.Leading(LeadingActionKey, Title)}"
                                 Tag="{x:Bind Id}"
                                 Click="OnRowMarkClicked">
                             <!--

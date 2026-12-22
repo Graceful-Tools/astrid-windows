@@ -69,7 +69,7 @@
                             Padding="0"
                             Width="32" Height="32"
                             VerticalAlignment="Top"
-                            AutomationProperties.Name="{x:Bind LeadingActionName}"
+                            AutomationProperties.Name="{x:Bind local:ActionNames.Leading(LeadingActionKey, Title)}"
                             Tag="{x:Bind Id}"
                             Click="OnCardMarkClicked">
                         <Grid Width="32" Height="32">

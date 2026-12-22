@@ -409,7 +409,7 @@
                                             <Button x:Uid="copy" Grid.Column="1" Content="Copy"
                                                     VerticalAlignment="Center"
                                                     Tag="{x:Bind Id}"
-                                                    AutomationProperties.Name="{x:Bind CopyActionName}"
+                                                    AutomationProperties.Name="{x:Bind local:ActionNames.Copy(Name)}"
                                                     Click="OnCopyPublicList" />
                                         </Grid>
                                     </DataTemplate>

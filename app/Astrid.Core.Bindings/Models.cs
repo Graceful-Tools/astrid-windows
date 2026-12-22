@@ -135,9 +135,6 @@ public sealed record TaskRow
     /// <summary>Whether a board card draws the reason line.</summary>
     [JsonIgnore] public bool ShowsAttention => Attention?.WordsKey is not null;
 
-    /// <summary>What a screen reader should call the checkbox on this row.</summary>
-    public string CompleteActionName => $"Complete {Title}";
-
     /// <summary>
     /// A task in a public list the reader cannot edit (task f6bc59e8): the mark copies it rather
     /// than completing it, as the web's copy control does.
@@ -155,16 +152,19 @@ public sealed record TaskRow
     /// </remarks>
     public bool OpensPicker => Action == "openPicker";
 
-    /// <summary>What the mark does, for the accessibility tree: complete, copy, or open options.</summary>
+    /// <summary>
+    /// What the mark does, for the accessibility tree: the key of "Complete", "Copy" or "Options
+    /// for", which the view says with the title in it (task 9d68d1aa).
+    /// </summary>
     /// <remarks>
     /// A screen reader was told "Complete" for a control that opens a picker, which is the same
     /// trapdoor as the click, only harder to notice.
     /// </remarks>
-    public string LeadingActionName => Action switch
+    public string LeadingActionKey => Action switch
     {
-        "copy" => $"Copy {Title}",
-        "openPicker" => $"Options for {Title}",
-        _ => CompleteActionName,
+        "copy" => "action_name.copy",
+        "openPicker" => "picker.options_for",
+        _ => "action_name.complete",
     };
 
     public bool LeadingIsCopy => Leading.Kind == "copy";
@@ -235,9 +235,6 @@ public sealed record TaskRow
     /// still takes its gap, which is what turns a tidy list into a loose one.
     /// </remarks>
     public bool HasSecondLine => Due.HasDate || ListChips.Count > 0 || IsPending;
-
-    /// <summary>What a screen reader should call the delete button on this row.</summary>
-    public string DeleteActionName => $"Delete {Title}";
 
     /// <summary>
     /// The title.
@@ -380,9 +377,6 @@ public sealed record ListPick
     [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
 
     [JsonPropertyName("color")] public string Color { get; init; } = "#3b82f6";
-
-    /// <summary>What a screen reader should call the × on this chip.</summary>
-    public string RemoveActionName => $"Remove from {Name}";
 }
 
 /// <summary>What the list editor shows for one task and one search.</summary>
@@ -1991,14 +1985,6 @@ public sealed record BoardStatus
     [JsonPropertyName("isDefault")] public bool IsDefault { get; init; }
 
     public bool IsCustom => !IsDefault;
-
-    public string RenameActionName => $"Rename {Name}";
-
-    public string MoveUpActionName => $"Move {Name} up";
-
-    public string MoveDownActionName => $"Move {Name} down";
-
-    public string RemoveActionName => $"Remove {Name}";
 }
 
 /// <summary>
@@ -2996,8 +2982,6 @@ public sealed record PublicListSummary
 
     /// <summary>Whose it is, by name or, failing that, address.</summary>
     public string OwnerName => Owner?.Name is { Length: > 0 } name ? name : Owner?.Email ?? string.Empty;
-
-    public string CopyActionName => $"Copy {Name}";
 }
 
 /// <summary>

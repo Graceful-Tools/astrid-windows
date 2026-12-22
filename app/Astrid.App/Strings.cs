@@ -574,6 +574,13 @@ internal static class Strings
         ["list.separator"] = ", ",
         ["list.conjunction"] = "{0} and {1}",
 
+        // What a screen reader calls a button on one named thing (task 9d68d1aa): `ActionNames`.
+        ["action_name.complete"] = "Complete {0}",
+        ["action_name.copy"] = "Copy {0}",
+        ["action_name.remove"] = "Remove {0}",
+        ["action_name.remove_from"] = "Remove from {0}",
+        ["action_name.rename"] = "Rename {0}",
+
         // What a view model says went wrong, by key (task 56baf980): `Messages`.
         ["message.colour_swatch"] = "Colour {0}",
         ["message.invite_needs_connection"] = "This needs a connection. Nobody has been invited yet.",

@@ -72,6 +72,21 @@ public sealed partial class MessagesTests
         });
     }
 
+    /// <summary>
+    /// A name made of an English word and somebody's title is English in every language, and only
+    /// a screen reader's user finds out (task 9d68d1aa).
+    /// </summary>
+    [Fact]
+    public void No_binding_makes_an_English_action_name_task_9d68d1aa()
+    {
+        var bindings = Path.Combine(LocalisationTests.AppDirectory(), "..", "Astrid.Core.Bindings", "Models.cs");
+        var names = Sources().Append(("Models.cs", File.ReadAllText(bindings)))
+            .SelectMany(source => Regex.Matches(source.Item2, "\\$\"[A-Z][a-z]+ [^\"]*\\{(?:Title|Name|Hex)\\}[^\"]*\"")
+                .Select(match => $"{source.Item1}: {match.Value}"))
+            .ToList();
+        Assert.True(names.Count == 0, string.Join("\n", names));
+    }
+
     /// <summary>A message drawn without the converter would show the key itself.</summary>
     [Fact]
     public void Every_drawn_message_goes_through_the_converter_task_56baf980()

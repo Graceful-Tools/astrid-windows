@@ -123,7 +123,7 @@ public sealed class TaskListViewModelTests
         Assert.True(row.IsCopyOnly);
         Assert.True(row.LeadingIsCopy);
         Assert.False(row.LeadingIsSquare);
-        Assert.Equal("Copy Bake bread", row.LeadingActionName);
+        Assert.Equal("action_name.copy", row.LeadingActionKey);
 
         Assert.True(await view.CopyAsync("t0"));
 

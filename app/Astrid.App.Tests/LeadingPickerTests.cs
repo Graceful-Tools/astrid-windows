@@ -207,7 +207,7 @@ public sealed class LeadingPickerTests
     /// A screen reader is told what the control does, not what the other controls do.
     /// </summary>
     /// <remarks>
-    /// <c>AutomationProperties.Name</c> on both marks is <c>LeadingActionName</c>, and that said
+    /// <c>AutomationProperties.Name</c> on both marks is <c>LeadingActionKey</c>, and that said
     /// "Complete Plant tulips" for a control that opens a picker — the same trapdoor as the click,
     /// only harder to notice.
     /// </remarks>
@@ -221,11 +221,11 @@ public sealed class LeadingPickerTests
         var view = new TaskListViewModel(core);
         await view.OpenAsync("l1", "Garden");
 
-        Assert.Equal("Options for Plant tulips", view.Rows[0].LeadingActionName);
+        Assert.Equal("picker.options_for", view.Rows[0].LeadingActionKey);
         Assert.True(view.Rows[0].OpensPicker);
-        Assert.Equal("Complete Water roses", view.Rows[1].LeadingActionName);
+        Assert.Equal("action_name.complete", view.Rows[1].LeadingActionKey);
         Assert.False(view.Rows[1].OpensPicker);
-        Assert.Equal("Copy Bake bread", view.Rows[2].LeadingActionName);
+        Assert.Equal("action_name.copy", view.Rows[2].LeadingActionKey);
     }
 
     /// <summary>

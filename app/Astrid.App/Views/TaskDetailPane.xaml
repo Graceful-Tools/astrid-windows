@@ -842,8 +842,8 @@
                                                     <Button Padding="{StaticResource AstridInset4}" MinWidth="0" MinHeight="0"
                                                             Background="Transparent" BorderThickness="0"
                                                             Tag="{x:Bind Id}"
-                                                            AutomationProperties.Name="{x:Bind RemoveActionName}"
-                                                            ToolTipService.ToolTip="{x:Bind RemoveActionName}"
+                                                            AutomationProperties.Name="{x:Bind local:ActionNames.RemoveFrom(Name)}"
+                                                            ToolTipService.ToolTip="{x:Bind local:ActionNames.RemoveFrom(Name)}"
                                                             Click="OnRemoveFromList">
                                                         <FontIcon Glyph="&#xE711;" FontSize="10" Foreground="White" />
                                                     </Button>

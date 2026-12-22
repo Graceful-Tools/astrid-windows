@@ -37,7 +37,6 @@ public sealed class PublicListsViewModelTests
         Assert.Equal("Dana", view.Lists[0].OwnerName);
         Assert.Equal("o@x.io", view.Lists[1].OwnerName);
         Assert.Equal(3, view.Lists[0].TaskCount);
-        Assert.Equal("Copy Recipes", view.Lists[0].CopyActionName);
         Assert.False(view.IsEmpty);
         Assert.Null(view.ErrorMessage);
     }

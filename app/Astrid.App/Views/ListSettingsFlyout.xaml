@@ -244,29 +244,29 @@
                                 <TextBox Grid.Column="0"
                                          Text="{x:Bind Name}"
                                          Tag="{x:Bind Id}"
-                                         AutomationProperties.Name="{x:Bind RenameActionName}"
+                                         AutomationProperties.Name="{x:Bind local:ActionNames.Rename(Name)}"
                                          LostFocus="OnStatusRenamed"
                                          KeyDown="OnStatusNameKeyDown" />
                                 <Button Grid.Column="1" Padding="6"
                                         Tag="{x:Bind Id}"
-                                        AutomationProperties.Name="{x:Bind MoveUpActionName}"
-                                        ToolTipService.ToolTip="{x:Bind MoveUpActionName}"
+                                        AutomationProperties.Name="{x:Bind local:ActionNames.MoveUp(Name)}"
+                                        ToolTipService.ToolTip="{x:Bind local:ActionNames.MoveUp(Name)}"
                                         Visibility="{x:Bind IsCustom, Converter={StaticResource Visible}}"
                                         Click="OnStatusMovedUp">
                                     <FontIcon Glyph="&#xE70E;" FontSize="12" />
                                 </Button>
                                 <Button Grid.Column="2" Padding="6"
                                         Tag="{x:Bind Id}"
-                                        AutomationProperties.Name="{x:Bind MoveDownActionName}"
-                                        ToolTipService.ToolTip="{x:Bind MoveDownActionName}"
+                                        AutomationProperties.Name="{x:Bind local:ActionNames.MoveDown(Name)}"
+                                        ToolTipService.ToolTip="{x:Bind local:ActionNames.MoveDown(Name)}"
                                         Visibility="{x:Bind IsCustom, Converter={StaticResource Visible}}"
                                         Click="OnStatusMovedDown">
                                     <FontIcon Glyph="&#xE70D;" FontSize="12" />
                                 </Button>
                                 <Button Grid.Column="3" Padding="6"
                                         Tag="{x:Bind Id}"
-                                        AutomationProperties.Name="{x:Bind RemoveActionName}"
-                                        ToolTipService.ToolTip="{x:Bind RemoveActionName}"
+                                        AutomationProperties.Name="{x:Bind local:ActionNames.Remove(Name)}"
+                                        ToolTipService.ToolTip="{x:Bind local:ActionNames.Remove(Name)}"
                                         Visibility="{x:Bind IsCustom, Converter={StaticResource Visible}}"
                                         Click="OnStatusRemoved">
                                     <FontIcon Glyph="&#xE74D;" FontSize="12" />
