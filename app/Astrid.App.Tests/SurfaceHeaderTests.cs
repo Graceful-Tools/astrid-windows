@@ -135,6 +135,8 @@ public sealed class SurfaceHeaderTests
             ["ChatToggle"] = "viewSwitch",
             ["BoardToggle"] = "viewSwitch",
             ["ProjectBoardToggle"] = "viewSwitch",
+            ["BoardFullScreenButton"] = "fullScreen",
+            ["BoardExitFullScreenButton"] = "fullScreen",
             ["FilterButton"] = "funnel",
             ["ListSettingsButton"] = "gear",
         };

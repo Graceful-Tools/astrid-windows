@@ -115,6 +115,16 @@ public sealed partial class ListHeaderView : UserControl
         await Shell.ShowChatAsync(ChatToggle.IsChecked == true);
     }
 
+    private void OnToggleBoardFullScreen(object sender, RoutedEventArgs args)
+    {
+        Shell.ShowBoardFullScreen(Shell.CanEnterBoardFullScreen);
+        // The button pressed has gone and its pair stands in its place, so the focus moves there
+        // rather than on to the funnel.
+        UpdateLayout();
+        (Shell.CanExitBoardFullScreen ? BoardExitFullScreenButton : BoardFullScreenButton)
+            .Focus(FocusState.Programmatic);
+    }
+
     // ── The list's settings and members ──────────────────────────────────────────────────────
 
     private async void OnListSettingsOpening(object sender, object args)
