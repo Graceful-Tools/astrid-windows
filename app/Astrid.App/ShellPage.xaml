@@ -146,11 +146,19 @@
             <views:ProjectBoardView x:Name="ProjectBoard" Grid.Row="1" Grid.RowSpan="2" />
             <views:TaskRowsView x:Name="Rows" Grid.Row="1" Grid.RowSpan="2" />
 
-            <TextBlock Grid.Row="3"
-                       Margin="20,4,20,12"
-                       Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                       Text="{x:Bind Shell.Tasks.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
-                       Visibility="{x:Bind Shell.Tasks.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
+            <!--
+                What went wrong, under whichever of the three is drawn: the list's own failure, then
+                the shell's, which is a refused drop on the sidebar or a retry the core could not
+                make (task 24e7a268).
+            -->
+            <StackPanel Grid.Row="3">
+                <TextBlock Style="{StaticResource FailureLineStyle}"
+                           Text="{x:Bind Shell.Tasks.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
+                           Visibility="{x:Bind Shell.Tasks.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
+                <TextBlock Style="{StaticResource FailureLineStyle}"
+                           Text="{x:Bind Shell.StatusMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
+                           Visibility="{x:Bind Shell.StatusMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
+            </StackPanel>
         </Grid>
 
         <!--

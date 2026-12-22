@@ -830,7 +830,7 @@
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Foreground" Value="{ThemeResource AstridTextMuted}" />
     </Style>
-    <Style x:Key="BoardErrorTextStyle" TargetType="TextBlock">
+    <Style x:Key="FailureLineStyle" TargetType="TextBlock">
         <Setter Property="Margin" Value="20,4,20,12" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />

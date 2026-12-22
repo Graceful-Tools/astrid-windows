@@ -238,6 +238,24 @@ internal static class Seeds
         transaction.Commit();
     }
 
+    /// <summary>
+    /// <see cref="ListSortedByHand"/> plus an edit the server refused just now, which the header
+    /// offers to try again (task 24e7a268).
+    /// </summary>
+    internal static void ListWithARefusedWrite(string cachePath)
+    {
+        ListSortedByHand(cachePath);
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        var now = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture);
+        Execute(connection,
+            "INSERT INTO outbox (id, kind, payload, client_request_id, status, attempts,"
+            + " next_attempt_at, last_error, created_at, updated_at)"
+            + " VALUES ('o1', 'updateTask', $payload, 'r1', 'failedPermanent', 1, $now, '403 forbidden', $now, $now)",
+            ("$payload", """{"taskId":"e1","changes":{"title":"Post the parcel"}}"""),
+            ("$now", now));
+    }
+
     internal const string PriorityListName = "Priorities";
 
     /// <summary>The four titles, indexed by the priority each one carries.</summary>

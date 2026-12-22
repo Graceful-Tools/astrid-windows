@@ -145,7 +145,7 @@ public sealed partial class SidebarView : UserControl
     }
 
     /// <summary>
-    /// A task was dropped on a list. Two ids and whether Shift was held go to the view model;
+    /// Tasks were dropped on a list. The ids and whether Shift was held go to the view model;
     /// the deferral keeps the package alive across the await, as the board's drop does.
     /// </summary>
     private async void OnListDrop(object sender, DragEventArgs args)
@@ -159,13 +159,11 @@ public sealed partial class SidebarView : UserControl
         var deferral = args.GetDeferral();
         try
         {
-            // One id per line: several selected rows travel together (task ea9b2075), and each
-            // is filed exactly as it would have been dropped alone.
+            // One id per line: several selected rows travel together (task ea9b2075).
             var text = await args.DataView.GetTextAsync();
-            foreach (var taskId in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                await Shell.DropTaskOnListAsync(taskId, list.Id, add);
-            }
+            await Shell.DropTasksOnListAsync(
+                text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                list.Id, add);
         }
         finally
         {

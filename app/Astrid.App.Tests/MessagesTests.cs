@@ -94,11 +94,27 @@ public sealed partial class MessagesTests
     {
         var bare = LocalisationTests.WindowXaml(LocalisationTests.AppDirectory())
             .SelectMany(path => Regex.Matches(File.ReadAllText(path),
-                    "Text=\"\\{x:Bind [\\w.]*(?:ErrorMessage|WebhookTestResult|PasskeysUnavailable|ExternalAccountsUnavailable)[^\"]*\"")
+                    "Text=\"\\{x:Bind [\\w.]*(?:ErrorMessage|StatusMessage|WebhookTestResult|PasskeysUnavailable|ExternalAccountsUnavailable)[^\"]*\"")
                 .Where(match => !match.Value.Contains("StaticResource MessageText", StringComparison.Ordinal))
                 .Select(match => $"{Path.GetFileName(path)}: {match.Value}"))
             .ToList();
         Assert.True(bare.Count == 0, string.Join("\n", bare));
+    }
+
+    /// <summary>
+    /// The shell's own message is drawn (task 24e7a268): it was set and bound nowhere, so a refused
+    /// drop said nothing. The guard above cannot see a message no view draws.
+    /// </summary>
+    [Fact]
+    public void The_shells_message_is_drawn_task_24e7a268()
+    {
+        var page = File.ReadAllText(Path.Combine(LocalisationTests.AppDirectory(), "ShellPage.xaml"));
+        foreach (var (property, converter) in new[] { ("Text", "MessageText"), ("Visibility", "Visible") })
+        {
+            Assert.Contains(
+                property + "=\"{x:Bind Shell.StatusMessage, Mode=OneWay, Converter={StaticResource " + converter + "}}\"",
+                page, StringComparison.Ordinal);
+        }
     }
 
     /// <summary>

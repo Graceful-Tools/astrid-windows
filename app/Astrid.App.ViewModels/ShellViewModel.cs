@@ -1034,6 +1034,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         IsProjectBoardView = opening;
         if (opening)
         {
+            StatusMessage = null;
             await ProjectBoard.LoadAsync(projectId!, cancellationToken);
         }
         // The toggle's visibility depends on this view being open as well as on the open list, so
@@ -1219,6 +1220,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// </remarks>
     public async Task RetryRefusedWritesAsync(CancellationToken cancellationToken = default)
     {
+        StatusMessage = null;
         var response = await _core.CallAsync(Commands.RetryDeadLetters(), cancellationToken);
         if (!response.Ok)
         {
@@ -1243,6 +1245,15 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         private set => Set(ref _needsSignIn, value);
     }
 
+    /// <summary>
+    /// Why the last thing asked of the shell itself did not happen: a drop on a sidebar list, or a
+    /// retry of the refused writes. Null when there is nothing to say (task 24e7a268).
+    /// </summary>
+    /// <remarks>
+    /// It goes when the person moves on: the next drop or retry, a different list or a project
+    /// board opened, or signing out. A sync pass leaves it alone. Passes run by themselves, so one
+    /// landing a moment after a refusal would take the reason away before anybody had read it.
+    /// </remarks>
     public string? StatusMessage
     {
         get => _statusMessage;
@@ -1375,35 +1386,54 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         => Detail.OpenAsync(taskId, cancellationToken);
 
     /// <summary>
-    /// A row was dropped on a sidebar list (task 27cae198): file the task there.
+    /// Rows were dropped on a sidebar list (task 27cae198): file each task there.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The web's rule, from <c>useTaskDragDrop.ts</c>: a plain drop makes the target the task's
     /// only list, and a Shift drop adds it to the lists it already has. A virtual list — My Tasks,
     /// Today — is a filter, not a place, and takes nothing. The writes are the core's existing
     /// ones; this only chooses which, then redraws what the move changed: the rows, the counts in
-    /// the sidebar, and the open task if it was the one moved.
+    /// the sidebar, and the open task if it was one of those moved.
+    /// </para>
+    /// <para>
+    /// One call for the whole drop, because several selected rows travel together (task ea9b2075)
+    /// and the outcome is the drop's: taken a row at a time, a row that went through would clear
+    /// the reason the row before it was refused (task 24e7a268).
+    /// </para>
     /// </remarks>
     /// <returns>Whether anything was written.</returns>
-    public async Task<bool> DropTaskOnListAsync(string taskId, string listId, bool add,
+    public async Task<bool> DropTasksOnListAsync(IReadOnlyList<string> taskIds, string listId, bool add,
         CancellationToken cancellationToken = default)
     {
         var target = Sidebar.Favorites.Concat(Sidebar.Lists).FirstOrDefault(list => list.Id == listId);
-        if (target is null || !target.IsDropTarget || string.IsNullOrEmpty(taskId))
+        if (target is null || !target.IsDropTarget || taskIds.Count == 0)
         {
             return false;
         }
-        var response = await _core.CallAsync(
-            add ? Commands.AddTaskToList(taskId, listId) : Commands.SetTaskLists(taskId, [listId]),
-            cancellationToken);
-        if (!response.Ok && !response.IsStillPending)
+        StatusMessage = null;
+        var moved = new List<string>();
+        foreach (var taskId in taskIds)
         {
-            StatusMessage = response.Error?.Words;
+            var response = await _core.CallAsync(
+                add ? Commands.AddTaskToList(taskId, listId) : Commands.SetTaskLists(taskId, [listId]),
+                cancellationToken);
+            if (response.Ok || response.IsStillPending)
+            {
+                moved.Add(taskId);
+            }
+            else
+            {
+                StatusMessage = response.Error?.Words;
+            }
+        }
+        if (moved.Count == 0)
+        {
             return false;
         }
         await Tasks.RefreshAsync(cancellationToken);
         await Sidebar.LoadAsync(cancellationToken);
-        if (Detail.IsOpen && Detail.TaskId == taskId)
+        if (Detail.IsOpen && Detail.TaskId is { } open && moved.Contains(open))
         {
             await Detail.ReloadAsync(cancellationToken);
         }
@@ -1506,12 +1536,25 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// <summary>Open a list by id — from the palette, or from a <c>#list</c> pill in a description.</summary>
     public async Task OpenListAsync(string listId, string name, CancellationToken cancellationToken = default)
     {
+        LeaveMessageBehind(listId);
         await Tasks.OpenAsync(listId, name, cancellationToken);
         // And the sidebar follows, so the app is not showing one list with another highlighted.
         Sidebar.Selected = Sidebar.Favorites.Concat(Sidebar.Lists)
             .FirstOrDefault(list => list.Id == listId) ?? Sidebar.Selected;
         await RefreshListImageAsync(cancellationToken);
         await FollowListIntoChatAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Clear <see cref="StatusMessage"/> on the way to a different list. The same list is not
+    /// moving on: the sidebar selects it again whenever its rows are rebuilt, a sync included.
+    /// </summary>
+    private void LeaveMessageBehind(string listId)
+    {
+        if (listId != Tasks.ListId)
+        {
+            StatusMessage = null;
+        }
     }
 
     /// <summary>
@@ -1580,6 +1623,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         {
             return;
         }
+        LeaveMessageBehind(selected.Id);
         // A different list means the open task probably is not in it. Closing is more honest than
         // leaving a detail pane showing something the list beside it no longer contains.
         await Detail.CloseAsync(cancellationToken);
@@ -1623,9 +1667,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 && response.Value.TryGetProperty("fetched", out var element)
                 && element.GetBoolean();
             ShowsOffline = !fetched;
-            // Each pass has the last word on what the header says, as the hardcoded "offline" this
-            // replaced did (task ef92df55).
-            StatusMessage = null;
 
             if (fetched)
             {
@@ -1691,6 +1732,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         _lastRetryRevived = null;
         Raise(nameof(LastRetryRevived));
         Raise(nameof(ShowsRetryOutcome));
+        StatusMessage = null;
         NeedsSignIn = false;
     }
 

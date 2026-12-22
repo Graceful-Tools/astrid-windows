@@ -234,18 +234,18 @@ public sealed class ShellViewModelTests
         await shell.StartAsync();
         var sentBefore = core.Sent.Count;
 
-        Assert.True(await shell.DropTaskOnListAsync("t1", "l2", add: false));
+        Assert.True(await shell.DropTasksOnListAsync(["t1"], "l2", add: false));
         var moved = Assert.Single(core.Sent, json => json.Contains("\"kind\":\"setTaskLists\""));
         Assert.Contains("\"taskId\":\"t1\"", moved);
         Assert.Contains("\"listIds\":[\"l2\"]", moved);
         Assert.Equal(["setTaskLists", "rowsForList", "sidebar"], core.SentKinds().Skip(sentBefore).Take(3));
 
-        Assert.True(await shell.DropTaskOnListAsync("t1", "l2", add: true));
+        Assert.True(await shell.DropTasksOnListAsync(["t1"], "l2", add: true));
         var added = Assert.Single(core.Sent, json => json.Contains("\"kind\":\"addTaskToList\""));
         Assert.Contains("\"listId\":\"l2\"", added);
 
         var sentSoFar = core.Sent.Count;
-        Assert.False(await shell.DropTaskOnListAsync("t1", "no-such-list", add: false));
+        Assert.False(await shell.DropTasksOnListAsync(["t1"], "no-such-list", add: false));
         Assert.Equal(sentSoFar, core.Sent.Count);
     }
 
@@ -267,11 +267,100 @@ public sealed class ShellViewModelTests
         await shell.StartAsync();
         var sent = core.Sent.Count;
 
-        Assert.False(await shell.DropTaskOnListAsync("t1", "today", add: false));
+        Assert.False(await shell.DropTasksOnListAsync(["t1"], "today", add: false));
 
         Assert.Equal(sent, core.Sent.Count);
         Assert.Contains(shell.Sidebar.Lists, list => list.Id == "today" && !list.IsDropTarget);
         Assert.Contains(shell.Sidebar.Lists, list => list.Id == "l1" && list.IsDropTarget);
+    }
+
+    /// <summary>
+    /// A refused drop says why, and the reason stands until the next drop (task 24e7a268). A sync
+    /// pass used to clear it, and a pass runs by itself every minute.
+    /// </summary>
+    [Fact]
+    public async Task A_refused_drop_says_why_and_a_sync_does_not_take_it_away_task_24e7a268()
+    {
+        var core = OnlineCore(("l1", "Home", false), ("l2", "Work", false))
+            .AnswerFailure("setTaskLists", AstridFailureKind.Cache, "database is locked", "failure.cache");
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+
+        Assert.False(await shell.DropTasksOnListAsync(["t1"], "l2", add: false));
+        Assert.Equal("failure.cache", shell.StatusMessage);
+
+        core.AnswerOk("sync", new { fetched = false });
+        await shell.SyncAsync();
+        Assert.Equal("failure.cache", shell.StatusMessage);
+
+        core.AnswerOk("setTaskLists")
+            .AnswerOk("rowsForList", EmptyWindow())
+            .AnswerOk("lists", Lists(("l1", "Home", false), ("l2", "Work", false)));
+        Assert.True(await shell.DropTasksOnListAsync(["t1"], "l2", add: false));
+        Assert.Null(shell.StatusMessage);
+    }
+
+    /// <summary>
+    /// Several rows dropped together are one drop: the row that went through does not hide why the
+    /// one before it was refused (task 24e7a268).
+    /// </summary>
+    [Fact]
+    public async Task A_drop_that_half_worked_still_says_why_the_rest_did_not_task_24e7a268()
+    {
+        var core = OnlineCore(("l1", "Home", false), ("l2", "Work", false))
+            .AnswerFailure("setTaskLists", AstridFailureKind.NotFound, "no task", "failure.not_found")
+            .AnswerOk("setTaskLists")
+            .AnswerOk("rowsForList", EmptyWindow())
+            .AnswerOk("lists", Lists(("l1", "Home", false), ("l2", "Work", false)));
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+
+        Assert.True(await shell.DropTasksOnListAsync(["t1", "t2"], "l2", add: false));
+
+        Assert.Equal(2, core.SentKinds().Count(kind => kind == "setTaskLists"));
+        Assert.Equal("failure.not_found", shell.StatusMessage);
+    }
+
+    /// <summary>
+    /// Opening a different list takes the message away; opening the same one again, which a sidebar
+    /// refresh does by itself, leaves it (task 24e7a268). A project board and signing out clear it.
+    /// </summary>
+    [Fact]
+    public async Task The_message_goes_when_somebody_moves_on_task_24e7a268()
+    {
+        var core = StartedCore(("l1", "Home", false), ("l2", "Work", false));
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+
+        async Task Refuse()
+        {
+            core.AnswerFailure("setTaskLists", AstridFailureKind.Cache, "no", "failure.cache");
+            await shell.DropTasksOnListAsync(["t1"], "l2", add: false);
+            Assert.Equal("failure.cache", shell.StatusMessage);
+        }
+
+        await Refuse();
+        core.AnswerOk("rowsForList", EmptyWindow());
+        await shell.OpenSelectedAsync();
+        Assert.Equal("failure.cache", shell.StatusMessage);
+
+        core.AnswerOk("rowsForList", EmptyWindow());
+        shell.Sidebar.Selected = shell.Sidebar.Lists.Single(list => list.Id == "l2");
+        await shell.OpenSelectedAsync();
+        Assert.Null(shell.StatusMessage);
+
+        await Refuse();
+        core.AnswerOk("rowsForList", EmptyWindow());
+        await shell.OpenListAsync("l1", "Home");
+        Assert.Null(shell.StatusMessage);
+
+        await Refuse();
+        await shell.OpenProjectBoardAsync("p1");
+        Assert.Null(shell.StatusMessage);
+
+        await Refuse();
+        await shell.SignOutAsync();
+        Assert.Null(shell.StatusMessage);
     }
 
     // ── Tapping a row ────────────────────────────────────────────────────────────────────────
@@ -1469,6 +1558,12 @@ public sealed class ShellViewModelTests
 
         Assert.False(shell.ShowsRetryOutcome);
         Assert.Equal("database is locked", shell.StatusMessage);
+
+        // The next try has the last word: it worked, so the old reason goes (task 24e7a268).
+        core.AnswerOk("retryDeadLetters", new { revived = 1 })
+            .AnswerOk("outboxStats", new { hasUnsentWork = false });
+        await shell.RetryRefusedWritesAsync();
+        Assert.Null(shell.StatusMessage);
     }
 
     /// <summary>

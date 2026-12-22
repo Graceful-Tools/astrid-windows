@@ -410,7 +410,7 @@
         </ScrollViewer>
 
         <TextBlock Grid.Row="2"
-                   Style="{StaticResource BoardErrorTextStyle}"
+                   Style="{StaticResource FailureLineStyle}"
                    Text="{x:Bind Shell.ProjectBoard.ErrorMessage, Mode=OneWay, Converter={StaticResource MessageText}}"
                    Visibility="{x:Bind Shell.ProjectBoard.ErrorMessage, Mode=OneWay, Converter={StaticResource Visible}}" />
     </Grid>
