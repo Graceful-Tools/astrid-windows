@@ -2128,6 +2128,40 @@ public sealed record RecentlyCompletedPick
 }
 
 /// <summary>
+/// The board's Done-since menu and the week it counts in — the core's <c>viewOptions</c> rule
+/// (task c8be8a46, astrid-core ADEV-1043), web's and iOS's periods in their order.
+/// </summary>
+public sealed record ViewOptions
+{
+    /// <summary>The first day of the week, <c>0</c> Sunday … <c>6</c> Saturday. Monday, everywhere.</summary>
+    [JsonPropertyName("weekStart")] public long WeekStart { get; init; } = 1;
+
+    /// <summary>The resource key for the menu's title.</summary>
+    [JsonPropertyName("menuTitleKey")] public string MenuTitleKey { get; init; } = string.Empty;
+
+    /// <summary>The periods, in menu order, the saved one ticked.</summary>
+    [JsonPropertyName("doneSince")] public IReadOnlyList<DoneSincePick> DoneSince { get; init; } = [];
+}
+
+/// <summary>One row of the board's Done-since menu (task c8be8a46, astrid-core ADEV-1043).</summary>
+public sealed record DoneSincePick
+{
+    /// <summary><c>today</c>, <c>this_week</c>, <c>this_month</c>, <c>this_year</c>, <c>date</c> or <c>all_time</c>.</summary>
+    [JsonPropertyName("kind")] public string Kind { get; init; } = string.Empty;
+
+    /// <summary>The resource key for its label.</summary>
+    [JsonPropertyName("titleKey")] public string TitleKey { get; init; } = string.Empty;
+
+    [JsonPropertyName("isSelected")] public bool IsSelected { get; init; }
+
+    /// <summary>
+    /// The local day the period reaches back to, <c>YYYY-MM-DD</c>. Null for <c>date</c> (the
+    /// person picks the day) and <c>all_time</c> (no start), and when no day was given.
+    /// </summary>
+    [JsonPropertyName("start")] public string? Start { get; init; }
+}
+
+/// <summary>
 /// What a list's settings layout depends on — the input of the core's <c>listSettings</c> rule
 /// (task 79a79fa2, astrid-core ADEV-528).
 /// </summary>

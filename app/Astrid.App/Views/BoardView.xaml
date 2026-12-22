@@ -371,6 +371,13 @@
                                                        FontSize="{StaticResource AstridTypeCompactLabelSize}"
                                                        Foreground="{ThemeResource AstridTextMuted}"
                                                        Visibility="{x:Bind Description, Converter={StaticResource Visible}}" />
+                                            <!-- Done's period, the core's viewOptions menu
+                                                 (task c8be8a46). Its words are set when it
+                                                 loads: a column is rebuilt on every load. -->
+                                            <Button Style="{StaticResource BoardDoneSinceButtonStyle}"
+                                                    Visibility="{x:Bind HasDoneSince, Converter={StaticResource Visible}}"
+                                                    Loaded="OnDoneSinceLoaded"
+                                                    Click="OnDoneSinceClicked" />
                                         </StackPanel>
                                         <!-- The header badge, DS37 (task ec8cab8a). -->
                                         <Border Grid.Column="2"

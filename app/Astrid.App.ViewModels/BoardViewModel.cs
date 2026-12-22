@@ -45,10 +45,78 @@ public sealed class BoardViewModel : ObservableObject
     private string? _errorMessage;
     private string? _expandedTaskId;
     private string? _goalsListId;
+    private readonly Func<DateTimeOffset> _now;
 
-    public BoardViewModel(IAstridCore core)
+    // ── The Done column's period (task c8be8a46, astrid-core ADEV-1043) ─────────────────────
+    //
+    // Which periods the menu offers, where the week starts and the day each period reaches back
+    // to are the core's `viewOptions` rule; this class holds only which one was chosen, per list
+    // as web keeps it, and turns the core's local day into the instant the `board` command takes.
+    // Kept for the session: web saves it in the browser, and no core command stores it per machine
+    // yet (Decided, agent 2026-12-21, on the task).
+
+    private readonly Dictionary<string, (string Kind, DateOnly? Date)> _doneSince = [];
+    private ViewOptions _viewOptions = new();
+
+    /// <summary>The Done menu as the core last answered it for this list and today.</summary>
+    internal ViewOptions DoneSinceMenu => _viewOptions;
+
+    /// <summary>The day a picked date counts from, when the period is <c>date</c>.</summary>
+    internal DateOnly? DoneSinceDate =>
+        _doneSince.TryGetValue(_listId, out var chosen) && chosen.Kind == "date" ? chosen.Date : null;
+
+    /// <summary>Choose one of the menu's presets, or All time, and read the board again.</summary>
+    public Task ChooseDoneSinceAsync(string kind, CancellationToken cancellationToken = default)
+    {
+        _doneSince[_listId] = (kind, null);
+        return RefreshAsync(cancellationToken);
+    }
+
+    /// <summary>Choose Pick a date…'s day, counted from the start of that local day.</summary>
+    public Task ChooseDoneSinceDateAsync(DateOnly date, CancellationToken cancellationToken = default)
+    {
+        _doneSince[_listId] = ("date", date);
+        return RefreshAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Ask the core for the menu, and say what the <c>board</c> command's <c>doneSince</c> is:
+    /// <c>"all"</c> for All time, else the start of the period's first local day as an RFC 3339
+    /// instant, or null — the list's own window — when the core named no start.
+    /// </summary>
+    private string? DoneSinceArgument()
+    {
+        string? kind = null;
+        DateOnly? start = null;
+        if (_doneSince.TryGetValue(_listId, out var saved))
+        {
+            (kind, start) = saved;
+        }
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_now(), TimeZoneInfo.Local).DateTime);
+        _viewOptions = AstridClient.ViewOptions(kind, today);
+        if (kind == "all_time")
+        {
+            return "all";
+        }
+        if (kind != "date"
+            && _viewOptions.DoneSince.FirstOrDefault(pick => pick.IsSelected)?.Start is { } day
+            && DateOnly.TryParseExact(day, "yyyy-MM-dd", out var parsed))
+        {
+            start = parsed;
+        }
+        if (start is not { } first)
+        {
+            return null;
+        }
+        var midnight = first.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        return new DateTimeOffset(midnight, TimeZoneInfo.Local.GetUtcOffset(midnight))
+            .ToString("yyyy-MM-dd'T'HH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public BoardViewModel(IAstridCore core, Func<DateTimeOffset>? now = null)
     {
         _core = core;
+        _now = now ?? (() => DateTimeOffset.Now);
         _pendingWait = new PendingWait(() => Raise(nameof(WaitPrompt)));
         Goals = new GoalsViewModel(core);
         _selection = new TaskSelection(core);
@@ -244,7 +312,8 @@ public sealed class BoardViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var response = await _core.CallAsync(Commands.Board(listId), cancellationToken);
+            var response = await _core.CallAsync(
+                Commands.Board(listId, doneSince: DoneSinceArgument()), cancellationToken);
             if (!response.Ok)
             {
                 // A list with no board is not an error, and neither is one that has not synced yet.
@@ -736,6 +805,30 @@ public sealed class BoardColumnView
 
     /// <summary>Add whatever is in this column's field as a card in this column.</summary>
     public Task<bool> AddCardAsync() => _board.AddCardAsync(Id);
+
+    // ── Done's period menu (task c8be8a46) ──────────────────────────────────────────────────
+
+    /// <summary>Whether this column's header carries the Done-since menu: Done's alone.</summary>
+    public bool HasDoneSince => Kind == "done" && DoneSinceChoices.Count > 0;
+
+    /// <summary>The menu's rows, in the core's order, the chosen one ticked.</summary>
+    public IReadOnlyList<DoneSincePick> DoneSinceChoices => _board.DoneSinceMenu.DoneSince;
+
+    /// <summary>The resource key for the menu's title.</summary>
+    public string DoneSinceMenuTitleKey => _board.DoneSinceMenu.MenuTitleKey;
+
+    /// <summary>The chosen period's label key, or null when the core ticked none.</summary>
+    public string? DoneSinceTitleKey => DoneSinceChoices.FirstOrDefault(pick => pick.IsSelected)?.TitleKey;
+
+    /// <summary>The picked day, when the period is Pick a date… — the header names it.</summary>
+    public DateOnly? DoneSinceDate => _board.DoneSinceDate;
+
+    /// <summary>Whether choosing this row asks for a day first: Pick a date….</summary>
+    public static bool OpensDatePicker(DoneSincePick pick) => pick.Kind == "date";
+
+    public Task ChooseDoneSinceAsync(string kind) => _board.ChooseDoneSinceAsync(kind);
+
+    public Task ChooseDoneSinceDateAsync(DateOnly date) => _board.ChooseDoneSinceDateAsync(date);
 
     // ── What this column's add field will make (task 71ad20a0) ──────────────────────────────
     //

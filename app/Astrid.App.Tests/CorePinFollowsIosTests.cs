@@ -76,6 +76,22 @@ public sealed class CorePinFollowsIosTests
         // these four out of its catalog. The picker that drew them went with them.
         "smart.layout.list", "smart.layout.project",
         "smart.layout.list_desc", "smart.layout.project_desc",
+        // The Sort & Filters sheet's own words, retired with the pin bump to core ae37d71
+        // (ADEV-1053, D81; task 931b3d6d): `filter_picks` asks for iOS's keys since that revision
+        // (`lists.task_completion`, `tasks.assignee`, `lists.sort_by` …), so these are unreachable.
+        // `filter.lists.also_in*`, `filter.lists.public` and `sort.list` stay, because the core
+        // still asks for them; `filter.button*` is the shell's own Filters button.
+        "filter.any",
+        "filter.completion", "filter.completion.recent", "filter.completion.incomplete",
+        "filter.completion.completed", "filter.completion.all",
+        "filter.priority",
+        "filter.due", "filter.due.overdue", "filter.due.today", "filter.due.this_week",
+        "filter.due.this_month", "filter.due.none",
+        "filter.assignee", "filter.assignee.me", "filter.assignee.someone_else", "filter.assignee.nobody",
+        "filter.repeat", "filter.repeat.never",
+        "filter.assigned_by", "filter.assigned_by.me", "filter.assigned_by.someone_else",
+        "filter.lists", "filter.lists.in_a_list", "filter.lists.not_in_a_list",
+        "sort", "sort.auto", "sort.priority", "sort.when", "sort.created", "sort.manual",
     ];
 
     /// <summary>

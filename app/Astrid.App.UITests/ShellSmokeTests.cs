@@ -520,12 +520,13 @@ public sealed class ShellSmokeTests
         app.InvokeById("AddListButton");
 
         app.Invoke("Filters");
-        Assert.True(app.Sees("Sort by"), "the filter sheet did not open");
+        // iOS's headings since the core's `filter_picks` asked for them (ADEV-1053; task 931b3d6d).
+        Assert.True(app.Sees("Sort By"), "the filter sheet did not open");
         // Two tiers (task fdd8ef7f): the frequent groups open, the rest behind All filters.
         Assert.True(app.Sees("All filters"), "the second tier's expander is not drawn");
-        Assert.False(app.Sees("Assigned by", 500), "a rare filter is showing before All filters is opened");
+        Assert.False(app.Sees("Assigned By", 500), "a rare filter is showing before All filters is opened");
         app.Expand("All filters");
-        Assert.True(app.Sees("Assigned by"), "All filters did not open the rest");
+        Assert.True(app.Sees("Assigned By"), "All filters did not open the rest");
         using (var shot = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle)))
         {
             Console.WriteLine("screenshot: " + shot.SavePng(Path.Combine(

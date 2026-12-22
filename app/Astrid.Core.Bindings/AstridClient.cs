@@ -162,6 +162,28 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// The board's Done-since menu, with <paramref name="doneSince"/> ticked and each preset's
+    /// start counted back from <paramref name="today"/> — the core's <c>viewOptions</c> rule (task
+    /// c8be8a46, astrid-core ADEV-1043).
+    /// </summary>
+    /// <remarks>
+    /// Through the stateless door: the periods, where the week starts and the calendar arithmetic
+    /// are the core's, and the shell's clock only says what day it is. Null
+    /// <paramref name="doneSince"/> is the default, This week; an answer that does not decode is an
+    /// empty menu, never null.
+    /// </remarks>
+    public static ViewOptions ViewOptions(string? doneSince, DateOnly? today)
+    {
+        var request = JsonSerializer.Serialize(new
+        {
+            kind = "viewOptions",
+            doneSince,
+            today = today?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+        });
+        return AstridResponse.Parse(Rule(request)).ValueAs<ViewOptions>() ?? new ViewOptions();
+    }
+
+    /// <summary>
     /// A list's settings as the core lays them out — its tabs, sections and rows, in order, and
     /// which show — the <c>listSettings</c> rule (task 79a79fa2, astrid-core ADEV-528).
     /// </summary>
