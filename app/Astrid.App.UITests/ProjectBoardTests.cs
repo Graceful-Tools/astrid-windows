@@ -121,13 +121,17 @@ public sealed class ProjectBoardTests
     }
 
     /// <summary>
-    /// Done's head on the project board names its period and opens the core's six (task e68cd584).
+    /// Done's head on the project board names its period and opens the core's six, on the lanes
+    /// (task e68cd584) and on the flat board, which is what one row list draws (task 53f29b58).
     /// </summary>
-    [Fact]
-    public void The_project_boards_done_head_opens_its_period_menu_task_e68cd584()
+    [Theory]
+    [InlineData("lanes", """{"listIds":["lios","lweb"]}""")]
+    [InlineData("flat", """{"listIds":["lweb"]}""")]
+    public void The_project_boards_done_head_opens_its_period_menu_task_e68cd584(
+        string board, string rows)
     {
         using var server = StubServer.Start()
-            .Route("/api/v1/projects/p1/board-rows", """{"listIds":["lios","lweb"]}""");
+            .Route("/api/v1/projects/p1/board-rows", rows);
         using var app = AstridApp.Launch(
             signedIn: true, seed: Seeds.ProjectWithTwoLists, server: server);
         Thread.Sleep(1200);
@@ -140,11 +144,11 @@ public sealed class ProjectBoardTests
         app.Invoke("Show Done since");
         Assert.True(app.Sees("This month"), "the period menu did not open");
         Assert.True(app.Sees("All time"));
-        Shoot(app, "project-done-since");
+        Shoot(app, $"project-done-since-{board}");
         app.Toggle("All time");
         Thread.Sleep(1500);
         Assert.Equal("All time", app.Require("Show Done since").Current.ItemStatus);
-        Shoot(app, "project-done-all-time");
+        Shoot(app, $"project-done-all-time-{board}");
     }
 
     /// <summary>
