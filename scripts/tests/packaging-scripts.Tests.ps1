@@ -511,6 +511,16 @@ Invoke-Case 'the value that broke the build arrives escaped (task 181fb1b5)' {
     }
 }
 
+Invoke-Case 'the bundle takes the version it was asked for (task 7c984761)' {
+    # Without /bv, makeappx stamps the bundle with today's date: 2026.1222.x around packages that
+    # say 1.0.0.0. A later release numbered as ours would then be the lower one.
+    $ast = Get-ScriptAst (Join-Path $RepoRoot 'scripts\package.ps1')
+    $bundles = @(Find-ToolInvocations $ast @('makeappx') |
+        Where-Object { $_.CommandElements[1].Extent.Text -eq 'bundle' })
+    Assert-Equal 'one bundle is made' 1 $bundles.Count
+    Assert-Match 'and it is given -Version' '/bv\s+\$Version\b' $bundles[0].Extent.Text
+}
+
 Write-Host ''
 if ($script:Checks -lt 25) {
     Write-Host "FAIL: only $($script:Checks) assertion(s) ran - this file is meant to make more" -ForegroundColor Red

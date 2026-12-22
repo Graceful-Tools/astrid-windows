@@ -280,7 +280,9 @@ if ($packages.Count -gt 1) {
     $bundle = Join-Path $dist "$($brandProfile.FileStem)-$Version.msixbundle"
     Remove-Item -Force $bundle -ErrorAction SilentlyContinue
     Invoke-BuildTool 'makeappx bundle failed' {
-        & $makeappx.FullName bundle /d $bundleInput /p $bundle /o
+        # /bv, or the bundle is versioned by today's date (2026.1222.x) and the next release, numbered
+        # as ours, would be lower than this one.
+        & $makeappx.FullName bundle /bv $Version /d $bundleInput /p $bundle /o
     }
     Write-Host ""
     Write-Host "[+] $bundle" -ForegroundColor Green
