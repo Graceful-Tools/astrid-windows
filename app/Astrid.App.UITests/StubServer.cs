@@ -42,6 +42,7 @@ public sealed class StubServer : IDisposable
         new(StringComparer.Ordinal);
     private readonly ConcurrentQueue<string> _unanswered = new();
     private readonly CancellationTokenSource _stopping = new();
+    private bool _disposed;
 
     private StubServer(int port)
     {
@@ -137,8 +138,14 @@ public sealed class StubServer : IDisposable
         }
     }
 
+    /// <summary>Stop answering. A test may do this midway, to take the connection away.</summary>
     public void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+        _disposed = true;
         _stopping.Cancel();
         try
         {

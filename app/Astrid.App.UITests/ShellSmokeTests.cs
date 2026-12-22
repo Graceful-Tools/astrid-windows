@@ -346,6 +346,37 @@ public sealed class ShellSmokeTests
     }
 
     /// <summary>
+    /// What the app says when something cannot be done, and what a screen reader calls a task's
+    /// mark, in German (tasks 56baf980 and 9d68d1aa). Both were typed English.
+    /// </summary>
+    [Fact]
+    public void Failures_and_action_names_come_in_German_task_56baf980_9d68d1aa()
+    {
+        using var server = StubServer.Start();
+        using var app = AstridApp.Launch(signedIn: true, language: "de-DE", server: server);
+
+        app.Type("New list", "Einkauf");
+        app.InvokeById("AddListButton");
+        Assert.True(app.Sees("Einkauf"));
+        app.TypeById("QuickAddBox", "Milch kaufen");
+        InvokeSecondAdd(app);
+        Assert.True(
+            app.Sees("Optionen für Milch kaufen"),
+            $"the mark's name is not German; saw: {string.Join(", ", app.Names())}");
+
+        // The connection goes, which is what the message is about.
+        server.Dispose();
+        app.Invoke("Public lists");
+        Assert.True(
+            app.Sees("Dafür ist eine Verbindung nötig. Versuche es erneut, wenn du online bist."),
+            $"the failure is not German; saw: {string.Join(", ", app.Names())}");
+        using var shot = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle));
+        _output.WriteLine("screenshot: " + shot.SavePng(Path.Combine(
+            Path.GetTempPath(), $"astrid-german-failure-{Environment.ProcessId}.png")));
+        Assert.False(File.Exists(app.CrashLogPath), Crash(app));
+    }
+
+    /// <summary>
     /// The same, for one CJK and one Cyrillic language (task b63d8679): the folders copied from
     /// the core are built into the <c>.pri</c> and reached, and a non-Latin script survives the
     /// round trip from the quick-add box through the core and back.
