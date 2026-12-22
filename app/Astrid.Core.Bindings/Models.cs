@@ -2139,8 +2139,30 @@ public sealed record Composer
     /// <summary><c>openTask</c> or <c>stay</c>.</summary>
     [JsonPropertyName("afterCreate")] public string AfterCreate { get; init; } = "stay";
 
+    /// <summary>Which list's defaults a new task takes, and whether the picked list replaces it.</summary>
+    [JsonPropertyName("defaults")] public ComposerDefaults Defaults { get; init; } = new();
+
     /// <summary>Whether the new task opens once it exists.</summary>
     public bool OpensCreatedTask => AfterCreate == "openTask";
+
+    /// <summary>
+    /// The <c>list</c> row's choices — the destinations this reader may add to — or null when the
+    /// sheet has no such row: a list, or a project with one list to add to (task 6f248704).
+    /// </summary>
+    public IReadOnlyList<ListPick>? ListChoices => Rows.FirstOrDefault(row => row.Id == "list")?.Choices;
+}
+
+/// <summary>What a new task starts as — the composer's <c>defaults</c> (task 6f248704).</summary>
+public sealed record ComposerDefaults
+{
+    /// <summary>The one list the task lands in, or null when it is chosen (or My Tasks).</summary>
+    [JsonPropertyName("listId")] public string? ListId { get; init; }
+
+    /// <summary>The board column's status role, on a column surface.</summary>
+    [JsonPropertyName("statusRole")] public string? StatusRole { get; init; }
+
+    /// <summary>The <c>list</c> row replaces <see cref="ListId"/>.</summary>
+    [JsonPropertyName("followsPickedList")] public bool FollowsPickedList { get; init; }
 }
 
 /// <summary>The composer's prompt: a key, and the list's name for the prompt that names it.</summary>
@@ -2155,6 +2177,9 @@ public sealed record ComposerPrompt
 public sealed record ComposerRow
 {
     [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    /// <summary>The <c>list</c> row's choices; absent on the others.</summary>
+    [JsonPropertyName("choices")] public IReadOnlyList<ListPick>? Choices { get; init; }
 }
 
 /// <summary>

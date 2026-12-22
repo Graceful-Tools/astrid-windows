@@ -185,6 +185,9 @@
                 the core's projectViewNewTaskList (the one list the view is filtered to, else the
                 default) and the button beside it picks another of the project's lists. The task is
                 created through the core, so it goes through the Outbox like any quick-add.
+                Whether it is drawn, and which lists the button offers, are the core's composer
+                rule (task 6f248704): only lists this reader may add to, and no button when there
+                is one.
             -->
             <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnSpacing="{StaticResource AstridSpace8}"
                   Visibility="{x:Bind Shell.ProjectBoard.CanAddTask, Mode=OneWay, Converter={StaticResource Visible}}">
@@ -198,6 +201,7 @@
                          KeyDown="OnComposerKeyDown" />
                 <DropDownButton Grid.Column="1"
                                 AutomationProperties.AutomationId="ProjectComposerList"
+                                Visibility="{x:Bind Shell.ProjectBoard.CanPickNewTaskList, Mode=OneWay, Converter={StaticResource Visible}}"
                                 Content="{x:Bind Shell.ProjectBoard.NewTaskListName, Mode=OneWay}">
                     <DropDownButton.Flyout>
                         <MenuFlyout x:Name="NewTaskListMenu" Placement="Bottom"

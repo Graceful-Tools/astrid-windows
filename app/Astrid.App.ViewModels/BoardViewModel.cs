@@ -300,6 +300,11 @@ public sealed class BoardViewModel : ObservableObject
                 _goalsListId = listId;
                 await Goals.LoadForListAsync(listId, cancellationToken);
             }
+            if (HasBoard && _composerListId != listId)
+            {
+                _composerListId = listId;
+                await LoadComposerAsync(listId, cancellationToken);
+            }
         }
         finally
         {
@@ -310,6 +315,52 @@ public sealed class BoardViewModel : ObservableObject
     /// <summary>Reload what is on screen.</summary>
     public Task RefreshAsync(CancellationToken cancellationToken = default) =>
         string.IsNullOrEmpty(_listId) ? Task.CompletedTask : LoadAsync(_listId, cancellationToken);
+
+    // ── The composer (task 6f248704, astrid-core ADEV-943) ─────────────────────────────────────
+
+    private string? _composerListId;
+    private Composer _composer = new();
+
+    /// <summary>
+    /// What a column's add field may do: the core's <c>composer</c> answer for the
+    /// <c>boardColumn</c> surface. Never null.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// One answer for the whole board, because every column is on the same list and the rule
+    /// gates a column on that list alone. The column's status is not asked about here: the card
+    /// is born in its column by <c>addBoardCard</c>, which the core already resolves from the
+    /// column id.
+    /// </para>
+    /// <para>
+    /// Asked once per list opened, like the goals: a refresh after every drag does not change who
+    /// may add. With nobody known to ask about (local mode, a roster the cache cannot describe),
+    /// the field stays as it was, as the list's box does.
+    /// </para>
+    /// </remarks>
+    public Composer Composer
+    {
+        get => _composer;
+        private set
+        {
+            if (Set(ref _composer, value))
+            {
+                Rebuild();
+            }
+        }
+    }
+
+    private async Task LoadComposerAsync(string listId, CancellationToken cancellationToken)
+    {
+        var settings = await ComposerLists.ReadAsync(_core, listId, cancellationToken);
+        if (listId != _listId)
+        {
+            return;
+        }
+        Composer = settings is { CurrentUserId: { Length: > 0 } viewer }
+            ? AstridClient.Composer("boardColumn", ComposerLists.From(settings), null, viewer, "regular")
+            : new Composer();
+    }
 
     /// <summary>Whether a card for this task is on the board as last loaded.</summary>
     public bool Has(string taskId) =>
@@ -582,7 +633,7 @@ public sealed class BoardViewModel : ObservableObject
     public Task<bool> AddCardAsync(string columnId, CancellationToken cancellationToken = default)
     {
         var title = DraftFor(columnId).Trim();
-        if (title.Length == 0)
+        if (title.Length == 0 || !Composer.CanAdd)
         {
             return Task.FromResult(false);
         }
@@ -764,6 +815,12 @@ public sealed class BoardColumnView : IDoneSinceHeader
 
     /// <summary>Add whatever is in this column's field as a card in this column.</summary>
     public Task<bool> AddCardAsync() => _board.AddCardAsync(Id);
+
+    /// <summary>
+    /// Whether this column draws its add field: the composer rule's gate (task 6f248704). A
+    /// viewer seat used to get a field whose every card the server refused.
+    /// </summary>
+    public bool CanAdd => _board.Composer.CanAdd;
 
     // ── Done's period menu (task c8be8a46) ──────────────────────────────────────────────────
 

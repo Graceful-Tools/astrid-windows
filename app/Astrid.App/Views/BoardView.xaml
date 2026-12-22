@@ -480,8 +480,13 @@
                                     NOT smart parsing, deliberately (Jon, 2026-11-14): the column
                                     already decides the list and completion, so a date or a #list
                                     tag read out of the sentence would be fighting it.
+
+                                    Drawn only when the core's composer rule says this reader may
+                                    add to the board's list (task 6f248704): a viewer seat gets no
+                                    field whose every card the server would refuse.
                                 -->
                                 <Border Grid.Row="2"
+                                        Visibility="{x:Bind CanAdd, Converter={StaticResource Visible}}"
                                         Padding="10,8"
                                         BorderThickness="0,1,0,0"
                                         BorderBrush="{ThemeResource AstridBorder}">
