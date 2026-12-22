@@ -92,6 +92,72 @@ public sealed class ProjectBoardTests
     }
 
     /// <summary>
+    /// The header's controls are the core's surfaceHeader answer for each view (task 4bb4201f): the
+    /// list's gear is not drawn on its project, and the messages switch only while they are hidden.
+    /// </summary>
+    [Fact]
+    public void The_header_changes_with_what_is_open_task_4bb4201f()
+    {
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.ProjectWithTwoLists);
+        Thread.Sleep(1200);
+        SelectAProjectList(app);
+        Assert.True(app.Sees("Filters"), "a list keeps its funnel");
+        Assert.False(Bounds(app, "List settings").IsEmpty, "a list has its gear");
+        Assert.False(HeaderHas(app, "ChatToggle"),
+            "the messages are beside the list, so there is nothing to turn to");
+        Shoot(app, "header-list");
+
+        app.InvokeById("HideMessagesButton");
+        Thread.Sleep(600);
+        Assert.True(HeaderHas(app, "ChatToggle"), "hidden messages are one press away");
+        Shoot(app, "header-messages-hidden");
+
+        app.Toggle("Project board");
+        Thread.Sleep(1800);
+        Assert.True(HeaderHas(app, "FilterButton"), "a project has its funnel");
+        Assert.False(HeaderHas(app, "ListSettingsButton"), "and not the settings of the list behind it");
+        Assert.False(HeaderHas(app, "ChatToggle"), "nor messages of its own");
+        Shoot(app, "header-project");
+    }
+
+    /// <summary>
+    /// Done's head on the project board names its period and opens the core's six (task e68cd584).
+    /// </summary>
+    [Fact]
+    public void The_project_boards_done_head_opens_its_period_menu_task_e68cd584()
+    {
+        using var server = StubServer.Start()
+            .Route("/api/v1/projects/p1/board-rows", """{"listIds":["lios","lweb"]}""");
+        using var app = AstridApp.Launch(
+            signedIn: true, seed: Seeds.ProjectWithTwoLists, server: server);
+        Thread.Sleep(1200);
+        SelectAProjectList(app);
+        app.Toggle("Project board");
+        Thread.Sleep(2000);
+
+        app.InvokeById("HideMessagesButton");
+        Assert.Equal("This week", app.Require("Show Done since").Current.ItemStatus);
+        app.Invoke("Show Done since");
+        Assert.True(app.Sees("This month"), "the period menu did not open");
+        Assert.True(app.Sees("All time"));
+        Shoot(app, "project-done-since");
+        app.Toggle("All time");
+        Thread.Sleep(1500);
+        Assert.Equal("All time", app.Require("Show Done since").Current.ItemStatus);
+        Shoot(app, "project-done-all-time");
+    }
+
+    private static bool HeaderHas(AstridApp app, string automationId) =>
+        app.FindById(automationId, 500) is { } found && !found.Current.IsOffscreen;
+
+    private void Shoot(AstridApp app, string name)
+    {
+        using var shot = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle));
+        _output.WriteLine("screenshot: " + shot.SavePng(System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), $"astrid-{name}-{Environment.ProcessId}.png")));
+    }
+
+    /// <summary>
     /// A board whose rows could not be read says why, and draws no grid.
     /// </summary>
     /// <remarks>

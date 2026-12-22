@@ -22,10 +22,14 @@ internal static class DoneSinceMenu
         {
             return;
         }
-        button.Content = header.DoneSinceDate is { } day
+        var period = header.DoneSinceDate is { } day
             ? day.ToString("d", System.Globalization.CultureInfo.CurrentCulture)
             : header.DoneSinceTitleKey is { } key ? Strings.Get(key) : string.Empty;
+        button.Content = period;
         AutomationProperties.SetName(button, Strings.Get(header.DoneSinceMenuTitleKey));
+        // The name says what the control is, and hides its content from a screen reader; the status
+        // says which period is chosen.
+        AutomationProperties.SetItemStatus(button, period);
         ToolTipService.SetToolTip(button, Strings.Get(header.DoneSinceMenuTitleKey));
     }
 

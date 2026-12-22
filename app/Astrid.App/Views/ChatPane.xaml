@@ -45,7 +45,7 @@
                 close the window's two side panels towards the work in the middle.
             -->
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
-                <Button x:Uid="hide_messages"
+                <Button x:Uid="hide_messages" x:Name="HideMessagesButton"
                         AutomationProperties.Name="Hide messages"
                         ToolTipService.ToolTip="Hide messages"
                         Style="{StaticResource PaneToggleButton}"
