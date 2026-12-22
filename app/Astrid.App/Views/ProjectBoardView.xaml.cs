@@ -111,8 +111,9 @@ public sealed partial class ProjectBoardView : UserControl
         {
             return;
         }
-        var inbox = Shell.ProjectBoard.Columns.FirstOrDefault(column => column.Kind == "inbox");
-        if (inbox is null || HeadStrip.ContainerFromItem(inbox) is not FrameworkElement container
+        var columns = Shell.ProjectBoard.Columns;
+        var inbox = Enumerable.Range(0, columns.Count).FirstOrDefault(at => columns[at].Kind == "inbox", -1);
+        if (inbox < 0 || HeadStrip.ContainerFromIndex(inbox) is not FrameworkElement container
             || container.ActualWidth <= 0)
         {
             return;
@@ -125,6 +126,12 @@ public sealed partial class ProjectBoardView : UserControl
         var left = container.TransformToVisual(HeadStrip).TransformPoint(default).X;
         BoardScroller.ChangeView(Math.Min(left, BoardScroller.ScrollableWidth), null, null, true);
     }
+
+    // ── Done's period (task e68cd584) ────────────────────────────────────────────────────────────
+
+    private void OnDoneSinceLoaded(object sender, RoutedEventArgs args) => DoneSinceMenu.Say(sender);
+
+    private void OnDoneSinceClicked(object sender, RoutedEventArgs args) => DoneSinceMenu.Open(sender);
 
     // ── Pinning the row heads ───────────────────────────────────────────────────────────────────
 

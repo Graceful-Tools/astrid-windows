@@ -296,17 +296,26 @@
                     per row would be the same words repeated down the screen.
                 -->
                 <ItemsControl x:Name="HeadStrip"
-                              ItemsSource="{x:Bind Shell.ProjectBoard.Columns, Mode=OneWay}">
+                              ItemsSource="{x:Bind Shell.ProjectBoard.Heads, Mode=OneWay}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Style="{StaticResource SwimlaneStripStyle}" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="bindings:BoardColumn">
+                        <DataTemplate x:DataType="viewmodels:ProjectBoardColumnHead">
                             <Border Style="{StaticResource SwimlaneColumnHeadStyle}">
-                                <TextBlock Style="{StaticResource SwimlaneColumnNameStyle}"
-                                           Text="{x:Bind Name}" />
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SwimlaneColumnNameStyle}"
+                                               Text="{x:Bind Name}" />
+                                    <!-- Done's period, as on the list board (task e68cd584). Its
+                                         words are set when it loads: heads are rebuilt on every
+                                         draw. -->
+                                    <Button Style="{StaticResource BoardDoneSinceButtonStyle}"
+                                            Visibility="{x:Bind HasDoneSince, Converter={StaticResource Visible}}"
+                                            Loaded="OnDoneSinceLoaded"
+                                            Click="OnDoneSinceClicked" />
+                                </StackPanel>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

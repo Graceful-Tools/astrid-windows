@@ -876,9 +876,10 @@ public static class Commands
     /// decision against the project's columns — a role this project has no column for is the
     /// Inbox, and a row list with no board of its own still draws its cards.
     /// </remarks>
+    /// <param name="doneSince">How far back Done reaches, as <see cref="Board"/> takes it (task e68cd584).</param>
     public static object ProjectBoardRow(string projectId, string listId, int? limit = null,
-        bool? idsOnly = null) =>
-        new ProjectRowRequest("projectBoardRow", projectId, listId, limit, idsOnly);
+        bool? idsOnly = null, string? doneSince = null) =>
+        new ProjectRowRequest("projectBoardRow", projectId, listId, limit, idsOnly, doneSince);
 
     /// <summary>Move a card to a column.</summary>
     /// <param name="wait">
@@ -1886,7 +1887,8 @@ public static class Commands
         [property: JsonPropertyName("projectId")] string ProjectId,
         [property: JsonPropertyName("listId")] string ListId,
         [property: JsonPropertyName("limit")] int? Limit,
-        [property: JsonPropertyName("idsOnly")] bool? IdsOnly);
+        [property: JsonPropertyName("idsOnly")] bool? IdsOnly,
+        [property: JsonPropertyName("doneSince")] string? DoneSince);
 
     private sealed record ProjectGoalsRequest(
         [property: JsonPropertyName("kind")] string Kind,

@@ -57,9 +57,13 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
     private bool _isLoading;
     private string? _errorMessage;
 
-    public ProjectBoardViewModel(IAstridCore core)
+    /// <summary>How far back Done reaches, one period per project board (task e68cd584).</summary>
+    private readonly DoneSincePeriod _doneSince;
+
+    public ProjectBoardViewModel(IAstridCore core, Func<DateTimeOffset>? now = null)
     {
         _core = core;
+        _doneSince = new DoneSincePeriod(now);
         _pendingWait = new PendingWait(() => Raise(nameof(WaitPrompt)));
         Goals = new GoalsViewModel(core);
     }
@@ -79,6 +83,44 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
     /// board's. A board with no rows has no strip to draw, and says why it is empty instead.
     /// </remarks>
     public IReadOnlyList<BoardColumn> Columns { get; private set; } = [];
+
+    /// <summary>The header strip's heads, one per column of <see cref="Columns"/>, in its order.</summary>
+    public IReadOnlyList<ProjectBoardColumnHead> Heads { get; private set; } = [];
+
+    /// <summary>The Done menu as the core last answered it for this project and today.</summary>
+    internal ViewOptions DoneSinceMenu => _doneSince.Menu;
+
+    /// <summary>The day a picked date counts from, when the period is <c>date</c>.</summary>
+    internal DateOnly? DoneSinceDate => _doneSince.DateFor(_projectId);
+
+    /// <summary>Choose one of the Done menu's presets, or All time, and read every lane again.</summary>
+    public Task ChooseDoneSinceAsync(string kind, CancellationToken cancellationToken = default)
+    {
+        _doneSince.Choose(_projectId, kind);
+        return RefreshAsync(cancellationToken);
+    }
+
+    /// <summary>Choose Pick a date…'s day, counted from the start of that local day.</summary>
+    public Task ChooseDoneSinceDateAsync(DateOnly date, CancellationToken cancellationToken = default)
+    {
+        _doneSince.ChooseDate(_projectId, date);
+        return RefreshAsync(cancellationToken);
+    }
+
+    /// <summary>Put these columns on the header strip, and say so.</summary>
+    /// <param name="offersDoneSince">
+    /// Whether Done's head carries the period menu. The lanes take a period; the flat board and the
+    /// list view are the core's <c>projectView</c>, which takes none.
+    /// </param>
+    private void SetColumns(IReadOnlyList<BoardColumn> columns, bool offersDoneSince)
+    {
+        Columns = columns;
+        Heads = columns
+            .Select(column => new ProjectBoardColumnHead(this, column, offersDoneSince))
+            .ToList();
+        Raise(nameof(Heads));
+        Raise(nameof(Columns));
+    }
 
     /// <summary>The project this board was last loaded for, or empty if it has not been.</summary>
     public string ProjectId => _projectId;
@@ -596,7 +638,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             {
                 Sections.Add(new ProjectViewSection(this, group.ListId, RowsOf(group, group.TaskIds)));
             }
-            Columns = [];
+            SetColumns([], offersDoneSince: false);
         }
         else
         {
@@ -613,10 +655,9 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
                 })
                 .ToList();
             Rows.Add(new ProjectBoardRowView(this, string.Empty, columns));
-            Columns = columns;
+            SetColumns(columns, offersDoneSince: false);
         }
         RaiseComposer();
-        Raise(nameof(Columns));
         Raise(nameof(CanAddRow));
         Raise(nameof(AddListCandidates));
         Raise(nameof(IsFromCache));
@@ -662,10 +703,13 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
         CancellationToken cancellationToken)
     {
         var drawn = new List<ProjectBoardRowView>(rowListIds.Count);
+        // Asked once, so every lane reaches back to the same instant.
+        var doneSince = _doneSince.Ask(_projectId);
         foreach (var listId in rowListIds)
         {
             var response = await _core.CallAsync(
-                Commands.ProjectBoardRow(_projectId, listId), cancellationToken);
+                Commands.ProjectBoardRow(_projectId, listId, doneSince: doneSince),
+                cancellationToken);
             // A row the core would not answer for is drawn empty rather than dropped: the rows
             // answer said to draw it, and a swimlane that silently disappears reads as a list
             // somebody removed.
@@ -678,9 +722,8 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
         {
             Rows.Add(row);
         }
-        Columns = drawn.Count > 0 ? drawn[0].Source : [];
+        SetColumns(drawn.Count > 0 ? drawn[0].Source : [], offersDoneSince: true);
         RaiseComposer();
-        Raise(nameof(Columns));
         Raise(nameof(CanAddRow));
         Raise(nameof(AddListCandidates));
         Raise(nameof(IsFromCache));
@@ -713,6 +756,48 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
         await AdoptAsync(answer, cancellationToken);
         return true;
     }
+}
+
+/// <summary>
+/// One column's name on the project board's header strip, with Done's period menu (task e68cd584).
+/// </summary>
+public sealed class ProjectBoardColumnHead : IDoneSinceHeader
+{
+    private readonly ProjectBoardViewModel _board;
+    private readonly BoardColumn _column;
+    private readonly bool _offersDoneSince;
+
+    internal ProjectBoardColumnHead(ProjectBoardViewModel board, BoardColumn column,
+        bool offersDoneSince)
+    {
+        _board = board;
+        _column = column;
+        _offersDoneSince = offersDoneSince;
+    }
+
+    public string Name => _column.Name;
+
+    /// <inheritdoc />
+    public bool HasDoneSince =>
+        _offersDoneSince && _column.Kind == "done" && DoneSinceChoices.Count > 0;
+
+    /// <inheritdoc />
+    public IReadOnlyList<DoneSincePick> DoneSinceChoices => _board.DoneSinceMenu.DoneSince;
+
+    /// <inheritdoc />
+    public string DoneSinceMenuTitleKey => _board.DoneSinceMenu.MenuTitleKey;
+
+    /// <inheritdoc />
+    public string? DoneSinceTitleKey => DoneSinceChoices.FirstOrDefault(pick => pick.IsSelected)?.TitleKey;
+
+    /// <inheritdoc />
+    public DateOnly? DoneSinceDate => _board.DoneSinceDate;
+
+    /// <inheritdoc />
+    public Task ChooseDoneSinceAsync(string kind) => _board.ChooseDoneSinceAsync(kind);
+
+    /// <inheritdoc />
+    public Task ChooseDoneSinceDateAsync(DateOnly date) => _board.ChooseDoneSinceDateAsync(date);
 }
 
 /// <summary>
