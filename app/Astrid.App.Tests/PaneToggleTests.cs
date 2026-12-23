@@ -25,6 +25,8 @@ public sealed class PaneToggleTests
             Flags.TryGetValue(key, out var value) ? value : fallback;
 
         public void SetFlag(string key, bool value) => Flags[key] = value;
+
+        public void ClearFlag(string key) => Flags.Remove(key);
     }
 
     private static FakeCore SignedIn() =>

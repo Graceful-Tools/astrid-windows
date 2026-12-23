@@ -15,13 +15,26 @@ namespace Astrid.App.ViewModels;
 public sealed class SidebarViewModel : ObservableObject
 {
     private readonly IAstridCore _core;
+    private readonly IDevicePreferences _device;
     private ListSummary? _selected;
     private bool _isLoading;
     private string? _errorMessage;
 
-    public SidebarViewModel(IAstridCore core)
+    /// <param name="core">Where the sidebar's sections come from.</param>
+    /// <param name="device">
+    /// What this device remembers of which sections are hidden. Without one, nothing is remembered.
+    /// </param>
+    public SidebarViewModel(IAstridCore core, IDevicePreferences? device = null)
     {
         _core = core;
+        _device = device ?? NoDevicePreferences.Instance;
+        foreach (var section in new[] { PublicSharedSection, PublicSection })
+        {
+            if (_device.Flag(DevicePreferences.SidebarSectionHidden + section, false))
+            {
+                _hidden.Add(section);
+            }
+        }
     }
 
     /// <summary>
@@ -214,7 +227,7 @@ public sealed class SidebarViewModel : ObservableObject
     /// sidebar stays as it was drawn before it asked.
     /// </remarks>
     private static readonly string[] DrawnSections =
-        ["myTasks", "favorites", "lists", "projects", "publicSharedLists", "publicLists"];
+        ["myTasks", "favorites", "lists", "projects", PublicSharedSection, PublicSection];
 
     private int[] _rows = [0, 1, 2, 3, 4, 5];
 
@@ -269,10 +282,60 @@ public sealed class SidebarViewModel : ObservableObject
     public bool ShowsPublicLists => PublicSectionsAllowed && PublicLists.Count > 0;
 
     /// <summary>Whether "See all" follows the shared section's rows: the core's answer.</summary>
-    public bool PublicSharedListsSeeAll => ShowsPublicSharedLists && _publicSharedSeeAll;
+    public bool PublicSharedListsSeeAll =>
+        ShowsPublicSharedLists && PublicSharedListsExpanded && _publicSharedSeeAll;
 
     /// <summary>Whether "See all" follows the suggested section's rows.</summary>
-    public bool PublicListsSeeAll => ShowsPublicLists && _publicSeeAll;
+    public bool PublicListsSeeAll => ShowsPublicLists && PublicListsExpanded && _publicSeeAll;
+
+    // ── Hiding a public section (task b1e3c144, core D79) ──────────────────────────────────────
+
+    /// <summary>The core's name for the shared public section.</summary>
+    public const string PublicSharedSection = "publicSharedLists";
+
+    /// <summary>The core's name for the suggested public section.</summary>
+    public const string PublicSection = "publicLists";
+
+    /// <summary>The sections hidden on this device. The core is never told (D79 §5).</summary>
+    private readonly HashSet<string> _hidden = new(StringComparer.Ordinal);
+
+    /// <summary>Whether the shared section's rows are drawn under its heading.</summary>
+    public bool PublicSharedListsExpanded => !_hidden.Contains(PublicSharedSection);
+
+    /// <summary>Whether the suggested section's rows are drawn under its heading.</summary>
+    public bool PublicListsExpanded => !_hidden.Contains(PublicSection);
+
+    /// <summary>The shared section's chevron, which is a project row's.</summary>
+    public string PublicSharedListsChevron => ChevronFor(PublicSharedListsExpanded);
+
+    /// <summary>The suggested section's chevron.</summary>
+    public string PublicListsChevron => ChevronFor(PublicListsExpanded);
+
+    /// <summary>A chevron's glyph, for a project and a section alike: down when open, right when shut.</summary>
+    internal static string ChevronFor(bool expanded) => expanded ? "\uE70D" : "\uE76C";
+
+    /// <summary>
+    /// Hide a section's rows and its "See all", or show them again. The heading stays either way.
+    /// </summary>
+    /// <remarks>Only "hidden" is remembered, so showing a section clears its flag.</remarks>
+    public void ToggleSection(string section)
+    {
+        var key = DevicePreferences.SidebarSectionHidden + section;
+        if (_hidden.Remove(section))
+        {
+            _device.ClearFlag(key);
+        }
+        else
+        {
+            _hidden.Add(section);
+            _device.SetFlag(key, true);
+        }
+        Raise(nameof(PublicSharedListsExpanded));
+        Raise(nameof(PublicListsExpanded));
+        Raise(nameof(PublicSharedListsChevron));
+        Raise(nameof(PublicListsChevron));
+        RaisePublic();
+    }
 
     private void RaisePublic()
     {
@@ -404,7 +467,7 @@ public sealed class SidebarProjectView
     public bool IsExpanded => _sidebar.IsExpanded(Id);
 
     /// <summary>The chevron's glyph: down when open, right when shut.</summary>
-    public string Chevron => IsExpanded ? "" : "";
+    public string Chevron => SidebarViewModel.ChevronFor(IsExpanded);
 
     /// <summary>Whether it has any lists to expand to.</summary>
     /// <remarks>

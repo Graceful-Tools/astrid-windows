@@ -112,7 +112,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         _isSidebarOpen = _device.Flag(DevicePreferences.SidebarOpen, true);
         _isChatOpen = _device.Flag(DevicePreferences.ChatOpen, true);
         _isBoardFullScreen = _device.Flag(DevicePreferences.BoardFullScreen, false);
-        Sidebar = new SidebarViewModel(core);
+        Sidebar = new SidebarViewModel(core, _device);
         Tasks = new TaskListViewModel(core);
         SignIn = new SignInViewModel(core);
         Detail = new TaskDetailViewModel(core);

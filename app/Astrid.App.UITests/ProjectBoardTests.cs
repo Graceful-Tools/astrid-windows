@@ -268,6 +268,54 @@ public sealed class ProjectBoardTests
     }
 
     /// <summary>
+    /// A public section's heading hides its rows and "See all" and shows them again, through the
+    /// pattern a screen reader uses, and says which it will do (task b1e3c144, core D79).
+    /// </summary>
+    [Fact]
+    public void A_public_section_hides_and_shows_from_its_heading_task_b1e3c144()
+    {
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.PublicCatalogue);
+        Thread.Sleep(1500);
+
+        var toggle = app.Require("Hide Public Shared Lists");
+        Assert.Equal(ControlType.Button, toggle.Current.ControlType);
+        var section = (ExpandCollapsePattern)toggle.GetCurrentPattern(ExpandCollapsePattern.Pattern);
+        Assert.Equal(ExpandCollapseState.Expanded, section.Current.ExpandCollapseState);
+        Assert.True(app.Sees(Seeds.SharedPublicFirst), "shown to begin with");
+        SaveShot(app, "shown");
+
+        section.Collapse();
+        Thread.Sleep(900);
+
+        Assert.Equal(ExpandCollapseState.Collapsed, section.Current.ExpandCollapseState);
+        Assert.Equal("Show Public Shared Lists", toggle.Current.Name);
+        Assert.False(app.Sees(Seeds.SharedPublicFirst, 500), "the first row is hidden");
+        Assert.False(app.Sees(Seeds.SharedPublicSecond, 500), "the second row is hidden");
+        Assert.False(app.Sees("See all collaborative lists →", 500), "and so is See all");
+        Assert.True(app.Sees(Seeds.SuggestedPublic), "the other section is left alone");
+        SaveShot(app, "hidden");
+
+        section.Expand();
+        Thread.Sleep(900);
+
+        Assert.Equal(ExpandCollapseState.Expanded, section.Current.ExpandCollapseState);
+        Assert.Equal("Hide Public Shared Lists", toggle.Current.Name);
+        Assert.True(app.Sees(Seeds.SharedPublicFirst), "the rows are back");
+        Assert.True(app.Sees("See all collaborative lists →"), "and so is See all");
+        Assert.False(File.Exists(app.CrashLogPath), "nothing crashed");
+    }
+
+    /// <summary>The by-eye half: a picture of the window, left beside the test binary.</summary>
+    private void SaveShot(AstridApp app, string state)
+    {
+        using var shot = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle));
+        var path = shot.SavePng(Path.Combine(
+            AppContext.BaseDirectory, $"astrid-public-sections-{state}.png"));
+        _output.WriteLine($"screenshot: {path}");
+        Assert.False(shot.IsBlank(), "the window actually drew something");
+    }
+
+    /// <summary>
     /// The sidebar draws a Projects section, and a project expands to its lists (task f8b844dd).
     /// </summary>
     /// <remarks>

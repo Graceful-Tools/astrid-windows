@@ -359,14 +359,27 @@
                     are more. All of it is the core's answer, read from the last catalogue it
                     fetched. A row opens the list to read; copying is the browser's, behind
                     "See all". Their headings are the catalog's words, set in code because a flat
-                    key cannot be an x:Uid.
+                    key cannot be an x:Uid. Each heading hides and shows its section (task
+                    b1e3c144, D79): the rows and "See all" go, the heading stays.
                 -->
                 <StackPanel Grid.Row="{x:Bind Shell.Sidebar.PublicSharedListsRow, Mode=OneWay}"
                             Spacing="{StaticResource AstridSpace4}"
                             Visibility="{x:Bind Shell.Sidebar.ShowsPublicSharedLists, Mode=OneWay, Converter={StaticResource Visible}}">
-                <TextBlock x:Name="PublicSharedListsHeading"
-                           Style="{StaticResource SidebarSectionHeadingStyle}" />
+                <views:SidebarSectionToggle x:Name="PublicSharedListsToggle"
+                                            Style="{StaticResource SidebarSectionToggleStyle}"
+                                            IsExpanded="{x:Bind Shell.Sidebar.PublicSharedListsExpanded, Mode=OneWay}"
+                                            Tag="publicSharedLists"
+                                            Click="OnToggleSection">
+                    <StackPanel Style="{StaticResource SidebarSectionToggleRowStyle}">
+                        <TextBlock Style="{StaticResource SidebarSectionChevronStyle}"
+                                   AutomationProperties.AccessibilityView="Raw"
+                                   Text="{x:Bind Shell.Sidebar.PublicSharedListsChevron, Mode=OneWay}" />
+                        <TextBlock x:Name="PublicSharedListsHeading"
+                                   Style="{StaticResource SidebarSectionToggleTextStyle}" />
+                    </StackPanel>
+                </views:SidebarSectionToggle>
                 <ListView x:Name="PublicSharedListsList"
+                          Visibility="{x:Bind Shell.Sidebar.PublicSharedListsExpanded, Mode=OneWay, Converter={StaticResource Visible}}"
                           ItemsSource="{x:Bind Shell.Sidebar.PublicSharedLists, Mode=OneWay}"
                           IsItemClickEnabled="True"
                           ItemClick="OnOpenSidebarPublicList"
@@ -381,9 +394,21 @@
                 <StackPanel Grid.Row="{x:Bind Shell.Sidebar.PublicListsRow, Mode=OneWay}"
                             Spacing="{StaticResource AstridSpace4}"
                             Visibility="{x:Bind Shell.Sidebar.ShowsPublicLists, Mode=OneWay, Converter={StaticResource Visible}}">
-                <TextBlock x:Name="PublicListsHeading"
-                           Style="{StaticResource SidebarSectionHeadingStyle}" />
+                <views:SidebarSectionToggle x:Name="PublicListsToggle"
+                                            Style="{StaticResource SidebarSectionToggleStyle}"
+                                            IsExpanded="{x:Bind Shell.Sidebar.PublicListsExpanded, Mode=OneWay}"
+                                            Tag="publicLists"
+                                            Click="OnToggleSection">
+                    <StackPanel Style="{StaticResource SidebarSectionToggleRowStyle}">
+                        <TextBlock Style="{StaticResource SidebarSectionChevronStyle}"
+                                   AutomationProperties.AccessibilityView="Raw"
+                                   Text="{x:Bind Shell.Sidebar.PublicListsChevron, Mode=OneWay}" />
+                        <TextBlock x:Name="PublicListsHeading"
+                                   Style="{StaticResource SidebarSectionToggleTextStyle}" />
+                    </StackPanel>
+                </views:SidebarSectionToggle>
                 <ListView x:Name="PublicListsList"
+                          Visibility="{x:Bind Shell.Sidebar.PublicListsExpanded, Mode=OneWay, Converter={StaticResource Visible}}"
                           ItemsSource="{x:Bind Shell.Sidebar.PublicLists, Mode=OneWay}"
                           IsItemClickEnabled="True"
                           ItemClick="OnOpenSidebarPublicList"

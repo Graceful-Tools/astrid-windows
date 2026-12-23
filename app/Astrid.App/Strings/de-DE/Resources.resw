@@ -3213,4 +3213,10 @@
   <data name="navigation_see_all_suggested" xml:space="preserve">
     <value>Alle vorgeschlagenen Listen anzeigen →</value>
   </data>
+  <data name="navigation_hide_section" xml:space="preserve">
+    <value>{0} ausblenden</value>
+  </data>
+  <data name="navigation_show_section" xml:space="preserve">
+    <value>{0} anzeigen</value>
+  </data>
 </root>

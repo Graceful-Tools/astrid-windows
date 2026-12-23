@@ -36,6 +36,8 @@ public sealed partial class SidebarView : UserControl
         // cannot name.
         PublicSharedListsHeading.Text = Strings.Get("navigation_public_shared_lists");
         PublicListsHeading.Text = Strings.Get("navigation_public_lists");
+        PublicSharedListsToggle.Section = PublicSharedListsHeading.Text;
+        PublicListsToggle.Section = PublicListsHeading.Text;
         PublicSharedListsSeeAll.Content = Strings.Get("navigation_see_all_collaborative");
         PublicListsSeeAll.Content = Strings.Get("navigation_see_all_suggested");
     }
@@ -126,6 +128,15 @@ public sealed partial class SidebarView : UserControl
         if (args.ClickedItem is ListSummary { Id: { Length: > 0 } listId })
         {
             await Shell.OpenSidebarPublicListAsync(listId);
+        }
+    }
+
+    /// <summary>A public section's heading: hide what is under it, or show it (task b1e3c144).</summary>
+    private void OnToggleSection(object sender, RoutedEventArgs args)
+    {
+        if ((sender as FrameworkElement)?.Tag is string section)
+        {
+            Shell.Sidebar.ToggleSection(section);
         }
     }
 

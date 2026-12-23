@@ -27,6 +27,9 @@ public interface IDevicePreferences
 
     /// <summary>Remember an answer for next launch.</summary>
     void SetFlag(string key, bool value);
+
+    /// <summary>Forget what was said, so the next launch has the fallback again.</summary>
+    void ClearFlag(string key);
 }
 
 /// <summary>Remembers nothing. The default, so a test or a tool needs no files to run.</summary>
@@ -37,6 +40,10 @@ public sealed class NoDevicePreferences : IDevicePreferences
     public bool Flag(string key, bool fallback) => fallback;
 
     public void SetFlag(string key, bool value)
+    {
+    }
+
+    public void ClearFlag(string key)
     {
     }
 }
@@ -61,6 +68,12 @@ public sealed class DevicePreferences : IDevicePreferences
 
     /// <summary>Whether a board takes the messages pane's width as well (task 65edf788).</summary>
     public const string BoardFullScreen = "boardFullScreen";
+
+    /// <summary>
+    /// The start of the key for a sidebar section the reader has hidden, by the core's name for
+    /// the section (task b1e3c144, core D79). The same key on every client.
+    /// </summary>
+    public const string SidebarSectionHidden = "astrid.sidebarSectionHidden.";
 
     private readonly string _path;
     private readonly Dictionary<string, bool> _flags;
@@ -119,6 +132,19 @@ public sealed class DevicePreferences : IDevicePreferences
     public void SetFlag(string key, bool value)
     {
         _flags[key] = value;
+        Save();
+    }
+
+    public void ClearFlag(string key)
+    {
+        if (_flags.Remove(key))
+        {
+            Save();
+        }
+    }
+
+    private void Save()
+    {
         try
         {
             File.WriteAllText(_path, JsonSerializer.Serialize(_flags));

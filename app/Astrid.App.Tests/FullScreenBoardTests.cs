@@ -20,6 +20,8 @@ public sealed class FullScreenBoardTests
             Flags.TryGetValue(key, out var value) ? value : fallback;
 
         public void SetFlag(string key, bool value) => Flags[key] = value;
+
+        public void ClearFlag(string key) => Flags.Remove(key);
     }
 
     /// <summary>A shell with a list open whose project gives it a board.</summary>

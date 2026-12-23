@@ -861,6 +861,33 @@
         <Setter Property="Opacity" Value="0.5" />
         <Setter Property="Foreground" Value="{ThemeResource AstridTextPrimary}" />
     </Style>
+    <!--
+        A section heading that hides and shows its rows (task b1e3c144, core D79). The whole row is
+        the button, and the chevron, which is a project row's, only says which way it is. The margin
+        is on the button so its words sit at the height the plain headings' do.
+    -->
+    <Style x:Key="SidebarSectionToggleStyle" TargetType="Button">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Margin" Value="0,8,0,0" />
+        <Setter Property="Padding" Value="8,4,8,2" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style x:Key="SidebarSectionToggleRowStyle" TargetType="StackPanel">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style x:Key="SidebarSectionToggleTextStyle" TargetType="TextBlock"
+           BasedOn="{StaticResource SidebarSectionHeadingStyle}">
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="SidebarSectionChevronStyle" TargetType="TextBlock"
+           BasedOn="{StaticResource SidebarSectionToggleTextStyle}">
+        <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
+        <Setter Property="FontSize" Value="10" />
+    </Style>
     <Style x:Key="SidebarProjectRowStyle" TargetType="Grid">
         <Setter Property="ColumnSpacing" Value="8" />
         <Setter Property="Margin" Value="0,0,0,2" />

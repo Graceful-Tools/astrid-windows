@@ -3220,4 +3220,10 @@
   <data name="navigation_see_all_suggested" xml:space="preserve">
     <value>すべての推奨リストを見る →</value>
   </data>
+  <data name="navigation_hide_section" xml:space="preserve">
+    <value>{0}を隠す</value>
+  </data>
+  <data name="navigation_show_section" xml:space="preserve">
+    <value>{0}を表示</value>
+  </data>
 </root>

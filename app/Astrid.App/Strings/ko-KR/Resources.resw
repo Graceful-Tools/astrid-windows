@@ -3220,4 +3220,10 @@
   <data name="navigation_see_all_suggested" xml:space="preserve">
     <value>모든 추천 목록 보기 →</value>
   </data>
+  <data name="navigation_hide_section" xml:space="preserve">
+    <value>{0} 숨기기</value>
+  </data>
+  <data name="navigation_show_section" xml:space="preserve">
+    <value>{0} 표시</value>
+  </data>
 </root>
