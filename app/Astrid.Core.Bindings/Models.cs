@@ -232,9 +232,10 @@ public sealed record TaskRow
     /// </summary>
     /// <remarks>
     /// The web only draws it when there is a due date, a list or a label. An empty second line
-    /// still takes its gap, which is what turns a tidy list into a loose one.
+    /// still takes its gap, which is what turns a tidy list into a loose one. An unsent change is
+    /// not on it: no row marks one, as on the Mac (task 0e8dd472).
     /// </remarks>
-    public bool HasSecondLine => Due.HasDate || ListChips.Count > 0 || IsPending;
+    public bool HasSecondLine => Due.HasDate || ListChips.Count > 0;
 
     /// <summary>
     /// The title.

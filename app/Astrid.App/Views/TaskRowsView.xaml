@@ -620,11 +620,6 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock x:Uid="not_synced_yet" Text="Not synced yet"
-                                           Style="{ThemeResource CaptionTextBlockStyle}"
-                                           VerticalAlignment="Center"
-                                           Foreground="{ThemeResource AstridTextMuted}"
-                                           Visibility="{x:Bind IsPending, Converter={StaticResource Visible}}" />
                             </StackPanel>
                         </StackPanel>
 
