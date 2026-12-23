@@ -120,8 +120,22 @@ internal static class LeadingPickerFlyout
                 Content = name,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
+                IsEnabled = option.IsAssignable,
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(choice, name);
+            if (!option.IsAssignable)
+            {
+                var reason = Heading(option.UnassignableKey);
+                // The muted colour itself: the row's disabled colour under a heading's opacity
+                // left the one line that explains the row the hardest to read.
+                reason.Foreground = ThemeBrushes.For("AstridTextMuted");
+                reason.Opacity = 1;
+                var lines = new StackPanel();
+                lines.Children.Add(new TextBlock { Text = name });
+                lines.Children.Add(reason);
+                choice.Content = lines;
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(choice, reason.Text);
+            }
             var userId = option.UserId;
             choice.Click += async (_, _) => await picker.PickAssigneeAsync(userId);
             people.Children.Add(choice);

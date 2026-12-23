@@ -147,7 +147,30 @@ internal static class Seeds
             "INSERT OR REPLACE INTO task_lists_membership (task_id, list_id) VALUES ('t5', 'l1')");
     }
 
-    internal const string StalledCardTitle = "Rewrite the sync engine";
+    internal const string UnconnectedAgentName = "Claude";
+    internal const string ConnectedAgentName = "Codex";
+
+    /// <summary>
+    /// <see cref="BoardWithEveryMark"/> with two agents on the list, one of them with no connection,
+    /// so every assignee picker has a row that cannot be picked beside one that can (task 576681f3).
+    /// </summary>
+    internal static void BoardWithAnUnconnectedAgent(string cachePath)
+    {
+        BoardWithEveryMark(cachePath);
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        Execute(connection,
+            "UPDATE lists SET json = $json WHERE id = 'l1'",
+            ("$json", $$"""
+                {"id":"l1","name":"{{BoardListName}}","projectId":"p1","ownerId":"{{OwnerId}}",
+                 "owner":{"id":"{{OwnerId}}","name":"Smoke Tester"},
+                 "listMembers":[
+                  {"userId":"a-off","role":"member","user":{"id":"a-off","name":"{{UnconnectedAgentName}}","isAIAgent":true,"isConnected":false} },
+                  {"userId":"a-on","role":"member","user":{"id":"a-on","name":"{{ConnectedAgentName}}","isAIAgent":true,"isConnected":true} } ] }
+                """));
+    }
+
+    internal const string StalledCardTitle ="Rewrite the sync engine";
 
     /// <summary>
     /// <see cref="BoardWithEveryMark"/> plus a last card the server escalated five hours ago, so

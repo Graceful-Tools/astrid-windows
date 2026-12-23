@@ -259,6 +259,11 @@
         <Setter Property="Margin" Value="0,0,8,0" />
     </Style>
 
+    <!-- Why an assignee row cannot be picked, under the name (task 576681f3). -->
+    <Style x:Key="AssigneeReasonStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource AstridTextMuted}" />
+    </Style>
+
     <!--
         How wide a selection outline is (astrid-core DS5, task 787c7aa5).
 

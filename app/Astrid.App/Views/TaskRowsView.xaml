@@ -128,11 +128,18 @@
                                             <Button HorizontalAlignment="Stretch"
                                                     HorizontalContentAlignment="Left"
                                                     Tag="{x:Bind UserId}"
+                                                    IsEnabled="{x:Bind IsAssignable}"
                                                     Click="OnQuickAddAssigneeChosen">
                                                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
                                                     <TextBlock Text="{x:Bind Glyph}"
-                                                               Width="24" TextAlignment="Center" />
-                                                    <TextBlock Text="{x:Bind TitleKey, Converter={StaticResource PickTitle}}" />
+                                                               Width="24" TextAlignment="Center"
+                                                               VerticalAlignment="Center" />
+                                                    <StackPanel>
+                                                        <TextBlock Text="{x:Bind TitleKey, Converter={StaticResource PickTitle}}" />
+                                                        <TextBlock Text="{x:Bind UnassignableKey, Converter={StaticResource PickTitle}}"
+                                                                   Style="{StaticResource AssigneeReasonStyle}"
+                                                                   Visibility="{x:Bind IsAssignable, Converter={StaticResource NotVisible}}" />
+                                                    </StackPanel>
                                                 </StackPanel>
                                             </Button>
                                         </DataTemplate>

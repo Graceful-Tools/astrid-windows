@@ -2594,6 +2594,15 @@ public sealed record AssigneeOption
     [JsonPropertyName("isAgent")] public bool IsAgent { get; init; }
 
     /// <summary>
+    /// False only for an agent with no connection: the row is drawn and cannot be picked (task
+    /// 576681f3). True when the answer does not say.
+    /// </summary>
+    [JsonPropertyName("isAssignable")] public bool IsAssignable { get; init; } = true;
+
+    /// <summary>Why a row that is not <see cref="IsAssignable"/> cannot be picked, in web's words.</summary>
+    [JsonIgnore] public string UnassignableKey => "agents.status.not_connected";
+
+    /// <summary>
     /// What to put on the row: the person's name, or the key the unassigned word lives under.
     /// </summary>
     /// <remarks>
