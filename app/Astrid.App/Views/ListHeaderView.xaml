@@ -61,7 +61,7 @@
         -->
         <Grid Grid.Column="0" ColumnSpacing="{StaticResource AstridRowGap}" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" MinWidth="{StaticResource RowLeadingColumn}" />
+                <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                 <ColumnDefinition Width="*" MinWidth="0" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
@@ -75,7 +75,7 @@
                 between lists that have one and lists that do not.
             -->
             <Border Grid.Column="0"
-                    Width="{StaticResource RowLeadingColumn}" Height="{StaticResource RowLeadingColumn}"
+                    Width="{StaticResource LeadingControlSize}" Height="{StaticResource LeadingControlSize}"
                     CornerRadius="{StaticResource AstridRadiusMedium}"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"

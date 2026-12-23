@@ -70,7 +70,7 @@
             The 16px padding here is still the alignment invariant's first term — content starts
             at 16 + 32 + 8 = 56px on every field row below, so the icons land under the mark and
             the values under the title. The two shared terms are named once, as
-            `DetailFieldIconColumn` and `DetailFieldGap` in ShellResources.xaml, and all three
+            `LeadingControlSize` and `DetailFieldGap` in ShellResources.xaml, and all three
             are pinned by TaskDetailAlignmentTests (task 439e94a4).
         -->
         <Border Grid.Row="0"
@@ -79,14 +79,14 @@
                 BorderBrush="{ThemeResource AstridBorder}">
                 <Grid ColumnSpacing="{StaticResource DetailFieldGap}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Button x:Uid="detail_close_button" x:Name="DetailCloseButton" Grid.Column="0"
                             Background="Transparent" BorderThickness="0" Padding="0"
-                            Width="{StaticResource DetailFieldIconColumn}"
-                            Height="{StaticResource DetailFieldIconColumn}"
+                            Width="{StaticResource LeadingControlSize}"
+                            Height="{StaticResource LeadingControlSize}"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="Close"
                             ToolTipService.ToolTip="Close"
@@ -250,13 +250,13 @@
             -->
             <Grid ColumnSpacing="{StaticResource DetailFieldGap}" Margin="0,0,0,2">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Button x:Uid="complete_this_task" x:Name="DetailTitleMark" Grid.Column="0"
                         Background="Transparent" BorderThickness="0" Padding="0"
-                        Width="{StaticResource DetailFieldIconColumn}"
-                        Height="{StaticResource DetailFieldIconColumn}"
+                        Width="{StaticResource LeadingControlSize}"
+                        Height="{StaticResource LeadingControlSize}"
                         VerticalAlignment="Top"
                         AutomationProperties.Name="Complete this task"
                         Visibility="{x:Bind Shell.Detail.IsCopyOnly, Mode=OneWay, Converter={StaticResource NotVisible}}"
@@ -264,8 +264,8 @@
                     <local:PriorityMark Priority="{x:Bind Shell.Detail.Priority, Mode=OneWay}"
                                         IsRepeating="{x:Bind Shell.Detail.IsRepeating, Mode=OneWay}"
                                         ShowTick="{x:Bind Shell.Detail.Completed, Mode=OneWay}"
-                                        Width="{StaticResource DetailFieldIconColumn}"
-                                        Height="{StaticResource DetailFieldIconColumn}" />
+                                        Width="{StaticResource LeadingControlSize}"
+                                        Height="{StaticResource LeadingControlSize}" />
                 </Button>
                 <!--
                     A task in a public list the reader cannot edit (task f6bc59e8): the web's
@@ -273,8 +273,8 @@
                 -->
                 <Button x:Uid="copy_this_task" Grid.Column="0"
                         Background="Transparent" BorderThickness="0" Padding="0"
-                        Width="{StaticResource DetailFieldIconColumn}"
-                        Height="{StaticResource DetailFieldIconColumn}"
+                        Width="{StaticResource LeadingControlSize}"
+                        Height="{StaticResource LeadingControlSize}"
                         VerticalAlignment="Top"
                         AutomationProperties.Name="Copy this task"
                         ToolTipService.ToolTip="Copy to my tasks"
@@ -329,7 +329,7 @@
                     AutomationProperties.Name="Assignee">
                 <Grid ColumnSpacing="{StaticResource DetailFieldGap}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="&#xE77B;"
@@ -426,7 +426,7 @@
                     AutomationProperties.Name="Due date">
                 <Grid ColumnSpacing="{StaticResource DetailFieldGap}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="&#xE787;"
@@ -546,7 +546,7 @@
                     AutomationProperties.Name="Reminder">
                 <Grid ColumnSpacing="{StaticResource DetailFieldGap}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="&#xE91C;"
@@ -585,7 +585,7 @@
                     AutomationProperties.Name="Repeat">
                 <Grid ColumnSpacing="{StaticResource DetailFieldGap}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="&#xE895;"
@@ -731,7 +731,7 @@
             <Grid ColumnSpacing="{StaticResource DetailFieldGap}" Margin="0,4"
                   Visibility="{x:Bind Shell.Detail.ShowsPriority, Mode=OneWay, Converter={StaticResource Visible}}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0"
@@ -784,7 +784,7 @@
                     AutomationProperties.Name="Lists">
                 <Grid ColumnSpacing="{StaticResource DetailFieldGap}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                        <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="&#xE8FD;"
@@ -914,7 +914,7 @@
                   AutomationProperties.Name="Task id"
                   Visibility="{x:Bind Shell.Detail.ShowsIdentifier, Mode=OneWay, Converter={StaticResource Visible}}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="&#xE8C8;"
@@ -942,7 +942,7 @@
                   AutomationProperties.Name="Board state"
                   Visibility="{x:Bind Shell.Detail.ShowsBoardState, Mode=OneWay, Converter={StaticResource Visible}}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="&#xF0E2;"
@@ -1001,7 +1001,7 @@
                   AutomationProperties.Name="Waiting on"
                   Visibility="{x:Bind Shell.Detail.ShowsWaitingOn, Mode=OneWay, Converter={StaticResource Visible}}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="&#xE96E;"
@@ -1140,7 +1140,7 @@
             -->
             <Grid ColumnSpacing="{StaticResource DetailFieldGap}" Margin="0,4,0,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource DetailFieldIconColumn}" />
+                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource LeadingControlSize}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="&#xE8A5;"

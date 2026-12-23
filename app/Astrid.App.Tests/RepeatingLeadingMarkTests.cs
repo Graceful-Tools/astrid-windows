@@ -222,6 +222,6 @@ public sealed class RepeatingLeadingMarkTests
     private static double Number(string? value)
     {
         Assert.False(string.IsNullOrWhiteSpace(value));
-        return double.Parse(value!, CultureInfo.InvariantCulture);
+        return DesignLayoutScaleTests.Number(value!);
     }
 }

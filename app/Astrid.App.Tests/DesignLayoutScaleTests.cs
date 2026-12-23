@@ -72,7 +72,7 @@ public sealed class DesignLayoutScaleTests
 
     /// <summary>
     /// A number as a view writes it: a literal, or a <c>{StaticResource …}</c> naming one of the
-    /// generated dictionary's doubles — so a test summing gaps reads the value the page will get.
+    /// generated dictionary's doubles or the shell's own leading-control size — so a test summing gaps reads the value the page will get.
     /// </summary>
     internal static double Number(string value)
     {
@@ -82,11 +82,15 @@ public sealed class DesignLayoutScaleTests
             return double.Parse(value, CultureInfo.InvariantCulture);
         }
         var key = reference.Groups["key"].Value;
-        var declared = XDocument.Load(DesignTokenTests.TokenDictionaryPath())
+        // The leading control's size is Windows' recorded exception, so no token holds it (fd2cb71f).
+        var source = key == "LeadingControlSize"
+            ? Path.Combine(LocalisationTests.AppDirectory(), "Views", "ShellResources.xaml")
+            : DesignTokenTests.TokenDictionaryPath();
+        var declared = XDocument.Load(source)
             .Root!
             .Elements()
             .SingleOrDefault(element => (string?)element.Attribute(Xaml + "Key") == key);
-        Assert.True(declared is not null, $"{key} is not in the generated dictionary");
+        Assert.True(declared is not null, $"{key} is not in {Path.GetFileName(source)}");
         return double.Parse(declared!.Value, CultureInfo.InvariantCulture);
     }
 

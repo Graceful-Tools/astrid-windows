@@ -29,6 +29,14 @@
     <!-- The one step of the Thickness space scale a style here pads with (task 2bd2ea4f). -->
     <Thickness x:Key="AstridInset12">12</Thickness>
     <!--
+        The leading control's click target, and so the column every row, card, field icon and the
+        list header line up on (DS39, DS40). 32, not the shared leading-control token (34
+        comfortable, 17 compact): the mark inside is about 20 to 24, and 17 would make the target
+        smaller than the mark. Jon agreed to keep it, 2026-12-23: astrid-core design/EXCEPTIONS.md
+        X24 (task fd2cb71f). First in the file because styles below resolve it at load.
+    -->
+    <x:Double x:Key="LeadingControlSize">32</x:Double>
+    <!--
         The corner-radius scale (task 77d17dc8), in the Mac's values:
         `radiusSmall/Medium/Large/XLarge` = 6/8/12/16.
 
@@ -222,7 +230,6 @@
         covers the container padding too, since changing one term without the other is what
         breaks the columns.
     -->
-    <x:Double x:Key="DetailFieldIconColumn">32</x:Double>
     <x:Double x:Key="DetailFieldGap">8</x:Double>
 
     <!--
@@ -236,12 +243,11 @@
         on a list with no picture and right of them on a list with one.
 
         So the two sides name the same terms: `TaskColumnMargin` is the list's margin and the
-        header frame's, `RowLeadingColumn` is the row mark's width and the header's first column,
+        header frame's, `LeadingControlSize` is the row mark's width and the header's first column,
         and the frame takes the row card's 1px border and `AstridRowPadding`. The border is
         transparent on the header because it is there for its width, not to be seen.
         `ListHeaderAlignmentTests` sums both sides.
     -->
-    <x:Double x:Key="RowLeadingColumn">32</x:Double>
     <Thickness x:Key="TaskColumnMargin">12,4,12,0</Thickness>
     <Style x:Key="ListHeaderFrame" TargetType="Border">
         <Setter Property="Margin" Value="{StaticResource TaskColumnMargin}" />
@@ -615,7 +621,7 @@
     -->
     <Thickness x:Key="AstridBoardColumnSymbolSlotMargin">9,0,4,0</Thickness>
     <Style x:Key="BoardColumnSymbolSlotStyle" TargetType="Grid">
-        <Setter Property="Width" Value="32" />
+        <Setter Property="Width" Value="{StaticResource LeadingControlSize}" />
         <Setter Property="Margin" Value="{StaticResource AstridBoardColumnSymbolSlotMargin}" />
         <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
@@ -625,8 +631,8 @@
         at the cards' control column, is their 32 wide, and puts the text box on their text column.
     -->
     <Style x:Key="BoardAddControlStyle" TargetType="Button">
-        <Setter Property="Width" Value="32" />
-        <Setter Property="Height" Value="32" />
+        <Setter Property="Width" Value="{StaticResource LeadingControlSize}" />
+        <Setter Property="Height" Value="{StaticResource LeadingControlSize}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Margin" Value="{StaticResource AstridBoardColumnSymbolSlotMargin}" />
         <Setter Property="Background" Value="Transparent" />

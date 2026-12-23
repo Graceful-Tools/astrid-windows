@@ -73,12 +73,12 @@
                         Background="Transparent"
                         BorderThickness="0"
                         Padding="0"
-                        Width="32" Height="32"
+                        Width="{StaticResource LeadingControlSize}" Height="{StaticResource LeadingControlSize}"
                         VerticalAlignment="Top"
                         AutomationProperties.Name="Task settings">
-                    <Grid Width="32" Height="32">
+                    <Grid Width="{StaticResource LeadingControlSize}" Height="{StaticResource LeadingControlSize}">
                         <local:PriorityMark Priority="{x:Bind Shell.Tasks.QuickAddPriority, Mode=OneWay}"
-                                            Width="32" Height="32"
+                                            Width="{StaticResource LeadingControlSize}" Height="{StaticResource LeadingControlSize}"
                                             Visibility="{x:Bind Shell.Tasks.QuickAddIsCheckbox, Mode=OneWay, Converter={StaticResource Visible}}" />
                         <Border Width="24" Height="24" CornerRadius="{StaticResource AstridRadiusSmall}"
                                 BorderThickness="2"
@@ -446,7 +446,7 @@
                                 Background="Transparent"
                                 BorderThickness="0"
                                 Padding="0"
-                                Width="{StaticResource RowLeadingColumn}" Height="32"
+                                Width="{StaticResource LeadingControlSize}" Height="{StaticResource LeadingControlSize}"
                                 VerticalAlignment="Top"
                                 AutomationProperties.Name="{x:Bind local:ActionNames.Leading(LeadingActionKey, Title)}"
                                 Tag="{x:Bind Id}"
@@ -457,12 +457,12 @@
                                 priority-coloured square; nobody's is the unassigned mark in the
                                 same square. The core decided which; the tap completes either way.
                             -->
-                            <Grid Width="32" Height="32">
+                            <Grid Width="{StaticResource LeadingControlSize}" Height="{StaticResource LeadingControlSize}">
                                 <local:PriorityMark x:Name="RowMark"
                                                     Priority="{x:Bind Priority}"
                                                     IsRepeating="{x:Bind IsRepeating}"
                                                     ShowTick="{x:Bind Completed}"
-                                                    Width="32" Height="32"
+                                                    Width="{StaticResource LeadingControlSize}" Height="{StaticResource LeadingControlSize}"
                                                     Visibility="{x:Bind LeadingIsCheckbox, Converter={StaticResource Visible}}" />
                                 <!--
                                     A fourth answer (task f6bc59e8): a task in a public list the
@@ -508,11 +508,11 @@
                                     mark inside the loop. The arrows carry the priority here, which
                                     is why the mark itself goes neutral.
                                 -->
-                                <Grid Width="32" Height="32"
+                                <Grid Width="{StaticResource LeadingControlSize}" Height="{StaticResource LeadingControlSize}"
                                       Visibility="{x:Bind LeadingIsRepeatSquare, Converter={StaticResource Visible}}">
                                     <local:PriorityMark Priority="{x:Bind Priority}"
                                                         IsRepeating="True"
-                                                        Width="32" Height="32" />
+                                                        Width="{StaticResource LeadingControlSize}" Height="{StaticResource LeadingControlSize}" />
                                     <!--
                                         14, not 0.6 of the frame as the web draws it: the art is a
                                         56px canvas with inset ink, so a 32 frame leaves a hollow

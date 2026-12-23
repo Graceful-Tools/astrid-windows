@@ -28,7 +28,7 @@ public sealed class TaskDetailAlignmentTests
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     /// <summary>The shared icon-column width, by the name the rows reference it under.</summary>
-    private const string IconColumnKey = "DetailFieldIconColumn";
+    private const string IconColumnKey = "LeadingControlSize";
 
     /// <summary>The shared gap between the icon column and the value, likewise.</summary>
     private const string GapKey = "DetailFieldGap";
@@ -118,7 +118,7 @@ public sealed class TaskDetailAlignmentTests
     /// <remarks>
     /// The previous test says the numbers exist and that no row writes one out; this one says the
     /// rows actually reference them. The two together are what stop a row from quietly opting out
-    /// — a grid that neither names 32 nor asks for <c>DetailFieldIconColumn</c> would pass the
+    /// — a grid that neither names 32 nor asks for <c>LeadingControlSize</c> would pass the
     /// first test by having no icon column at all, which is a different bug and not this one.
     /// Rows without an icon column, like an attachment's name-and-size line, are not field rows
     /// and are left alone.

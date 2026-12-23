@@ -175,7 +175,7 @@ internal static class LeadingPickerFlyout
     /// </remarks>
     private static UIElement CompleteButton(LeadingPickerViewModel picker)
     {
-        const double markSize = 32; // the list row's own mark, TaskRowsView.xaml
+        var markSize = (double)Application.Current.Resources["LeadingControlSize"]; // the list row's own mark
         var word = Strings.Get(picker.CompletionKey);
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         content.Children.Add(new PriorityMark
