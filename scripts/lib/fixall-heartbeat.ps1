@@ -62,6 +62,36 @@ function Start-FixallHeartbeat {
     }
 }
 
+# One sidecar per board this tick may work (task 4b03915e). The script reads only the board in
+# `--list`, so under a single Windows-board sidecar a spilled Web or Android claim was never renewed
+# and went back after 15 minutes, mid-run. $Running (board id -> what was started) is the caller's
+# and is added to, so a chained run starts only what is not covered yet. Returns the notes to log.
+function Start-FixallHeartbeats {
+    param(
+        [Parameter(Mandatory)][hashtable]$Running,
+        [string]$Tsx,
+        [string]$WebRepo,
+        [string[]]$ListIds,
+        [int]$UntilPid,
+        [string]$LogBase,
+        [scriptblock]$Starter
+    )
+    $boards = @($ListIds | Where-Object { $_ } | Select-Object -Unique)
+    # Nothing to watch is said once, by the single-board call below.
+    if ($boards.Count -eq 0 -and $Running.Count -eq 0) { $boards = @('') }
+    $extra = @{}
+    if ($Starter) { $extra.Starter = $Starter }
+    foreach ($board in $boards) {
+        if ($Running.ContainsKey($board)) { continue }
+        # A file each: Start-Process truncates its redirect targets.
+        $file = "$LogBase-$($Running.Count + 1)"
+        $one = Start-FixallHeartbeat -Tsx $Tsx -WebRepo $WebRepo -ListId $board -UntilPid $UntilPid `
+            -OutFile "$file.out" -ErrFile "$file.err" @extra
+        $Running[$board] = [pscustomobject]@{ Process = $one.Process; OutFile = "$file.out"; ErrFile = "$file.err" }
+        if ($board) { "$($one.Note) (board $board)" } else { $one.Note }
+    }
+}
+
 # Stop the sidecar AND its children: tsx.cmd is a cmd.exe whose child is the node doing the work,
 # and PowerShell 5.1's Process.Kill() takes only the cmd. It would stop by itself once the loop's
 # pid is gone, but up to one interval later, renewing a lease for a run that has ended.

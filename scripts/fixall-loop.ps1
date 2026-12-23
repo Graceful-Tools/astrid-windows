@@ -780,9 +780,7 @@ try {
     #
     # Without a queue (-IgnoreQueue) there is nothing to re-read, so there is one run, as before.
     $MaxChain = if ($queuePreflight) { Get-FixallMaxChain $env:FIXALL_MAX_CHAIN } else { 1 }
-    $heartbeatOut = Join-Path $env:TEMP "astrid-fixall-windows-heartbeat-$PID.out"
-    $heartbeatErr = Join-Path $env:TEMP "astrid-fixall-windows-heartbeat-$PID.err"
-    $heartbeat = $null
+    $heartbeats = @{}
 
     $runOnce = {
     param($RunNumber, $Queue)
@@ -891,15 +889,15 @@ try {
     # BEFORE the child, because the sidecar renews only leases taken after it started. Watching THIS
     # loop's pid, as the Mac loop watches its own $$: the loop outlives its child, releases that
     # child's claims after it, then exits - and a hard-killed loop stops the sidecar with it, so the
-    # task returns to Ready by lease expiry. The board id is the one the preflight resolved by name;
-    # without one (-IgnoreQueue) there is no sidecar, and the after-run release still runs.
-    # ONCE per tick, on the first run: it watches this loop's pid, so it lives through the whole chain
-    # and renews every run's leases. Script scope, because the `finally` stops it.
-    if (-not $script:heartbeat) {
-        $script:heartbeat = Start-FixallHeartbeat -Tsx $Tsx -WebRepo $WebRepo -ListId $(if ($wake) { [string]$wake.ListId } else { '' }) `
-            -UntilPid $PID -OutFile $heartbeatOut -ErrFile $heartbeatErr
-        Say "  $($script:heartbeat.Note)"
-    }
+    # task returns to Ready by lease expiry. The board ids are the ones the preflight resolved by
+    # name; without any (-IgnoreQueue) there is no sidecar, and the after-run release still runs.
+    # ONE PER BOARD this run may work, spill boards included (task 4b03915e), and once per tick each:
+    # they watch this loop's pid, so they live through the whole chain and renew every run's leases.
+    # A chained run adds only a board its own queue names for the first time. The `finally` stops them.
+    $heartbeatNotes = @(Start-FixallHeartbeats -Running $heartbeats -Tsx $Tsx -WebRepo $WebRepo `
+            -ListIds $(if ($Queue) { @($Queue.ListId) + @($Queue.SpillListIds) } else { @() }) `
+            -UntilPid $PID -LogBase (Join-Path $env:TEMP "astrid-fixall-windows-heartbeat-$PID"))
+    foreach ($note in $heartbeatNotes) { Say "  $note" }
 
     $proc = Start-Process -FilePath $ClaudeCmd -ArgumentList $claudeArgs `
         -WorkingDirectory $RepoRoot -NoNewWindow -PassThru `
@@ -1071,10 +1069,11 @@ try {
     Finish $chain.Result
 }
 finally {
-    # The lease heartbeat stops with the tick, however it ended (task cbab533d). Its output goes in
-    # the log, so a lease that was not renewed says why there.
-    if ($heartbeat) { Stop-FixallHeartbeat -Process $heartbeat.Process }
-    foreach ($file in @($heartbeatOut, $heartbeatErr)) {
+    # The lease heartbeats stop with the tick, however it ended (task cbab533d). Their output goes in
+    # the log, so a lease that was not renewed says why there. Null when the tick ended before the run.
+    $sidecars = @(if ($heartbeats) { $heartbeats.Values })
+    foreach ($sidecar in $sidecars) { Stop-FixallHeartbeat -Process $sidecar.Process }
+    foreach ($file in @($sidecars | ForEach-Object { $_.OutFile; $_.ErrFile })) {
         if ($file -and (Test-Path $file)) {
             Get-Content -Path $file -Encoding utf8 | ForEach-Object { Add-Content -Path $LogFile -Value "  $_" -Encoding utf8 }
             Remove-Item $file -Force -ErrorAction SilentlyContinue

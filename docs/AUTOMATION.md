@@ -298,6 +298,12 @@ astrid-web's `scripts/heartbeat-held-claims.ts --loop --until-pid <loop pid>` ju
 in the `finally`. A long task keeps its claim; a hard-killed loop stops renewing, so its task
 returns to Ready by lease expiry rather than after three hours. `scripts/lib/fixall-heartbeat.ps1`.
 
+**One sidecar per board the tick may work** (task `4b03915e`): the script reads only the board in
+`--list`, so a spilled Web or Android claim under a Windows-only sidecar lapsed mid-run. The spill
+board ids come from the preflight artifact (`snapshot.spill.boards`), and a chained run adds a
+sidecar for any board its own queue names for the first time. Each renews only the ids in this
+tick's claims file.
+
 The 180-minute stale-`Doing` board sweep now runs **only while the sibling astrid-web checkout
 predates leases** (no `scripts/lib/heartbeat-loop.ts`). Before ADEV-449 nothing else returns a
 claim that is in no claims file; after it, the lease does. The after-run release of this run's own

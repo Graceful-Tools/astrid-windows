@@ -25,6 +25,8 @@
         Without them (this machine's checkout on 2026-11-29 was a week behind), dropping it would
         strand an interactive session's claim for ever - so the sweep is a transition fallback,
         gated on the checkout, not deleted.
+      * One sidecar per board this tick may work, spill boards included (task 4b03915e): the script
+        reads only the board in `--list`, so a Web claim under a Windows-only sidecar lapsed.
       * No worker id is passed (ADEV-448): `claim-fixall-task.ts` takes none, so the claims carry
         none, and a heartbeat under a worker id skips a claim that does not carry it.
 
@@ -187,6 +189,63 @@ Invoke-Case 'a starter that throws is a note, not a dead tick' {
     finally { Remove-Item $web -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+# Records every start, and hands back a stand-in process naming the board it was given.
+$RecordStart = {
+    param($File, $ArgList, $Dir, $Out, $Err)
+    $board = $ArgList[[array]::IndexOf($ArgList, '--list') + 1]
+    $script:started += [pscustomobject]@{ Board = $board; Out = $Out; Err = $Err }
+    return "process-for-$board"
+}
+
+Invoke-Case 'with spill on, the heartbeat covers the spill boards too (task 4b03915e)' {
+    $web = New-WebCheckout $true
+    try {
+        $script:started = @()
+        $running = @{}
+        $notes = @(Start-FixallHeartbeats -Running $running -Tsx 'tsx.cmd' -WebRepo $web -UntilPid 7 `
+                -ListIds @('windows-board', 'web-board', 'android-board', 'web-board', '') -LogBase 'hb' -Starter $RecordStart)
+        Assert-Equal 'one sidecar per board, home first' 'windows-board,web-board,android-board' (@($script:started.Board) -join ',')
+        # Start-Process truncates its redirect targets, so a shared file would lose the others' lines.
+        Assert-Equal 'each with its own output' 6 @(@($script:started.Out) + @($script:started.Err) | Select-Object -Unique).Count
+        Assert-Equal 'all kept, to be stopped' 3 $running.Count
+        Assert-Equal 'the process is kept' 'process-for-web-board' $running['web-board'].Process
+        Assert-Equal 'its output file is kept for the log' $script:started[1].Out $running['web-board'].OutFile
+        Assert-Equal 'a note each' 3 $notes.Count
+        Assert-Match 'naming the board' 'web-board' $notes[1]
+    }
+    finally { Remove-Item $web -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+Invoke-Case 'a chained run adds only the boards nothing covers yet' {
+    # The server lists spill boards only as far as the first that offers work, so a later run's
+    # queue can name a board the first run's did not.
+    $web = New-WebCheckout $true
+    try {
+        $script:started = @()
+        $running = @{}
+        $common = @{ Running = $running; Tsx = 'tsx.cmd'; WebRepo = $web; UntilPid = 7; LogBase = 'hb'; Starter = $RecordStart }
+        $null = Start-FixallHeartbeats @common -ListIds @('windows-board', 'web-board')
+        $notes = @(Start-FixallHeartbeats @common -ListIds @('windows-board', 'web-board', 'android-board'))
+        Assert-Equal 'no board twice' 'windows-board,web-board,android-board' (@($script:started.Board) -join ',')
+        Assert-Equal 'only the new one is noted' 1 $notes.Count
+        Assert-Equal 'nothing new is quiet' 0 @(Start-FixallHeartbeats @common -ListIds @('windows-board')).Count
+    }
+    finally { Remove-Item $web -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+Invoke-Case 'no board at all is said once, not per run' {
+    $web = New-WebCheckout $true
+    try {
+        $script:started = @()
+        $running = @{}
+        $common = @{ Running = $running; Tsx = 'tsx.cmd'; WebRepo = $web; UntilPid = 7; LogBase = 'hb'; Starter = $RecordStart }
+        Assert-Match 'the reason names the board' 'no board id' (@(Start-FixallHeartbeats @common -ListIds @('')) -join ' ')
+        Assert-Equal 'nothing started' 0 $script:started.Count
+        Assert-Equal 'and not repeated' 0 @(Start-FixallHeartbeats @common -ListIds @()).Count
+    }
+    finally { Remove-Item $web -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 Invoke-Case 'stopping kills the sidecar AND its child, as tsx.cmd -> node is' {
     # cmd.exe running ping stands in for tsx.cmd running node: killing only the cmd leaves the
     # child renewing leases for a run that has ended.
@@ -222,7 +281,7 @@ function Find-LoopCommand([string[]]$AllOf) {
     }
     return $null
 }
-$StartSidecar = Find-LoopCommand @('^Start-FixallHeartbeat\b')
+$StartSidecar = Find-LoopCommand @('^Start-FixallHeartbeats\b')
 $StartRun = Find-LoopCommand @('^Start-Process', 'ClaudeCmd')
 $BoardRelease = Find-LoopCommand @('^Invoke-DoingRelease\b', '-Board')
 $MainTry = @($Ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.TryStatementAst] }, $true) |
@@ -237,8 +296,10 @@ Invoke-Case 'the loop loads the library and starts the sidecar' {
     if (-not $StartSidecar) { return }
     # The loop is the launcher - the Mac loop passes its own $$ for the same reason.
     Assert-Match 'until THIS loop exits' '-UntilPid \$PID\b' $StartSidecar.Extent.Text
-    # The id the preflight resolved by name; never one written down here.
-    Assert-Match 'on the board the preflight resolved' '-ListId [^\r\n]*\$wake\.ListId' $StartSidecar.Extent.Text
+    # The ids the preflight resolved by name; never one written down here. This run's own queue, so
+    # a chained run covers a board the first run's preflight did not list.
+    Assert-Match 'on the board the preflight resolved' '-ListIds [^\r\n]*\$Queue\.ListId' $StartSidecar.Extent.Text
+    Assert-Match 'and on the spill boards it named (task 4b03915e)' '-ListIds [^\r\n]*\$Queue\.SpillListIds' $StartSidecar.Extent.Text
 }
 
 Invoke-Case 'started before the claude child, which is what claims' {

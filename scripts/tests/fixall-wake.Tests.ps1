@@ -171,6 +171,29 @@ Invoke-Case 'exit 0 is work, and the keys come from the artifact VERBATIM' {
     finally { Remove-Item $scratch -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+Invoke-Case 'the spill boards are carried forward too, for the heartbeat (task 4b03915e)' {
+    $scratch = New-Scratch
+    try {
+        $artifact = Join-Path $scratch 'preflight.json'
+        $with = Get-WakeVerdict -ArtifactPath $artifact -Preflight (New-FakePreflight 0 @{
+                version = 1; listId = 'abb4f961'; work = $true; reason = '1 ready'; wakeKeys = @()
+                snapshot = @{ queue = @(); spill = @{ boards = @(
+                            @{ listId = 'web-board'; offered = $true; reason = 'offered' },
+                            @{ listId = 'android-board'; offered = $false; reason = 'noReadyWork' }) } }
+            })
+        # Offered or not: the session reads the queue again, and by then the answer may differ.
+        Assert-Equal 'every spill board' 'web-board,android-board' (@($with.SpillListIds) -join ',')
+        $without = Get-WakeVerdict -ArtifactPath $artifact -Preflight (New-FakePreflight 0 @{
+                version = 1; listId = 'abb4f961'; work = $true; reason = '1 ready'; wakeKeys = @()
+                snapshot = @{ queue = @() }
+            })
+        Assert-Equal 'spill off names none' 0 @($without.SpillListIds).Count
+        $none = Get-WakeVerdict -ArtifactPath $artifact -Preflight (New-FakePreflight 1 $null)
+        Assert-Equal 'no artifact names none' 0 @($none.SpillListIds).Count
+    }
+    finally { Remove-Item $scratch -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 Invoke-Case 'exit 3 is an idle tick, with nothing to acknowledge' {
     $scratch = New-Scratch
     try {

@@ -91,6 +91,9 @@ function Get-WakeVerdict {
     # CHAINED run starts only for the first (task 2d92bb93), which is the cloud's own rule - its
     # slots after the first work `snapshot.queue` and nothing else (astrid-web agent-run.yml).
     $queueCount = 0
+    # The boards this tick may take work from besides home, offered or not: the heartbeat renews
+    # claims on each (task 4b03915e).
+    $spillListIds = @()
     if ($artifact) {
         if ([int]$artifact.version -ne 1) {
             # Muting a key read out of a document whose shape we do not know is how an unanswered
@@ -102,6 +105,9 @@ function Get-WakeVerdict {
             $listId = [string]$artifact.listId
             $reason = [string]$artifact.reason
             if ($artifact.snapshot -and $null -ne $artifact.snapshot.queue) { $queueCount = @($artifact.snapshot.queue).Count }
+            if ($artifact.snapshot -and $artifact.snapshot.spill) {
+                $spillListIds = @(@($artifact.snapshot.spill.boards) | ForEach-Object { [string]$_.listId } | Where-Object { $_ })
+            }
         }
     }
 
@@ -121,6 +127,7 @@ function Get-WakeVerdict {
         Known    = $known
         WakeKeys = $keys
         ListId   = $listId
+        SpillListIds = $spillListIds
         Reason   = $reason
         QueueCount = $queueCount
         # What the preflight actually SAID, carried forward so the caller can read the run plan out
