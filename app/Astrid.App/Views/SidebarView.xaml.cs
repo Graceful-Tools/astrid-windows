@@ -32,6 +32,12 @@ public sealed partial class SidebarView : UserControl
     public SidebarView()
     {
         InitializeComponent();
+        // The public sections' words are the catalog's flat keys (task cba2b772), which an x:Uid
+        // cannot name.
+        PublicSharedListsHeading.Text = Strings.Get("navigation_public_shared_lists");
+        PublicListsHeading.Text = Strings.Get("navigation_public_lists");
+        PublicSharedListsSeeAll.Content = Strings.Get("navigation_see_all_collaborative");
+        PublicListsSeeAll.Content = Strings.Get("navigation_see_all_suggested");
     }
 
     /// <summary>
@@ -103,9 +109,29 @@ public sealed partial class SidebarView : UserControl
 
     // ── Public lists (task f6bc59e8) ─────────────────────────────────────────────────────────
 
-    /// <summary>The catalogue is the server's, fetched as the flyout opens.</summary>
-    private async void OnPublicListsOpening(object sender, object args) =>
+    /// <summary>
+    /// The catalogue is the server's, fetched as the flyout opens. The sidebar is read again
+    /// after it, since its public sections come from the catalogue the core just kept
+    /// (task cba2b772).
+    /// </summary>
+    private async void OnPublicListsOpening(object sender, object args)
+    {
         await Shell.PublicLists.LoadAsync();
+        await Shell.Sidebar.LoadAsync();
+    }
+
+    /// <summary>A row of a public section: read the list over the window (task cba2b772).</summary>
+    private async void OnOpenSidebarPublicList(object sender, ItemClickEventArgs args)
+    {
+        if (args.ClickedItem is ListSummary { Id: { Length: > 0 } listId })
+        {
+            await Shell.OpenSidebarPublicListAsync(listId);
+        }
+    }
+
+    /// <summary>"See all": the whole catalogue is the browser's (task cba2b772).</summary>
+    private void OnSeeAllPublicLists(object sender, RoutedEventArgs args) =>
+        PublicListsButton.Flyout.ShowAt(PublicListsButton);
 
     /// <summary>Copy one into this account; the shell opens the copy, so the flyout can go.</summary>
     private async void OnCopyPublicList(object sender, RoutedEventArgs args)

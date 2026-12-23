@@ -3208,4 +3208,16 @@
   <data name="action_name_rename" xml:space="preserve">
     <value>重新命名 {0}</value>
   </data>
+  <data name="navigation_public_lists" xml:space="preserve">
+    <value>公開清單</value>
+  </data>
+  <data name="navigation_public_shared_lists" xml:space="preserve">
+    <value>公開共享清單</value>
+  </data>
+  <data name="navigation_see_all_collaborative" xml:space="preserve">
+    <value>查看所有協作清單 →</value>
+  </data>
+  <data name="navigation_see_all_suggested" xml:space="preserve">
+    <value>查看所有推薦清單 →</value>
+  </data>
 </root>

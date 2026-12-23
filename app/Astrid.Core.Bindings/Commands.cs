@@ -58,7 +58,12 @@ public static class Commands
     /// which lists are somewhere to go, and in what order, is one product answer, and Android's
     /// copy of it had already drifted into offering GitHub milestones as lists.
     /// </remarks>
-    public static object Sidebar() => new KindOnly("sidebar");
+    /// <param name="currentUserId">
+    /// The signed-in reader. The core needs it for the public sections and the Lists rule
+    /// (ADEV-1076, D80; task cba2b772): without it both sections are null. Null sends no id.
+    /// </param>
+    public static object Sidebar(string? currentUserId = null) =>
+        new SidebarRequest("sidebar", currentUserId);
 
     /// <summary>
     /// The rows to draw for a list — filtered, sorted, subtask-spliced and projected by the core.
@@ -1357,6 +1362,10 @@ public static class Commands
     // The shapes. One per distinct field set rather than one per command, so a new command that
     // takes a task id needs no new type.
     private sealed record KindOnly([property: JsonPropertyName("kind")] string Kind);
+
+    private sealed record SidebarRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("currentUserId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CurrentUserId);
 
     private sealed record WithTaskId(
         [property: JsonPropertyName("kind")] string Kind,

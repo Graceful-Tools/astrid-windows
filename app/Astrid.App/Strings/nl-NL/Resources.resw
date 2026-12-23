@@ -3208,4 +3208,16 @@
   <data name="action_name_rename" xml:space="preserve">
     <value>Naam van {0} wijzigen</value>
   </data>
+  <data name="navigation_public_lists" xml:space="preserve">
+    <value>Openbare lijsten</value>
+  </data>
+  <data name="navigation_public_shared_lists" xml:space="preserve">
+    <value>Openbare gedeelde lijsten</value>
+  </data>
+  <data name="navigation_see_all_collaborative" xml:space="preserve">
+    <value>Bekijk alle samenwerkingslijsten →</value>
+  </data>
+  <data name="navigation_see_all_suggested" xml:space="preserve">
+    <value>Bekijk alle gesuggereerde lijsten →</value>
+  </data>
 </root>

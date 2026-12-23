@@ -232,6 +232,35 @@ public sealed class ProjectBoardTests
     }
 
     /// <summary>
+    /// The sidebar draws the two public sections from the core's answer (task cba2b772, core
+    /// ADEV-1076): two shared rows of three with "See all", the reader's own public list left out,
+    /// and the suggested one, under Lists.
+    /// </summary>
+    [Fact]
+    public void The_sidebar_draws_the_public_sections_task_cba2b772()
+    {
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.PublicCatalogue);
+        Thread.Sleep(1500);
+
+        Assert.True(app.Sees("Public Shared Lists"), "the shared section's heading is drawn");
+        Assert.True(app.Sees("Public Lists"), "the suggested section's heading is drawn");
+        Assert.True(app.Sees(Seeds.SharedPublicFirst), "the first shared list has a row");
+        Assert.True(app.Sees(Seeds.SharedPublicSecond), "the second shared list has a row");
+        Assert.False(app.Sees(Seeds.SharedPublicThird), "the third is behind See all (the cap is 2)");
+        Assert.False(app.Sees(Seeds.SharedPublicMine), "the reader's own public list is not offered");
+        Assert.True(app.Sees(Seeds.SuggestedPublic), "the suggested list has a row");
+        Assert.True(app.Sees("See all collaborative lists →"), "See all follows the capped section");
+        Assert.False(app.Sees("See all suggested lists →"), "and not the one that fits");
+
+        var lists = Bounds(app, "Lists");
+        var shared = Bounds(app, "Public Shared Lists");
+        var suggested = Bounds(app, "Public Lists");
+        _output.WriteLine($"Lists {lists}, Public Shared Lists {shared}, Public Lists {suggested}");
+        Assert.True(lists.Y < shared.Y && shared.Y < suggested.Y,
+            "Lists, then the shared section, then the suggested one, in the core's order");
+    }
+
+    /// <summary>
     /// The sidebar draws a Projects section, and a project expands to its lists (task f8b844dd).
     /// </summary>
     /// <remarks>
@@ -250,6 +279,14 @@ public sealed class ProjectBoardTests
         var project = Bounds(app, Seeds.ProjectName);
         _output.WriteLine($"the project row: {project}");
         Assert.True(project.Width > 0, "the project has a row");
+
+        // Task cba2b772 (core ADEV-1042): Projects above Lists, in the order the core sends, as
+        // web draws them. This sidebar used to draw Lists first.
+        var projectsHeading = Bounds(app, "Projects");
+        var listsHeading = Bounds(app, "Lists");
+        _output.WriteLine($"Projects heading {projectsHeading}, Lists heading {listsHeading}");
+        Assert.True(projectsHeading.Y < listsHeading.Y,
+            $"Projects ({projectsHeading.Y}) is drawn above Lists ({listsHeading.Y})");
 
         // Shut to begin with: the chevron is there, and the lists are not under it yet.
         var chevron = app.Require("Show the project's lists");
@@ -280,9 +317,10 @@ public sealed class ProjectBoardTests
     /// How many rows named after one of the project's lists sit BELOW the project's own row.
     /// </summary>
     /// <remarks>
-    /// Below, because each of those lists also has a row in the Lists section above — the core
-    /// puts a project's lists in both sections on purpose — so counting them anywhere on screen
-    /// would count the same number before and after.
+    /// Each of those lists also has a row in the Lists section, because the core puts a project's
+    /// lists in both sections on purpose. Since task cba2b772 that section is drawn below
+    /// Projects, so its rows are counted both before and after. What expanding adds is the rows
+    /// under the project, so the count still rises by exactly those.
     /// </remarks>
     private static int ListRowsUnder(AstridApp app, System.Windows.Rect project) =>
         new[] { Seeds.FirstRowName, Seeds.SecondRowName }

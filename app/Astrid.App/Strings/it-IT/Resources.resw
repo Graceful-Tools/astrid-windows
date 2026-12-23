@@ -3208,4 +3208,16 @@
   <data name="action_name_rename" xml:space="preserve">
     <value>Rinomina {0}</value>
   </data>
+  <data name="navigation_public_lists" xml:space="preserve">
+    <value>Liste pubbliche</value>
+  </data>
+  <data name="navigation_public_shared_lists" xml:space="preserve">
+    <value>Liste pubbliche condivise</value>
+  </data>
+  <data name="navigation_see_all_collaborative" xml:space="preserve">
+    <value>Vedi tutte le liste collaborative →</value>
+  </data>
+  <data name="navigation_see_all_suggested" xml:space="preserve">
+    <value>Vedi tutte le liste suggerite →</value>
+  </data>
 </root>

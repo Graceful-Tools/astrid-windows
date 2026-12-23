@@ -517,6 +517,46 @@ internal static class Seeds
         transaction.Commit();
     }
 
+    internal const string SharedPublicFirst = "Smoke shared one";
+    internal const string SharedPublicSecond = "Smoke shared two";
+    internal const string SharedPublicThird = "Smoke shared three";
+    internal const string SharedPublicMine = "Smoke shared mine";
+    internal const string SuggestedPublic = "Smoke suggested";
+
+    /// <summary>
+    /// A cached public catalogue (task cba2b772, core ADEV-1076): three collaborative lists of
+    /// somebody else's, one of the reader's own, and one copy-only. The core keeps the last
+    /// <c>publicLists</c> answer under <c>public_lists.catalogue</c> and the sidebar reads it, so
+    /// both public sections are real here with no server.
+    /// </summary>
+    internal static void PublicCatalogue(string cachePath)
+    {
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        Execute(connection,
+            "INSERT OR REPLACE INTO metadata (key, value) VALUES ('account.current-user', $json)",
+            ("$json", """{"id":"u-smoke","name":"Smoke Tester","email":"smoke@example.com"}"""));
+        Execute(connection,
+            "INSERT OR REPLACE INTO lists (id, name, project_id, json) VALUES ('lhome', 'Home', NULL, $json)",
+            ("$json", """{"id":"lhome","name":"Home"}"""));
+
+        string Entry(string id, string name, string type, string owner) =>
+            $$$"""{"id":"{{{id}}}","name":"{{{name}}}","taskCount":3,"memberCount":1,"publicListType":"{{{type}}}","owner":{"id":"{{{owner}}}","name":"Owner"}}""";
+        var catalogue = "[" + string.Join(",",
+            Entry("pc1", SharedPublicFirst, "collaborative", "u-them"),
+            Entry("pc2", SharedPublicSecond, "collaborative", "u-them"),
+            Entry("pc3", SharedPublicThird, "collaborative", "u-them"),
+            Entry("pcm", SharedPublicMine, "collaborative", "u-smoke"),
+            Entry("ps1", SuggestedPublic, "copy_only", "u-them")) + "]";
+        Execute(connection,
+            "INSERT OR REPLACE INTO metadata (key, value) VALUES ('public_lists.catalogue', $json)",
+            ("$json", catalogue));
+
+        transaction.Commit();
+    }
+
     private static void Execute(SqliteConnection connection, string sql, params (string Name, string Value)[] parameters)
     {
         using var command = connection.CreateCommand();

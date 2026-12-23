@@ -534,6 +534,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         ProjectModeEnabled = features.ProjectMode ?? true;
         GoogleTasksEnabled = features.GoogleTasks ?? true;
         PublicListsEnabled = features.PublicLists ?? true;
+        Sidebar.PublicSectionsAllowed = PublicListsEnabled;
         // A board somebody is looking at that the server has just taken away closes; the list
         // is still there.
         if (!ProjectModeEnabled && IsBoardView)
@@ -1399,6 +1400,14 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         // photo, and it is on screen before anybody opens Settings (task ffcc6abf). After the
         // rows, because the rows are what somebody opened the window to read.
         await Settings.LoadAccountAsync(cancellationToken);
+        // The sidebar's public sections are drawn for a named reader (task cba2b772), so once the
+        // account says who that is the sidebar is read again: a cache read, no network, and the
+        // sections the core kept from the last catalogue appear before any sync.
+        if (Settings.Account.AccountId is { Length: > 0 } accountId && Sidebar.ViewerId != accountId)
+        {
+            Sidebar.ViewerId = accountId;
+            await Sidebar.LoadAsync(cancellationToken);
+        }
         await RefreshOutboxAsync(cancellationToken);
         await SeedStreamStateAsync(cancellationToken);
         // The badge from the cache, before the network: it is right the moment the window opens.
@@ -1471,6 +1480,38 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
 
     /// <summary>One public list, opened by its id and read (task 6fc92134).</summary>
     public PublicListViewModel PublicList { get; }
+
+    private bool _publicCatalogueFetched;
+
+    /// <summary>
+    /// Ask for the public catalogue once a session, after a sync that reached the server, so the
+    /// sidebar's public sections have something to be drawn from (task cba2b772, core ADEV-1076).
+    /// </summary>
+    /// <remarks>
+    /// The core keeps the last <c>publicLists</c> answer and the sidebar reads that, never the
+    /// network (D80). Opening the browser fetches it again, which is the refresh. A fetch that
+    /// failed is tried on the next pass. With the flag off there is nothing to ask for.
+    /// </remarks>
+    private async Task FetchPublicCatalogueOnceAsync(CancellationToken cancellationToken)
+    {
+        if (_publicCatalogueFetched || !PublicListsEnabled)
+        {
+            return;
+        }
+        await PublicLists.LoadAsync(cancellationToken);
+        if (PublicLists.ErrorMessage is null)
+        {
+            _publicCatalogueFetched = true;
+            await Sidebar.LoadAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// A row of a public section was clicked: read the list over the window (task cba2b772), as
+    /// web opens it. Copying is the browser's, behind "See all".
+    /// </summary>
+    public Task<bool> OpenSidebarPublicListAsync(string listId, CancellationToken cancellationToken = default) =>
+        ShowPublicListAsync(listId, cancellationToken);
 
     /// <summary>
     /// Whether an opened public list covers the window — Report an Issue's in-app destination.
@@ -1703,6 +1744,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 // too: the core refreshed them with the pass.
                 await Notifications.RefreshAsync(cancellationToken);
                 await LoadFeaturesAsync(cancellationToken);
+                await FetchPublicCatalogueOnceAsync(cancellationToken);
             }
             await RefreshOutboxAsync(cancellationToken);
         }

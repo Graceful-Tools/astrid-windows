@@ -98,7 +98,7 @@ public sealed class SidebarViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var response = await _core.CallAsync(Commands.Sidebar(), cancellationToken);
+            var response = await _core.CallAsync(Commands.Sidebar(ViewerId), cancellationToken);
             if (!response.Ok)
             {
                 ErrorMessage = response.IsStillPending ? null : response.Error?.Words;
@@ -118,6 +118,14 @@ public sealed class SidebarViewModel : ObservableObject
             // web's: the Projects section is a second way in, not a move.
             _projects = sections.Projects ?? [];
             Rebuild();
+            // The public sections (task cba2b772, core ADEV-1076): the core's capped answer, bound
+            // as it arrives. No section is an empty one here, and the heading follows that.
+            Replace(PublicSharedLists, sections.PublicSharedLists?.Lists ?? []);
+            Replace(PublicLists, sections.PublicLists?.Lists ?? []);
+            _publicSharedSeeAll = sections.PublicSharedLists?.SeeAll ?? false;
+            _publicSeeAll = sections.PublicLists?.SeeAll ?? false;
+            RaisePublic();
+            Arrange(sections.Order);
 
             // Keep the open list open across a refresh. Re-selecting by identity would drop the
             // selection every time the list was re-fetched, which is several times a minute.
@@ -194,6 +202,138 @@ public sealed class SidebarViewModel : ObservableObject
         {
             target.RemoveAt(target.Count - 1);
         }
+    }
+
+    /// <summary>
+    /// The sections this sidebar draws, by the core's name for each, in the order the XAML
+    /// declares them.
+    /// </summary>
+    /// <remarks>
+    /// This is not an order the shell chooses. It decides only the place of a section the core's
+    /// <c>order</c> leaves out, which a core older than ADEV-1042 does for all of them. Then the
+    /// sidebar stays as it was drawn before it asked.
+    /// </remarks>
+    private static readonly string[] DrawnSections =
+        ["myTasks", "favorites", "lists", "projects", "publicSharedLists", "publicLists"];
+
+    private int[] _rows = [0, 1, 2, 3, 4, 5];
+
+    // ── The public sections (task cba2b772, core ADEV-1042/ADEV-1076, D80) ─────────────────────
+
+    /// <summary>
+    /// Who is reading: the signed-in account's id, which the shell sets once it knows it, or null.
+    /// </summary>
+    /// <remarks>
+    /// The core draws the public sections, and drops a foreign public list from Lists, only for a
+    /// named reader (ADEV-1076). It does not take the session's user in place of a missing id
+    /// there, so the sidebar sends it.
+    /// </remarks>
+    public string? ViewerId { get; set; }
+
+    private bool _publicSectionsAllowed = true;
+    private bool _publicSharedSeeAll;
+    private bool _publicSeeAll;
+
+    /// <summary>Public lists anyone may add to that the reader does not manage: at most two.</summary>
+    public ObservableCollection<ListSummary> PublicSharedLists { get; } = [];
+
+    /// <summary>Suggested public lists, copy-only, that the reader does not manage: at most two.</summary>
+    public ObservableCollection<ListSummary> PublicLists { get; } = [];
+
+    /// <summary>
+    /// Whether the server's <c>public_lists</c> flag lets these sections be drawn at all (task
+    /// 01666956). The shell sets it from the flag.
+    /// </summary>
+    /// <remarks>
+    /// The core reads the last catalogue it fetched, and a catalogue cached before the flag went
+    /// off would otherwise keep drawing sections the server has taken away.
+    /// </remarks>
+    public bool PublicSectionsAllowed
+    {
+        get => _publicSectionsAllowed;
+        set
+        {
+            if (_publicSectionsAllowed != value)
+            {
+                _publicSectionsAllowed = value;
+                Raise();
+                RaisePublic();
+            }
+        }
+    }
+
+    /// <summary>Whether to draw the shared public section: the core sent one, and the flag is on.</summary>
+    public bool ShowsPublicSharedLists => PublicSectionsAllowed && PublicSharedLists.Count > 0;
+
+    /// <summary>Whether to draw the suggested public section.</summary>
+    public bool ShowsPublicLists => PublicSectionsAllowed && PublicLists.Count > 0;
+
+    /// <summary>Whether "See all" follows the shared section's rows: the core's answer.</summary>
+    public bool PublicSharedListsSeeAll => ShowsPublicSharedLists && _publicSharedSeeAll;
+
+    /// <summary>Whether "See all" follows the suggested section's rows.</summary>
+    public bool PublicListsSeeAll => ShowsPublicLists && _publicSeeAll;
+
+    private void RaisePublic()
+    {
+        Raise(nameof(ShowsPublicSharedLists));
+        Raise(nameof(ShowsPublicLists));
+        Raise(nameof(PublicSharedListsSeeAll));
+        Raise(nameof(PublicListsSeeAll));
+    }
+
+    /// <summary>The row of the sidebar's section grid that My Tasks sits in (task cba2b772).</summary>
+    public int MyTasksRow => _rows[0];
+
+    /// <summary>The row the Favourites section sits in.</summary>
+    public int FavoritesRow => _rows[1];
+
+    /// <summary>The row the Lists section sits in.</summary>
+    public int ListsRow => _rows[2];
+
+    /// <summary>The row the Projects section sits in.</summary>
+    public int ProjectsRow => _rows[3];
+
+    /// <summary>The row the shared public section sits in.</summary>
+    public int PublicSharedListsRow => _rows[4];
+
+    /// <summary>The row the suggested public section sits in.</summary>
+    public int PublicListsRow => _rows[5];
+
+    /// <summary>
+    /// Place each section where the core's <c>order</c> puts it (task cba2b772, core ADEV-1042).
+    /// </summary>
+    /// <remarks>
+    /// A name in the order that this shell has no section for takes no row. A section the order
+    /// leaves out goes after the ones it names, so no section can be lost. The rows are ranks,
+    /// 0 to 5, so the grid needs only six.
+    /// </remarks>
+    private void Arrange(IReadOnlyList<string> order)
+    {
+        int Rank(int drawn)
+        {
+            var named = order.Select((name, at) => (name, at))
+                .FirstOrDefault(entry => entry.name == DrawnSections[drawn]);
+            return named.name is null ? order.Count + drawn : named.at;
+        }
+
+        var ranked = Enumerable.Range(0, DrawnSections.Length).OrderBy(Rank).ToList();
+        var rows = new int[DrawnSections.Length];
+        for (var row = 0; row < ranked.Count; row++)
+        {
+            rows[ranked[row]] = row;
+        }
+        if (rows.SequenceEqual(_rows))
+        {
+            return;
+        }
+        _rows = rows;
+        Raise(nameof(MyTasksRow));
+        Raise(nameof(FavoritesRow));
+        Raise(nameof(ListsRow));
+        Raise(nameof(ProjectsRow));
+        Raise(nameof(PublicSharedListsRow));
+        Raise(nameof(PublicListsRow));
     }
 
     /// <summary>The projects as the core last sent them, before the expansion is applied.</summary>

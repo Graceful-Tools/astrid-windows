@@ -3201,4 +3201,16 @@
   <data name="action_name_rename" xml:space="preserve">
     <value>{0} umbenennen</value>
   </data>
+  <data name="navigation_public_lists" xml:space="preserve">
+    <value>Öffentliche Listen</value>
+  </data>
+  <data name="navigation_public_shared_lists" xml:space="preserve">
+    <value>Öffentliche geteilte Listen</value>
+  </data>
+  <data name="navigation_see_all_collaborative" xml:space="preserve">
+    <value>Alle kollaborativen Listen anzeigen →</value>
+  </data>
+  <data name="navigation_see_all_suggested" xml:space="preserve">
+    <value>Alle vorgeschlagenen Listen anzeigen →</value>
+  </data>
 </root>
