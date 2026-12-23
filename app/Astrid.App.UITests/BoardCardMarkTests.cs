@@ -116,6 +116,28 @@ public sealed class BoardCardMarkTests
         Assert.True(blank.Count == 0, string.Join("; ", blank));
     }
 
+    /// <summary>
+    /// The picker on your own card draws its "Mark as done" row (task fd2cb71f).
+    /// </summary>
+    /// <remarks>
+    /// That row is built in code and looks up <c>LeadingControlSize</c> by name, so a wrong key
+    /// throws when the picker opens and at no earlier point. A task that is not yours asks first
+    /// and draws a different row, which is all the smoke test covers.
+    /// </remarks>
+    [Fact]
+    public void The_picker_on_your_own_card_draws_the_completion_row_task_fd2cb71f()
+    {
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.BoardWithEveryMark);
+        Thread.Sleep(1200);
+        OpenTheBoard(app);
+
+        app.Invoke($"Options for {Seeds.MineCardTitle}");
+
+        Assert.True(
+            app.Sees("Mark as done"),
+            $"the picker has no completion row; saw: {string.Join(", ", app.Names())}");
+    }
+
     internal static void OpenTheBoard(AstridApp app)
     {
         var walker = TreeWalker.ControlViewWalker;
