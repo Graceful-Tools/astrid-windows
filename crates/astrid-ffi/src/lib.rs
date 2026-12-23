@@ -459,6 +459,21 @@ mod tests {
         unsafe { astrid_stop(handle) };
     }
 
+    /// The pinned core passes the server's `public_lists` flag, which the shell's globe button is
+    /// gated on (task 01666956). Before the first fetch it is present and null, which the shell
+    /// reads as "show": a pin without the field would look the same to the shell for ever.
+    #[test]
+    fn features_answers_the_public_lists_flag_task_01666956() {
+        let handle = start_in_memory();
+        let answer = call_blocking(handle, r#"{"kind":"features"}"#);
+        assert_eq!(answer["ok"], true);
+        assert_eq!(
+            answer["value"].get("publicLists"),
+            Some(&serde_json::Value::Null)
+        );
+        unsafe { astrid_stop(handle) };
+    }
+
     /// A null handle from a shell that stopped the core and then clicked something has to be an
     /// answer, not a crash.
     #[test]

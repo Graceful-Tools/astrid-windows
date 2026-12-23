@@ -637,8 +637,8 @@ public sealed record Features
     [JsonPropertyName("taskCost")] public bool? TaskCost { get; init; }
 
     /// <summary>
-    /// The server's <c>public_lists</c> flag (web ADEV-884; task 01666956). Null until the core
-    /// passes it, and the server reads a missing row as on, so null is "show".
+    /// The server's <c>public_lists</c> flag (web ADEV-884; task 01666956). Null before the
+    /// first fetch and from a server that sends no such key; both read as on, so null is "show".
     /// </summary>
     [JsonPropertyName("publicLists")] public bool? PublicLists { get; init; }
 }
