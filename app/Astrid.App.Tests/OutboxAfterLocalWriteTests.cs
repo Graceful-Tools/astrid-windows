@@ -78,7 +78,8 @@ public sealed class OutboxAfterLocalWriteTests
 
         core.AnswerOk("outboxStats", new { hasUnsentWork = false });
         pauses.EndAll();
-        await posted.RunNextAsync(Briefly);
+        // Waited for, not hoped for: left behind on a slow machine, it is taken for the test's own.
+        Assert.True(await posted.RunNextAsync(Soon), "the opening commands were never followed by a read");
         return (core, shell, pauses, posted);
     }
 
