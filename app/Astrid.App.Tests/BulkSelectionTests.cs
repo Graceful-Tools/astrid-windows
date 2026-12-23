@@ -47,7 +47,7 @@ public sealed class BulkSelectionTests
             .AnswerOk("sync", new { fetched = false });
         var shell = new ShellViewModel(core, RunInline);
         await shell.StartAsync();
-        return (core, shell, new ShortcutDispatcher(core, shell));
+        return (core, shell, new ShortcutDispatcher(shell));
     }
 
     private static JsonElement LastSent(FakeCore core, string kind) =>

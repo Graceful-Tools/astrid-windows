@@ -73,7 +73,7 @@ public sealed partial class ShellPage : UserControl
             core, Post, DevicePreferences.ForThisDevice(),
             WindowsHelloPasskeys.ForThisWindow(() => App.MainWindowHandle));
         _reminders = new Reminders(Shell, Post);
-        _shortcuts = new ShortcutDispatcher(core, Shell);
+        _shortcuts = new ShortcutDispatcher(Shell);
         Shell.PaletteCommandRequested += OnPaletteCommand;
         _shortcuts.ShellActionRequested += OnShellAction;
         // Bulk delete asks once, with the count (task ea9b2075); the row menu takes the same path.

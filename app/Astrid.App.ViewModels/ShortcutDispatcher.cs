@@ -23,9 +23,9 @@ public sealed class ShortcutDispatcher
     private readonly IAstridCore _core;
     private readonly ShellViewModel _shell;
 
-    public ShortcutDispatcher(IAstridCore core, ShellViewModel shell)
+    public ShortcutDispatcher(ShellViewModel shell)
     {
-        _core = core;
+        _core = shell.Core;
         _shell = shell;
     }
 

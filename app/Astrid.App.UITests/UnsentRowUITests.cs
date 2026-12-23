@@ -9,7 +9,8 @@ namespace Astrid.App.UITests;
 /// </summary>
 /// <remarks>
 /// That the window says Offline is asked first: no pass has reached a server, so the task really is
-/// unsent, without which a row that says nothing proves nothing.
+/// unsent, without which a row that says nothing proves nothing. The header is where it is said, and
+/// a pass is a minute away, so seeing it there means the write itself was noticed (task 684feb8a).
 /// </remarks>
 [Collection("ui")]
 public sealed class UnsentRowUITests
@@ -33,6 +34,9 @@ public sealed class UnsentRowUITests
 
         Assert.True(app.Sees(Title), $"the new task never appeared; saw: {string.Join(", ", app.Names())}");
         Assert.True(app.Sees("Offline"), $"the window is not offline; saw: {string.Join(", ", app.Names())}");
+
+        Assert.True(app.Sees(Unsent),
+            $"the header never said there is something to send (task 684feb8a); saw: {string.Join(", ", app.Names())}");
 
         using var shot = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle));
         var png = shot.IsBlank()

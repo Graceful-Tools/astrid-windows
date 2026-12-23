@@ -22,7 +22,19 @@ namespace Astrid.App.ViewModels;
 /// </remarks>
 public sealed class ShellViewModel : ObservableObject, IDisposable
 {
+    /// <summary>
+    /// How long after the last command the Outbox is re-read (task 684feb8a): long enough for a
+    /// write that is delivered at once to be gone, so "not synced yet" does not blink while online.
+    /// </summary>
+    public static readonly TimeSpan OutboxSettle = TimeSpan.FromSeconds(1);
+
+    /// <summary>The core, watched: each answer asks for the Outbox to be re-read.</summary>
     private readonly IAstridCore _core;
+    /// <summary>The same core unwatched, for the re-read itself, which must not ask for another.</summary>
+    private readonly IAstridCore _unwatchedCore;
+    private readonly Func<Task> _outboxSettle;
+    /// <summary>Counts answered commands, so only the pause after the last one ends in a read.</summary>
+    private int _commandsAnswered;
     /// <summary>The task whose row was last chosen, by tap or by moving the selection.</summary>
     private string? _lastSelectedRowId;
     private readonly Action<Func<Task>> _post;
@@ -78,12 +90,20 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// Windows Hello, passed through to the Account page (task e61a3e60). Optional, and nothing
     /// else in the window reads it.
     /// </param>
+    /// <param name="outboxSettle">
+    /// The pause between the last command and re-reading the Outbox (task 684feb8a). Given by a test
+    /// that wants to say when it ends; otherwise <see cref="OutboxSettle"/>.
+    /// </param>
     public ShellViewModel(
         IAstridCore core,
         Action<Func<Task>> post,
         IDevicePreferences? device = null,
-        IPasskeyCeremony? passkeys = null)
+        IPasskeyCeremony? passkeys = null,
+        Func<Task>? outboxSettle = null)
     {
+        _unwatchedCore = core;
+        _outboxSettle = outboxSettle ?? (() => Task.Delay(OutboxSettle));
+        core = new WatchedCore(core, () => _ = RereadOutboxOnceSettledAsync());
         _core = core;
         _post = post;
         _device = device ?? NoDevicePreferences.Instance;
@@ -214,6 +234,12 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// on screen, because one that failed to appear is still owed.
     /// </remarks>
     public event Action<IReadOnlyList<Reminder>>? RemindersDue;
+
+    /// <summary>
+    /// The core as this window asks it. Anything that sends commands for the window sends them
+    /// here, so a write made anywhere is one the header hears about (task 684feb8a).
+    /// </summary>
+    public IAstridCore Core => _core;
 
     public SidebarViewModel Sidebar { get; }
 
@@ -1691,10 +1717,29 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
 
     public async Task RefreshOutboxAsync(CancellationToken cancellationToken = default)
     {
-        var response = await _core.CallAsync(Commands.OutboxStats(), cancellationToken);
+        var response = await _unwatchedCore.CallAsync(Commands.OutboxStats(), cancellationToken);
         var stats = response.Read<OutboxStats>();
         HasUnsentWork = stats?.HasUnsentWork ?? false;
         RetryableRefusedWrites = stats?.Retryable ?? 0;
+    }
+
+    /// <summary>
+    /// Re-read the Outbox a moment after the last of a run of commands (task 684feb8a).
+    /// </summary>
+    /// <remarks>
+    /// The core says when it has delivered something, and nothing when a write is only journalled:
+    /// offline, the header kept quiet about a task just typed until the next pass. The pause is for
+    /// the other case, a write delivered at once, which should never be drawn as unsent.
+    /// </remarks>
+    private async Task RereadOutboxOnceSettledAsync()
+    {
+        var mine = Interlocked.Increment(ref _commandsAnswered);
+        await _outboxSettle().ConfigureAwait(false);
+        // Signed out, the journal is not this window's to speak of; signing in reads it again.
+        if (mine == Volatile.Read(ref _commandsAnswered) && !SignIn.NeedsSignIn)
+        {
+            Want(Pending.Outbox);
+        }
     }
 
     /// <summary>
@@ -1866,15 +1911,26 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
             return;
         }
 
+        Pending wanted;
+        lock (_pendingGate)
+        {
+            // None is a change this build does not draw anything for. The next sync carries it.
+            wanted = WantedBy(notification);
+        }
+        Want(wanted);
+    }
+
+    /// <summary>Mark part of the window stale, and post the drain that redraws it.</summary>
+    private void Want(Pending wanted)
+    {
+        if (_disposed || wanted == Pending.None)
+        {
+            return;
+        }
+
         bool schedule;
         lock (_pendingGate)
         {
-            var wanted = WantedBy(notification);
-            if (wanted == Pending.None)
-            {
-                // A change this build does not draw anything for. The next sync carries it.
-                return;
-            }
             _pending |= wanted;
             // Only one drain in flight: the rest of the run joins the one already posted.
             schedule = !_drainScheduled;

@@ -206,7 +206,7 @@ public sealed class BoardBulkSelectionTests
         var shell = new ShellViewModel(core, RunInline);
         await shell.StartAsync();
         await shell.ShowBoardAsync(true);
-        var keys = new ShortcutDispatcher(core, shell);
+        var keys = new ShortcutDispatcher(shell);
         shell.Board.SelectCard("ready-0");
         shell.Board.ExtendSelectionTo("ready-2");
         core.AnswerOk("resolveShortcut", new { action = "priorityHigh" });

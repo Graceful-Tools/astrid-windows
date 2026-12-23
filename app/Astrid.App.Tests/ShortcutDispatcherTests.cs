@@ -45,7 +45,7 @@ public sealed class ShortcutDispatcherTests
             .AnswerOk("sync", new { fetched = false });
         var shell = new ShellViewModel(core, RunInline);
         await shell.StartAsync();
-        return (core, shell, new ShortcutDispatcher(core, shell));
+        return (core, shell, new ShortcutDispatcher(shell));
     }
 
     [Fact]
