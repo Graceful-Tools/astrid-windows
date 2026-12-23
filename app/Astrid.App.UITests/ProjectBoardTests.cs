@@ -258,6 +258,13 @@ public sealed class ProjectBoardTests
         _output.WriteLine($"Lists {lists}, Public Shared Lists {shared}, Public Lists {suggested}");
         Assert.True(lists.Y < shared.Y && shared.Y < suggested.Y,
             "Lists, then the shared section, then the suggested one, in the core's order");
+
+        // The by-eye half, left in the system temp directory as the Projects test leaves its own.
+        using var shot = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle));
+        var path = shot.SavePng(Path.Combine(
+            Path.GetTempPath(), $"astrid-public-sidebar-{Environment.ProcessId}.png"));
+        _output.WriteLine($"screenshot: {path}");
+        Assert.False(shot.IsBlank(), "the window actually drew something");
     }
 
     /// <summary>
