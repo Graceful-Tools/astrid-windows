@@ -278,6 +278,13 @@ public sealed partial class TaskRowsView : UserControl
         }
     }
 
+    /// <summary>"Connect to use": the picker goes, and the settings open on agents (task dc2985af).</summary>
+    private void OnConnectAgent(object sender, RoutedEventArgs args)
+    {
+        QuickAddSettingsFlyout.Hide();
+        Shell.ShowAgentSettings();
+    }
+
     private async void OnQuickAddKeyDown(object sender, KeyRoutedEventArgs args)
     {
         if (args.Key != VirtualKey.Enter)
@@ -342,7 +349,7 @@ public sealed partial class TaskRowsView : UserControl
         }
         if (await Shell.Tasks.ActivateLeadingAsync(taskId) == LeadingOutcome.OpenPicker)
         {
-            LeadingPickerFlyout.ShowAt(mark, Shell.Tasks.LeadingPicker);
+            LeadingPickerFlyout.ShowAt(mark, Shell.Tasks.LeadingPicker, Shell.ShowAgentSettings);
         }
     }
 

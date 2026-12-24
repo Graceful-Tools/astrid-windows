@@ -3220,6 +3220,9 @@
   <data name="navigation_see_all_suggested" xml:space="preserve">
     <value>Voir toutes les listes suggérées →</value>
   </data>
+  <data name="tasks_agent_connect_to_use" xml:space="preserve">
+    <value>Connecter pour utiliser</value>
+  </data>
   <data name="navigation_hide_section" xml:space="preserve">
     <value>Masquer {0}</value>
   </data>

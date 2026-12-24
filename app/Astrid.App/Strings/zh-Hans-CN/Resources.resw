@@ -3220,6 +3220,9 @@
   <data name="navigation_see_all_suggested" xml:space="preserve">
     <value>查看所有推荐清单 →</value>
   </data>
+  <data name="tasks_agent_connect_to_use" xml:space="preserve">
+    <value>连接后使用</value>
+  </data>
   <data name="navigation_hide_section" xml:space="preserve">
     <value>隐藏{0}</value>
   </data>

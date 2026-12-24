@@ -122,6 +122,12 @@ public sealed partial class SettingsView : UserControl
         SettingsLoading = true;
         try
         {
+            // Opens on the first page every time, unless something asked for another. A screen that
+            // reopens three pages deep in whatever was last poked at is a screen you have to
+            // navigate out of before you can use. Before the loading, not after it: the page asked
+            // for should not wait on the server, nor pull away somebody who has already moved on.
+            var page = OpenOnAsync(Shell.SettingsPage);
+
             // The account reads from the cache before it asks the server, so the first page has
             // something to draw at once. The other answers are the server's, belong to pages
             // further down, and do not depend on each other — so they are asked for together
@@ -135,11 +141,8 @@ public sealed partial class SettingsView : UserControl
                 Shell.Settings.Agents.LoadWebhookAsync());
             await Shell.LoadSettingsAsync();
             await others;
+            await page;
             RemindersSection.ShowLoaded();
-            // Opens on the first page every time. A screen that reopens three pages deep in
-            // whatever was last poked at is a screen you have to navigate out of before you can use.
-            SettingsSections.SelectedIndex = 0;
-            ShowSettingsSection("Account");
         }
         finally
         {
@@ -208,6 +211,25 @@ public sealed partial class SettingsView : UserControl
             await Windows.System.Launcher.LaunchUriAsync(new Uri(door));
             return;
         }
+        await ShowPageAsync(section);
+    }
+
+    /// <summary>Land on a page as the settings open, with its card chosen in the hub.</summary>
+    private Task OpenOnAsync(string section)
+    {
+        var card = SettingsSections.Items.OfType<FrameworkElement>()
+            .First(item => item.Tag as string == section);
+        if (ReferenceEquals(SettingsSections.SelectedItem, card))
+        {
+            return ShowPageAsync(section);
+        }
+        // Choosing the card shows its page, the same as a click on it.
+        SettingsSections.SelectedItem = card;
+        return Task.CompletedTask;
+    }
+
+    private async Task ShowPageAsync(string section)
+    {
         ShowSettingsSection(section);
 
         // Loaded when its page is opened rather than when the settings are: it is a network round

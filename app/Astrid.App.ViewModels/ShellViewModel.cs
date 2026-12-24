@@ -586,13 +586,25 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         private set => Set(ref _isSettingsOpen, value);
     }
 
+    /// <summary>The page the settings open on: the first, unless something asked for another.</summary>
+    public string SettingsPage { get; private set; } = FirstSettingsPage;
+
+    private const string FirstSettingsPage = "Account";
+
     /// <summary>Open or close the settings. Opening shuts the palette: one thing over the window at a time.</summary>
-    public void ShowSettings(bool open)
+    public void ShowSettings(bool open) => ShowSettings(open, FirstSettingsPage);
+
+    /// <summary>Open the settings on Agents &amp; Connections, where an agent gets a connection (task dc2985af).</summary>
+    public void ShowAgentSettings() => ShowSettings(true, "Agents");
+
+    private void ShowSettings(bool open, string page)
     {
         if (open)
         {
             IsPaletteOpen = false;
         }
+        // Before the flag: the view reads the page when the flag goes up.
+        SettingsPage = page;
         IsSettingsOpen = open;
     }
 

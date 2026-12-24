@@ -6,8 +6,9 @@ using Xunit;
 namespace Astrid.App.UITests;
 
 /// <summary>
-/// An agent with no connection is drawn disabled, with the reason, in every assignee picker, and
-/// the connected agent beside it can still be picked (task 576681f3).
+/// An agent with no connection is drawn disabled in every assignee picker, and the connected agent
+/// beside it can still be picked (task 576681f3). Its "Connect to use" opens the settings on the
+/// agents page (task dc2985af).
 /// </summary>
 [Collection("ui")]
 public sealed class UnconnectedAgentPickerTests
@@ -39,7 +40,7 @@ public sealed class UnconnectedAgentPickerTests
         }
 
         app.Invoke(opener);
-        Assert.True(app.Sees("Not connected"),
+        Assert.True(app.Sees("Connect to use"),
             $"{surface} does not say why; saw: {string.Join(", ", app.Names())}");
 
         using (var shot = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle)))
@@ -52,6 +53,17 @@ public sealed class UnconnectedAgentPickerTests
             $"{surface}: an agent with no connection can be picked");
         Assert.True(RowOf(app, Seeds.ConnectedAgentName).Current.IsEnabled,
             $"{surface}: a connected agent cannot be picked");
+
+        app.Invoke("Connect to use");
+        Assert.True(app.Sees("Provider keys"),
+            $"{surface}: the link did not open the agents page; saw: {string.Join(", ", app.Names())}");
+        Assert.False(app.Sees("Connect to use", timeoutMilliseconds: 500),
+            $"{surface}: the picker is still open over the settings");
+        using (var page = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle)))
+        {
+            _output.WriteLine("screenshot: " + page.SavePng(Path.Combine(
+                AppContext.BaseDirectory, $"unconnected-agent-{surface}-settings-dc2985af.png")));
+        }
         Assert.False(File.Exists(app.CrashLogPath), "the app crashed");
     }
 

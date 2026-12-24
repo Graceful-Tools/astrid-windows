@@ -8,7 +8,8 @@ namespace Astrid.App.Tests;
 
 /// <summary>
 /// An agent with no connection is drawn in the assignee pickers and cannot be picked
-/// (task <c>576681f3</c>, core ADEV-1123).
+/// (task <c>576681f3</c>, core ADEV-1123). Under it, "Connect to use" opens the agents page (task
+/// <c>dc2985af</c>).
 /// </summary>
 /// <remarks>
 /// The core answers <c>isAssignable</c> on every option; the shell only reads it. Four places draw
@@ -35,23 +36,44 @@ public sealed class UnconnectedAgentAssigneeTests
     [InlineData("TaskDetailPane.xaml", "OnAssigneeChosen")]
     [InlineData("TaskRowsView.xaml", "OnQuickAddAssigneeChosen")]
     [InlineData("BoardView.xaml", "OnColumnAssigneeChosen")]
-    public void Task576681f3_the_picker_row_is_disabled_by_the_flag_and_says_why(string view, string click)
+    public void Task576681f3_the_picker_row_is_disabled_by_the_flag(string view, string click)
     {
-        var row = XDocument.Load(AppPath("Views", view))
+        var row = Template(view).Elements().Single(element => element.Name.LocalName == "Button");
+
+        Assert.Equal(click, (string?)row.Attribute("Click"));
+        Assert.Equal("{x:Bind IsAssignable}", (string?)row.Attribute("IsEnabled"));
+    }
+
+    /// <summary>
+    /// The link is the row's neighbour, never its child: nothing inside a disabled button can be
+    /// pressed, so a link in there would be drawn and dead.
+    /// </summary>
+    [Theory]
+    [InlineData("TaskDetailPane.xaml")]
+    [InlineData("TaskRowsView.xaml")]
+    [InlineData("BoardView.xaml")]
+    public void Taskdc2985af_the_connect_link_stands_outside_the_disabled_row(string view)
+    {
+        var link = Template(view).Elements().Single(element => element.Name.LocalName == "HyperlinkButton");
+
+        Assert.Equal("{x:Bind UnassignableKey, Converter={StaticResource PickTitle}}",
+            (string?)link.Attribute("Content"));
+        Assert.Equal("{x:Bind IsAssignable, Converter={StaticResource NotVisible}}",
+            (string?)link.Attribute("Visibility"));
+        Assert.Equal("OnConnectAgent", (string?)link.Attribute("Click"));
+
+        var code = File.ReadAllText(AppPath("Views", view + ".cs"));
+        Assert.Contains("Shell.ShowAgentSettings()", code);
+    }
+
+    /// <summary>What a picker draws for one option: the panel its template holds.</summary>
+    private static XElement Template(string view) =>
+        XDocument.Load(AppPath("Views", view))
             .Descendants()
             .Single(element => element.Name.LocalName == "DataTemplate"
                 && (string?)element.Attribute(Xaml + "DataType") == "bindings:AssigneeOption")
             .Elements()
             .Single();
-
-        Assert.Equal(click, (string?)row.Attribute("Click"));
-        Assert.Equal("{x:Bind IsAssignable}", (string?)row.Attribute("IsEnabled"));
-
-        var reason = row.Descendants().Single(element =>
-            (string?)element.Attribute("Text") == "{x:Bind UnassignableKey, Converter={StaticResource PickTitle}}");
-        Assert.Equal("{x:Bind IsAssignable, Converter={StaticResource NotVisible}}",
-            (string?)reason.Attribute("Visibility"));
-    }
 
     [Fact]
     public void Task576681f3_the_leading_marks_popover_honours_the_flag_too()
@@ -59,7 +81,12 @@ public sealed class UnconnectedAgentAssigneeTests
         var flyout = File.ReadAllText(AppPath("Views", "LeadingPickerFlyout.cs"));
 
         Assert.Contains("IsEnabled = option.IsAssignable", flyout);
-        Assert.Contains("Heading(option.UnassignableKey)", flyout);
+        Assert.Contains("Strings.Get(option.UnassignableKey)", flyout);
+        Assert.Contains("connectAgent()", flyout);
+        foreach (var view in new[] { "TaskRowsView.xaml.cs", "BoardView.xaml.cs" })
+        {
+            Assert.Contains("LeadingPicker, Shell.ShowAgentSettings)", File.ReadAllText(AppPath("Views", view)));
+        }
     }
 
     /// <summary>Web's wording, by the core's key, so it is translated wherever the app is.</summary>
@@ -67,7 +94,7 @@ public sealed class UnconnectedAgentAssigneeTests
     public void Task576681f3_the_reason_is_a_word_the_app_has()
     {
         var key = new AssigneeOption().UnassignableKey;
-        Assert.Equal("agents.status.not_connected", key);
+        Assert.Equal("tasks.agent_connect_to_use", key);
 
         foreach (var language in Directory.GetDirectories(AppPath("Strings")))
         {

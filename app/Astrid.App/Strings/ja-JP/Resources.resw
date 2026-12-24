@@ -3220,6 +3220,9 @@
   <data name="navigation_see_all_suggested" xml:space="preserve">
     <value>すべての推奨リストを見る →</value>
   </data>
+  <data name="tasks_agent_connect_to_use" xml:space="preserve">
+    <value>接続して使う</value>
+  </data>
   <data name="navigation_hide_section" xml:space="preserve">
     <value>{0}を隠す</value>
   </data>

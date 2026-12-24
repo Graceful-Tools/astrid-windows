@@ -265,9 +265,17 @@
         <Setter Property="Margin" Value="0,0,8,0" />
     </Style>
 
-    <!-- Why an assignee row cannot be picked, under the name (task 576681f3). -->
-    <Style x:Key="AssigneeReasonStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
-        <Setter Property="Foreground" Value="{ThemeResource AstridTextMuted}" />
+    <!--
+        "Connect to use", under the name of an agent that cannot be picked (task dc2985af). The
+        side padding is a button's own, so the words start where a row's name does; the second
+        style adds the glyph column (24) and its gap (8) for the pickers that draw one.
+    -->
+    <Style x:Key="AssigneeConnectStyle" TargetType="HyperlinkButton" BasedOn="{StaticResource DefaultHyperlinkButtonStyle}">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="11,2,11,4" />
+    </Style>
+    <Style x:Key="AssigneeConnectUnderNameStyle" TargetType="HyperlinkButton" BasedOn="{StaticResource AssigneeConnectStyle}">
+        <Setter Property="Margin" Value="32,0,0,0" />
     </Style>
 
     <!--

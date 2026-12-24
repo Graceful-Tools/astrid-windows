@@ -712,6 +712,13 @@ public sealed partial class TaskDetailPane : UserControl
         await Shell.Detail.ChooseAssigneeAsync(userId);
     }
 
+    /// <summary>"Connect to use": the picker goes, and the settings open on agents (task dc2985af).</summary>
+    private void OnConnectAgent(object sender, RoutedEventArgs args)
+    {
+        AssigneeFlyout.Hide();
+        Shell.ShowAgentSettings();
+    }
+
     // ── What a task is waiting on (task 69a840a4) ───────────────────────────────────────────
 
     /// <summary>

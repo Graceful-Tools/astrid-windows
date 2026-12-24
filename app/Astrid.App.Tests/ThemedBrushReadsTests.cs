@@ -56,6 +56,7 @@ public sealed class ThemedBrushReadsTests
         ["AstridOceanVeil"] = "App.xaml's root dictionary: the chrome over the wash, and Ocean is always light (ff134135)",
         ["AstridListDefaultColor"] = "App.xaml's root dictionary: a list palette colour, the same in every appearance (c4174b14)",
         ["AccentButtonStyle"] = "a WinUI Style, not a brush; its own setters resolve per theme",
+        ["AssigneeConnectStyle"] = "ShellResources.xaml's root: a Style that sets a size and a padding; its colours are WinUI's own link's (dc2985af)",
         ["LeadingControlSize"] = "ShellResources.xaml's root: a size, not a brush, one value in every appearance (fd2cb71f)",
     };
 

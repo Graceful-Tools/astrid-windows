@@ -2634,8 +2634,11 @@ public sealed record AssigneeOption
     /// </summary>
     [JsonPropertyName("isAssignable")] public bool IsAssignable { get; init; } = true;
 
-    /// <summary>Why a row that is not <see cref="IsAssignable"/> cannot be picked, in web's words.</summary>
-    [JsonIgnore] public string UnassignableKey => "agents.status.not_connected";
+    /// <summary>
+    /// What a row that is not <see cref="IsAssignable"/> says, in web's words: the link to the page
+    /// where the agent gets a connection (task dc2985af).
+    /// </summary>
+    [JsonIgnore] public string UnassignableKey => "tasks.agent_connect_to_use";
 
     /// <summary>
     /// What to put on the row: the person's name, or the key the unassigned word lives under.
