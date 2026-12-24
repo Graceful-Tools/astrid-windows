@@ -34,7 +34,7 @@ public sealed class ComposerTests
     }
 
     [Fact]
-    public async Task A_list_of_your_own_adds_says_the_short_prompt_and_opens_the_new_task_task_1c84c554()
+    public async Task A_list_of_your_own_adds_says_the_lists_prompt_and_opens_the_new_task_task_1c84c554()
     {
         var core = new FakeCore()
             .AnswerOk("rowsForList", NoRows())
@@ -43,7 +43,7 @@ public sealed class ComposerTests
         var view = await Open(core);
 
         Assert.True(view.ComposerCanAdd);
-        Assert.Equal("tasks.addTaskShort", view.Composer.Placeholder.Key);
+        Assert.Equal("tasks.addTaskPlaceholder", view.Composer.Placeholder.Key);
         Assert.True(view.Composer.OpensCreatedTask);
         Assert.Equal(["who", "priority", "due"], view.Composer.Rows.Select(row => row.Id));
     }
@@ -87,7 +87,7 @@ public sealed class ComposerTests
 
         view.SetComposerWidth(wide: false);
 
-        Assert.Equal("tasks.addTaskShort", view.Composer.Placeholder.Key);
+        Assert.Equal("tasks.addTaskPlaceholder", view.Composer.Placeholder.Key);
     }
 
     [Fact]

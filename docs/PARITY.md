@@ -147,6 +147,10 @@ A board has no full screen since core ADEV-1159 (task `b21df69a`): the messages 
 The sidebar's and the messages' toggles are the rails at the window's
 edges.
 
+**The add-task box stays at the top of the list**, as the Mac's does. For a `regular` window the core's
+`composer` answers `columnFooter`, which is the iPad's bar (core ADEV-1156). This shell takes that
+answer's words ("Add a task...") and not its place (task `b21df69a`).
+
 **List rows and the sidebar: what differs from the Mac on purpose** (task 43ab450c, from the same
 comparison). Two differences were changed: a row's title is now `type.compact.row-title` (14 at
 Medium, 500, which is the token and not the Mac's semibold), and a sidebar count is web's capsule
