@@ -19,7 +19,8 @@ public sealed class SurfaceHeaderTests
 {
     private static readonly Action<Func<Task>> RunInline = work => work().GetAwaiter().GetResult();
 
-    private static object NoRows() => new { total = 0, offset = 0, rows = Array.Empty<object>() };
+    private static object NoRows(bool filtered = false) =>
+        new { total = 0, offset = 0, isFiltered = filtered, rows = Array.Empty<object>() };
 
     private static object Members(string privacy, bool canManage, params string[] members) => new
     {
@@ -34,17 +35,18 @@ public sealed class SurfaceHeaderTests
 
     /// <summary>A shell with one list open: in a project or not, and as the roster describes it.</summary>
     private static async Task<ShellViewModel> Open(string? projectId = null, object? members = null,
-        string listId = "l1")
+        string listId = "l1", bool filtered = false)
     {
         var core = new FakeCore()
             .AnswerOk("isSignedIn", new { signedIn = true, waitingForCallback = false })
             .AnswerOk("lists", new[] { new { id = "l1", name = "Garden", isFavorite = false, projectId } })
-            .AnswerOk("rowsForList", NoRows())
-            .AnswerOk("rowsForList", NoRows())
+            .AnswerOk("rowsForList", NoRows(filtered))
+            .AnswerOk("rowsForList", NoRows(filtered))
             .AnswerOk("outboxStats", new { hasUnsentWork = false })
             .AnswerOk("sync", new { fetched = false });
         var answer = members ?? Members("SHARED", canManage: true, "me");
-        core.AnswerOk("listMembers", answer).AnswerOk("listMembers", answer);
+        // Twice for opening, and once more for a test that opens the settings.
+        core.AnswerOk("listMembers", answer).AnswerOk("listMembers", answer).AnswerOk("listMembers", answer);
         var shell = new ShellViewModel(core, RunInline);
         await shell.StartAsync();
         await shell.OpenListAsync(listId, "Garden");
@@ -58,6 +60,40 @@ public sealed class SurfaceHeaderTests
 
         Assert.True(shell.ShowsListSettings);
         Assert.True(shell.ShowsFilters);
+    }
+
+    /// <summary>
+    /// Filters say nothing about who may configure a list: the gear stays while they are on, and
+    /// opens the same tabs, Members and Admin among them (astrid-core ADEV-1191).
+    /// </summary>
+    [Theory]
+    [InlineData(true, new[] { "members", "insights", "admin", "projectAgents" })]
+    [InlineData(false, new[] { "members", "insights" })]
+    public async Task Filters_change_neither_the_gear_nor_what_it_opens_task_47f9f122(
+        bool canManage, string[] tabs)
+    {
+        foreach (var filtered in new[] { false, true })
+        {
+            using var shell = await Open(members: Members("SHARED", canManage, "me"), filtered: filtered);
+            Assert.Equal(filtered, shell.Tasks.IsFiltered);
+
+            Assert.True(shell.ShowsListSettings);
+            await shell.LoadListSettingsAsync();
+            Assert.Equal(tabs, shell.ListSettings.Tabs.Select(tab => tab.Id));
+        }
+    }
+
+    /// <summary>The gear is drawn one way: only the funnel beside it is tinted by the filters.</summary>
+    [Fact]
+    public void The_gear_never_turns_into_a_funnel_task_47f9f122()
+    {
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var gear = XDocument.Load(Path.Combine(LocalisationTests.AppDirectory(), "Views", "ListHeaderView.xaml"))
+            .Descendants()
+            .Single(element => (string?)element.Attribute(x + "Name") == "ListSettingsButton");
+
+        Assert.Equal("\uE713", (string?)gear.Attribute("Content"));
+        Assert.DoesNotContain(gear.Attributes(), attribute => attribute.Value.Contains("Filter"));
     }
 
     /// <summary>My Tasks has no list to configure: its gear opened the settings of no list.</summary>
