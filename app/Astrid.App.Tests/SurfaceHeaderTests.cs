@@ -154,6 +154,27 @@ public sealed class SurfaceHeaderTests
         Assert.False(shell.ShowsMessagesSwitch, "a project has no messages of its own");
     }
 
+    /// <summary>
+    /// A board has its list's header and nothing more: the messages pane's own button hides it, so
+    /// there is no full screen (core ADEV-1159, which came with task b21df69a's pin).
+    /// </summary>
+    [Theory]
+    [InlineData("list")]
+    [InlineData("project")]
+    public void A_board_has_the_same_controls_as_its_list_task_b21df69a(string surface)
+    {
+        IEnumerable<string> Controls(string view) => AstridClient.SurfaceHeader(new SurfaceHeaderInput
+        {
+            Surface = surface,
+            View = view,
+            CanManage = true,
+            HasBoard = true,
+            ProjectModeOffered = true,
+        }).Select(control => control.Id);
+
+        Assert.Equal(Controls("list"), Controls("board"));
+    }
+
     /// <summary>The header's buttons stand in the order the rule answers them.</summary>
     [Fact]
     public void The_controls_stand_in_the_rules_order_task_4bb4201f()
@@ -163,7 +184,7 @@ public sealed class SurfaceHeaderTests
             Surface = "project",
             View = "board",
         }).Select(control => control.Id).ToList();
-        Assert.Equal(["title", "viewSwitch", "fullScreen", "funnel", "gear"], answered);
+        Assert.Equal(["title", "viewSwitch", "funnel", "gear"], answered);
 
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var ids = new Dictionary<string, string>
@@ -171,8 +192,6 @@ public sealed class SurfaceHeaderTests
             ["ChatToggle"] = "viewSwitch",
             ["BoardToggle"] = "viewSwitch",
             ["ProjectBoardToggle"] = "viewSwitch",
-            ["BoardFullScreenButton"] = "fullScreen",
-            ["BoardExitFullScreenButton"] = "fullScreen",
             ["FilterButton"] = "funnel",
             ["ListSettingsButton"] = "gear",
         };

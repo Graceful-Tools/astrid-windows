@@ -151,38 +151,6 @@ public sealed class ProjectBoardTests
         Shoot(app, $"project-done-all-time-{board}");
     }
 
-    /// <summary>
-    /// A full-screen board takes the messages pane's width and gives it back (task 65edf788).
-    /// </summary>
-    [Fact]
-    public void A_full_screen_board_takes_the_messages_width_task_65edf788()
-    {
-        using var server = StubServer.Start()
-            .Route("/api/v1/projects/p1/board-rows", """{"listIds":["lios","lweb"]}""");
-        using var app = AstridApp.Launch(
-            signedIn: true, seed: Seeds.ProjectWithTwoLists, server: server);
-        Thread.Sleep(1200);
-        SelectAProjectList(app);
-        Assert.False(HeaderHas(app, "BoardFullScreenButton"), "a list view has no full screen");
-        app.Toggle("Project board");
-        Thread.Sleep(2000);
-        Assert.True(HeaderHas(app, "HideMessagesButton"), "the messages start beside the board");
-        Shoot(app, "board-beside-messages");
-
-        app.InvokeById("BoardFullScreenButton");
-        Thread.Sleep(800);
-        Assert.False(HeaderHas(app, "HideMessagesButton"), "the messages are still beside the board");
-        Assert.False(HeaderHas(app, "BoardFullScreenButton"));
-        Assert.True(app.FindById("BoardExitFullScreenButton", 500)?.Current.HasKeyboardFocus,
-            "the focus did not stay on the control that was pressed");
-        Shoot(app, "board-full-screen");
-
-        app.InvokeById("BoardExitFullScreenButton");
-        Thread.Sleep(800);
-        Assert.True(HeaderHas(app, "HideMessagesButton"), "the messages did not come back");
-        Assert.True(HeaderHas(app, "BoardFullScreenButton"));
-    }
-
     private static bool HeaderHas(AstridApp app, string automationId) =>
         app.FindById(automationId, 500) is { } found && !found.Current.IsOffscreen;
 

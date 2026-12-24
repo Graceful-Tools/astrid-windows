@@ -143,7 +143,7 @@ Mac's board callout is the one out of step there.
 things differ on purpose: a named list keeps its funnel, because list settings here have no Filters
 section for the gear to open; and a project has no gear, because there are no project settings here.
 Filters never change the gear or what it opens: only the funnel is tinted by them (task `47f9f122`).
-Full screen drops the messages pane beside a board and is remembered, as web's is (task `65edf788`).
+A board has no full screen since core ADEV-1159 (task `b21df69a`): the messages pane's own button hides it.
 The sidebar's and the messages' toggles are the rails at the window's
 edges.
 

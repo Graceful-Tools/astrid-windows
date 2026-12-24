@@ -155,26 +155,6 @@
                           Visibility="{x:Bind Shell.ShowsProjectBoardToggle, Mode=OneWay, Converter={StaticResource Visible}}"
                           Click="OnToggleProjectBoard" />
             <!--
-                Full screen: the board takes the messages pane's width (task 65edf788). The same
-                words and glyphs as the task pane's pair.
-            -->
-            <Button x:Uid="detail_full_screen" x:Name="BoardFullScreenButton"
-                    VerticalAlignment="Center"
-                    AutomationProperties.Name="Full screen"
-                    ToolTipService.ToolTip="Full screen"
-                    Content="&#xE740;"
-                    FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                    Visibility="{x:Bind Shell.CanEnterBoardFullScreen, Mode=OneWay, Converter={StaticResource Visible}}"
-                    Click="OnToggleBoardFullScreen" />
-            <Button x:Uid="detail_exit_full_screen" x:Name="BoardExitFullScreenButton"
-                    VerticalAlignment="Center"
-                    AutomationProperties.Name="Exit full screen"
-                    ToolTipService.ToolTip="Exit full screen"
-                    Content="&#xE73F;"
-                    FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                    Visibility="{x:Bind Shell.CanExitBoardFullScreen, Mode=OneWay, Converter={StaticResource Visible}}"
-                    Click="OnToggleBoardFullScreen" />
-            <!--
                 What the list is filtered and sorted by. The values come from the core,
                 which is the only place they are matched on — a filter set here means
                 the same thing on web and on the Mac, because it is the same string.

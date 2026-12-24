@@ -66,9 +66,6 @@ public sealed class DevicePreferences : IDevicePreferences
     /// <summary>Whether the messages pane is beside the work.</summary>
     public const string ChatOpen = "chatOpen";
 
-    /// <summary>Whether a board takes the messages pane's width as well (task 65edf788).</summary>
-    public const string BoardFullScreen = "boardFullScreen";
-
     /// <summary>
     /// The start of the key for a sidebar section the reader has hidden, by the core's name for
     /// the section (task b1e3c144, core D79). The same key on every client.

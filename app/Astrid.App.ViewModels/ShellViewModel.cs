@@ -72,7 +72,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     private bool _isProjectBoardView;
     private string? _listImageSource;
     private bool _isChatOpen;
-    private bool _isBoardFullScreen;
     private bool _isSidebarOpen;
     private bool _isPaletteOpen;
     private bool _isSettingsOpen;
@@ -111,7 +110,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         // layout is meant to read and what astrid-web's two hooks default to.
         _isSidebarOpen = _device.Flag(DevicePreferences.SidebarOpen, true);
         _isChatOpen = _device.Flag(DevicePreferences.ChatOpen, true);
-        _isBoardFullScreen = _device.Flag(DevicePreferences.BoardFullScreen, false);
         Sidebar = new SidebarViewModel(core, _device);
         Tasks = new TaskListViewModel(core);
         SignIn = new SignInViewModel(core);
@@ -414,7 +412,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     // - `sidebarToggle` is the sidebar's own rail, which stands in its place while it is hidden.
     // - `viewSwitch` is one button per view it can turn to: the messages, the board, the project.
     // - `funnel` and `gear` are themselves, with the two differences noted on each.
-    // - `fullScreen` is a pair, into it and out of it, as the task pane's is.
 
     private bool HasBoardToTurnTo =>
         ProjectModeEnabled && (OpenListHasBoard || IsProjectBoardView);
@@ -462,35 +459,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool ShowsListSettings => HasListGear;
 
-    /// <summary>Whether the board on screen has the messages pane's width too (task 65edf788).</summary>
-    /// <remarks>
-    /// Only where the rule offers the control, so the way back is always drawn: the setting is
-    /// remembered, and a list whose messages are hidden has no such control.
-    /// </remarks>
-    public bool CanExitBoardFullScreen => _isBoardFullScreen && HasControl("fullScreen");
-
-    /// <summary>Whether the header offers full screen: a board, not already in it.</summary>
-    public bool CanEnterBoardFullScreen => !_isBoardFullScreen && HasControl("fullScreen");
-
-    /// <summary>
-    /// Whether the messages are drawn beside the work: open, and not dropped by a full-screen board.
-    /// </summary>
-    public bool ShowsMessagesPane => IsChatOpen && !CanExitBoardFullScreen;
-
-    /// <summary>Whether the rail stands in the messages' place, holding the way back to them.</summary>
-    public bool ShowsMessagesRail => !IsChatOpen && !CanExitBoardFullScreen;
-
-    /// <summary>
-    /// Give the board the messages pane's width, or take it back, and remember which on this
-    /// device. The pane's own open or shut is not touched, so it comes back as it was.
-    /// </summary>
-    public void ShowBoardFullScreen(bool full)
-    {
-        _isBoardFullScreen = full;
-        _device.SetFlag(DevicePreferences.BoardFullScreen, full);
-        RaiseHeader();
-    }
-
     /// <summary>Something the header's rule asks about moved: redraw its controls.</summary>
     private void RaiseHeader()
     {
@@ -499,10 +467,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         Raise(nameof(ShowsMessagesSwitch));
         Raise(nameof(ShowsFilters));
         Raise(nameof(ShowsListSettings));
-        Raise(nameof(CanEnterBoardFullScreen));
-        Raise(nameof(CanExitBoardFullScreen));
-        Raise(nameof(ShowsMessagesPane));
-        Raise(nameof(ShowsMessagesRail));
     }
 
     /// <summary>Whether Google Tasks linking is offered (the <c>google_tasks</c> flag).</summary>
@@ -746,11 +710,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     public async Task ShowChatAsync(bool open, CancellationToken cancellationToken = default)
     {
         IsChatOpen = open;
-        // Asked for, so shown: a board in full screen would hide them again.
-        if (open && CanExitBoardFullScreen)
-        {
-            ShowBoardFullScreen(false);
-        }
         _device.SetFlag(DevicePreferences.ChatOpen, open);
         if (open)
         {
