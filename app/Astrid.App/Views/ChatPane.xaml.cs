@@ -48,12 +48,6 @@ public sealed partial class ChatPane : UserControl
     private async void OnShowChat(object sender, RoutedEventArgs args) =>
         await Shell.ShowChatAsync(true);
 
-    /// <summary>The status line in words. An agent the server did not name is Astrid.</summary>
-    internal static string StatusWords(string? key, string agentName) =>
-        key is null
-            ? string.Empty
-            : Strings.Get(key, agentName.Length > 0 ? agentName : BrandDefaults.AgentName);
-
     private SuggestionFlyout? _suggestions;
 
     /// <summary>The popup for <c>@person</c>, <c>#list</c> and <c>!task</c> (task dd6a4d23).</summary>

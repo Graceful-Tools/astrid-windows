@@ -5,6 +5,7 @@ namespace Astrid.App.ViewModels;
 /// <summary>
 /// The one line under a conversation that says where an agent's answer is (task b3ac35c9,
 /// ADEV-1288): "Astrid is working…", or that the message waits for the person's own computer.
+/// A task's comments have one too (task 7ef844c8), which only ever says somebody is working.
 /// </summary>
 /// <remarks>
 /// <para>

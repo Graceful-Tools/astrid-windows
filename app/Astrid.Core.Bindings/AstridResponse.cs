@@ -194,6 +194,9 @@ public sealed record ChangeNotification(
     /// <summary>The conversation an <c>agentTyping</c> or <c>chatComputer</c> change is about.</summary>
     public string? ChannelId { get; init; }
 
+    /// <summary>For <c>agentTyping</c>, the task whose comments it is about (task 7ef844c8). Null in a conversation.</summary>
+    public string? TaskId { get; init; }
+
     /// <summary>For <c>agentTyping</c>, who (task b3ac35c9). Null when the server did not say.</summary>
     public string? AgentName { get; init; }
 
@@ -217,6 +220,7 @@ public sealed record ChangeNotification(
             return new ChangeNotification(change ?? "unknown", id, taskIds, live, listIds)
             {
                 ChannelId = ReadFirst(root, "channelId"),
+                TaskId = ReadFirst(root, "taskId"),
                 AgentName = ReadFirst(root, "agentName"),
                 Active = root.TryGetProperty("active", out var active)
                     && active.ValueKind == JsonValueKind.True,

@@ -91,6 +91,13 @@ internal sealed class FakeCore : IAstridCore
             ChannelId = channelId, AgentName = agentName, Active = active,
         });
 
+    /// <summary>Deliver an <c>agentTyping</c> change for a task's comments (task 7ef844c8).</summary>
+    public void NotifyTaskTyping(string taskId, string? agentName, bool active) =>
+        Changed?.Invoke(new ChangeNotification("agentTyping", taskId)
+        {
+            TaskId = taskId, AgentName = agentName, Active = active,
+        });
+
     /// <summary>Deliver a <c>stream</c> change: the live stream connected, or dropped.</summary>
     /// <remarks>The core says each edge once, never once per frame.</remarks>
     public void NotifyStream(bool live) =>

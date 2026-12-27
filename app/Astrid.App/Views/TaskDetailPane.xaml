@@ -1576,6 +1576,9 @@
                 BorderThickness="0,1,0,0"
                 BorderBrush="{ThemeResource AstridBorder}">
             <StackPanel Spacing="{StaticResource AstridSpace8}">
+                <!-- An agent is working on an answer to the comments (task 7ef844c8). -->
+                <views:ReplyStatusLine Status="{x:Bind Shell.Detail.ReplyStatus}"
+                                       Visibility="{x:Bind Shell.Detail.ReplyStatus.IsShown, Mode=OneWay, Converter={StaticResource Visible}}" />
                 <Grid ColumnSpacing="{StaticResource AstridSpace8}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />

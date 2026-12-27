@@ -69,9 +69,11 @@ public sealed class TaskDetailViewModel : ObservableObject
     /// <summary>A move into Waiting that is waiting on a date or a task (task 7462618e).</summary>
     private readonly PendingWait _pendingWait;
 
-    public TaskDetailViewModel(IAstridCore core)
+    /// <param name="wait">The clock an agent's status runs out by. A test passes its own.</param>
+    public TaskDetailViewModel(IAstridCore core, Func<TimeSpan, Task>? wait = null)
     {
         _core = core;
+        ReplyStatus = new ChatReplyStatus(wait);
         _pendingWait = new PendingWait(() => Raise(nameof(WaitPrompt)));
         // Every path that fills the thread goes through Replace on Comments, so following that
         // collection is how the filtered view stays true without each caller remembering it.
@@ -161,6 +163,46 @@ public sealed class TaskDetailViewModel : ObservableObject
     public ObservableCollection<AssigneeOption> Assignees { get; } = [];
 
     public ObservableCollection<CommentSummary> Comments { get; } = [];
+
+    /// <summary>Whether an agent is working on an answer to these comments (task 7ef844c8).</summary>
+    public ChatReplyStatus ReplyStatus { get; }
+
+    /// <summary>An agent began or stopped an answer somewhere. Only the open task's is drawn.</summary>
+    public void AgentTyping(string? taskId, string? agentName, bool active)
+    {
+        if (taskId is null || taskId != TaskId)
+        {
+            return;
+        }
+        if (active)
+        {
+            _ = ReplyStatus.StartedAsync(agentName);
+        }
+        else
+        {
+            ReplyStatus.Stopped();
+        }
+    }
+
+    /// <summary>
+    /// The open task's thread has been fetched once. Until then, a comment that is new here may
+    /// have been written long before the pane opened.
+    /// </summary>
+    private bool _threadFetched;
+
+    /// <summary>
+    /// Draw a newer thread. A new comment by an agent is the answer the line was waiting for, in
+    /// case the stop never arrives; a person's comment is not.
+    /// </summary>
+    private void ReplaceThread(IReadOnlyList<CommentSummary> thread)
+    {
+        var known = Comments.Select(comment => comment.Id).ToHashSet();
+        if (_threadFetched && thread.Any(comment => comment.AuthorIsAgent && !known.Contains(comment.Id)))
+        {
+            ReplyStatus.Stopped();
+        }
+        Replace(Comments, thread);
+    }
 
     /// <summary>
     /// The thread as the pane draws it: <see cref="Comments"/> with the server's own notes left
@@ -742,6 +784,8 @@ public sealed class TaskDetailViewModel : ObservableObject
             // reads and a thread fetch in all, and `Opening_a_task_fills_the_pane_from_one_command`
             // pins that. Attachments stay lazy — they arrive when one is attached or downloaded.
             Attachments.Clear();
+            ReplyStatus.Clear();
+            _threadFetched = false;
         }
         TaskId = taskId;
         IsOpen = true;
@@ -771,8 +815,9 @@ public sealed class TaskDetailViewModel : ObservableObject
         {
             // The refreshed thread comes back with the answer, so the pane is updated from it
             // directly rather than by re-reading the whole screen.
-            Replace(Comments, response.ReadArray<CommentSummary>());
+            ReplaceThread(response.ReadArray<CommentSummary>());
         }
+        _threadFetched = true;
         await EnsureInlineFilesAsync(cancellationToken);
     }
 
@@ -855,6 +900,7 @@ public sealed class TaskDetailViewModel : ObservableObject
         IsOpen = false;
         IsFullScreen = false;
         TaskId = null;
+        ReplyStatus.Clear();
         Comments.Clear();
         Subtasks.Clear();
         Raise(nameof(SubtaskCount));
@@ -2218,7 +2264,7 @@ public sealed class TaskDetailViewModel : ObservableObject
 
         ReplaceStrings(FieldOrder, Read<string>(value, "fieldOrder"));
         Replace(ListChips, Read<ListChip>(value, "listChips"));
-        Replace(Comments, Read<CommentSummary>(value, "comments")
+        ReplaceThread(Read<CommentSummary>(value, "comments")
             .Select(row => row with
             {
                 IsEditing = row.Id == EditingCommentId,
@@ -2308,6 +2354,10 @@ public sealed record CommentSummary
     /// <summary>The author's photo, drawn over the initials when there is one.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("authorImage")]
     public string? AuthorImage { get; init; }
+
+    /// <summary>An agent wrote it, not a person (task 7ef844c8).</summary>
+    [System.Text.Json.Serialization.JsonPropertyName("authorIsAgent")]
+    public bool AuthorIsAgent { get; init; }
 
     /// <summary>True while this comment exists only on this device.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("isPending")]

@@ -1935,7 +1935,12 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
             // Its content is the whole of it, so there is nothing to coalesce or read again.
             _post(() =>
             {
-                if (!_disposed && IsChatOpen)
+                if (_disposed)
+                {
+                    return Task.CompletedTask;
+                }
+                Detail.AgentTyping(notification.TaskId, notification.AgentName, notification.Active);
+                if (IsChatOpen)
                 {
                     Chat.AgentTyping(notification.ChannelId, notification.AgentName, notification.Active);
                 }
