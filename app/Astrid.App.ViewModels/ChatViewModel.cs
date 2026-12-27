@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Astrid.Core.Bindings;
 
@@ -39,7 +40,12 @@ public sealed class ChatViewModel : ObservableObject
     public ChatViewModel(IAstridCore core)
     {
         _core = core;
+        Suggestions = new SuggestionPicker(OfferAsync, (chosen, text, caret, _) =>
+            Task.FromResult(AstridClient.MentionInsert(text, caret, chosen)));
     }
+
+    /// <summary>What the box offers for <c>@</c>, <c>#</c> and <c>!</c> (task dd6a4d23).</summary>
+    public SuggestionPicker Suggestions { get; }
 
     /// <summary>The transcript, oldest first.</summary>
     public ObservableCollection<MessageRow> Messages { get; } = [];
@@ -65,6 +71,12 @@ public sealed class ChatViewModel : ObservableObject
     /// <summary>Open a list's conversation: the cache now, the server next.</summary>
     public async Task OpenAsync(string listId, CancellationToken cancellationToken = default)
     {
+        if (_listId != listId)
+        {
+            // Its rows are the other list's people.
+            _choices = null;
+            Suggestions.Clear();
+        }
         _listId = listId;
         await ReadAsync(Commands.Chat(listId), cancellationToken);
         await RefreshAsync(cancellationToken);
@@ -156,6 +168,69 @@ public sealed class ChatViewModel : ObservableObject
         }
     }
 
+    /// <summary>What the open picker chooses from, or null while none is open.</summary>
+    private Choices? _choices;
+
+    /// <summary>
+    /// What to offer for this text and caret. The rules are the core's; this hands them the cache.
+    /// </summary>
+    /// <remarks>
+    /// Read once when a picker opens and kept until it closes. Each letter only narrows the rows,
+    /// and the cache can hold thousands of tasks.
+    /// </remarks>
+    private async Task<IReadOnlyList<Suggestion>?> OfferAsync(
+        string text, int caret, CancellationToken cancellationToken)
+    {
+        if (AstridClient.MentionTrigger(text, caret) is not { } trigger)
+        {
+            _choices = null;
+            return null;
+        }
+        var listId = _listId;
+        if (_choices is not { } choices || choices.Kind != trigger.Kind || choices.Start != trigger.Start)
+        {
+            choices = await ChoicesAsync(trigger, cancellationToken);
+            if (listId != _listId)
+            {
+                return null;
+            }
+            _choices = choices;
+        }
+        // Off the window's thread: the rule is handed every task there is.
+        return await Task.Run(
+            () => AstridClient.MentionCandidates(
+                trigger, listId, choices.Lists, choices.Tasks, choices.Users, choices.Me),
+            cancellationToken);
+    }
+
+    /// <summary>Read what one kind of picker chooses from, and nothing it does not need.</summary>
+    private async Task<Choices> ChoicesAsync(SuggestionTrigger trigger, CancellationToken cancellationToken)
+    {
+        var lists = await _core.CallAsync(Commands.Lists(), cancellationToken);
+        IReadOnlyList<JsonElement> tasks = [];
+        IReadOnlyList<Person> people = [];
+        switch (trigger.Kind)
+        {
+            case "task":
+                tasks = (await _core.CallAsync(Commands.Tasks(), cancellationToken))
+                    .Read<List<JsonElement>>() ?? [];
+                break;
+            case "mention":
+                // Asked about no list, so it answers the account's agents and the reader. The
+                // people are in the lists.
+                var options = await _core.CallAsync(Commands.AssigneeOptions(Array.Empty<string>()), cancellationToken);
+                people = options.Read<People>()?.Options ?? [];
+                break;
+        }
+        return new Choices(
+            trigger.Kind,
+            trigger.Start,
+            lists.Read<List<JsonElement>>() ?? [],
+            tasks,
+            [.. people.Where(person => person.User is not null).Select(person => person.User!.Value)],
+            people.FirstOrDefault(person => person.IsCurrentUser)?.UserId);
+    }
+
     private async Task ReadAsync(object command, CancellationToken cancellationToken)
     {
         var response = await _core.CallAsync(command, cancellationToken);
@@ -186,6 +261,23 @@ public sealed class ChatViewModel : ObservableObject
             target.Add(item);
         }
     }
+
+    /// <summary>What one picker chooses from, and the sigil it was opened by.</summary>
+    private sealed record Choices(
+        string Kind,
+        int Start,
+        IReadOnlyList<JsonElement> Lists,
+        IReadOnlyList<JsonElement> Tasks,
+        IReadOnlyList<JsonElement> Users,
+        string? Me);
+
+    /// <summary>The part of <c>assigneeOptions</c> this needs: each person's own record.</summary>
+    private sealed record People([property: JsonPropertyName("options")] IReadOnlyList<Person>? Options);
+
+    private sealed record Person(
+        [property: JsonPropertyName("userId")] string? UserId,
+        [property: JsonPropertyName("isCurrentUser")] bool IsCurrentUser,
+        [property: JsonPropertyName("user")] JsonElement? User);
 
     /// <summary>One thing to ask Astrid: whose conversation it is in, and what was said.</summary>
     private sealed record Question(string ChannelId, string Prompt);

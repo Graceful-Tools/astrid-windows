@@ -146,6 +146,7 @@
                              CornerRadius="{StaticResource AstridRadiusLarge}"
                              Padding="12,7"
                              IsEnabled="{x:Bind Shell.Chat.HasChannel, Mode=OneWay}"
+                             TextChanged="OnChatTextChanged"
                              KeyDown="OnChatKeyDown" />
                     <!--
                         Return sent a message and nothing else did, so the affordance for the

@@ -142,10 +142,6 @@ const NOT_BOUND: &[(&str, &str)] = &[
     ),
     // ── This shell draws the core's projections; these answer in the wire shape ───────────────
     (
-        "tasks",
-        "Cached tasks in the wire shape, for a shell that keeps its own models and filters them          itself. This one binds to the row projections (`taskRows`, `board`), which is where the          rules about what a row shows already live.",
-    ),
-    (
         "chatMessages",
         "A channel's messages in the wire shape, for a shell drawing its own transcript. This one          sends `chat`, the projected transcript, and draws that.",
     ),

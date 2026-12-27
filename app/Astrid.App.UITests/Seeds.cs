@@ -147,6 +147,28 @@ internal static class Seeds
             "INSERT OR REPLACE INTO task_lists_membership (task_id, list_id) VALUES ('t5', 'l1')");
     }
 
+    /// <summary>
+    /// <see cref="ListWithEveryPriority"/>, whose list has a conversation, with Ada on the list and
+    /// Astrid among the account's agents, so the chat box has somebody to mention (task dd6a4d23).
+    /// </summary>
+    internal static void ChatWithSomebodyToMention(string cachePath)
+    {
+        ListWithEveryPriority("light")(cachePath);
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        Execute(connection,
+            "UPDATE lists SET json = $json WHERE id = 'l3'",
+            ("$json", $$"""
+                {"id":"l3","name":"{{PriorityListName}}","ownerId":"{{OwnerId}}",
+                 "owner":{"id":"{{OwnerId}}","name":"Smoke Tester"},
+                 "listMembers":[
+                  {"userId":"u-other","role":"member","user":{"id":"u-other","name":"Ada"} } ] }
+                """));
+        Execute(connection,
+            "INSERT OR REPLACE INTO users (id, json) VALUES ('ai-agent-astrid', $json)",
+            ("$json", """{"id":"ai-agent-astrid","name":"Astrid","email":"astrid@astrid.cc","isAIAgent":true}"""));
+    }
+
     internal const string UnconnectedAgentName = "Claude";
     internal const string ConnectedAgentName = "Codex";
 

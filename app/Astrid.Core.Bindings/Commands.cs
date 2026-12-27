@@ -25,6 +25,9 @@ public static class Commands
 
     public static object List(string listId) => new WithListId("list", listId);
 
+    /// <summary>Every cached task in its wire shape, to hand to a rule that chooses among them.</summary>
+    public static object Tasks() => new KindOnly("tasks");
+
     /// <summary>
     /// The number beside each list in the sidebar, as iOS's <c>ListTaskCount</c> draws it
     /// (AATD-39): a list's <em>open</em> tasks, a saved filter what its filters keep, a public
@@ -969,6 +972,14 @@ public static class Commands
     public static object AssigneeOptions(string taskId) =>
         new WithTaskId("assigneeOptions", taskId);
 
+    /// <summary>Who a task on these lists could be assigned to, where there is no task (task dd6a4d23).</summary>
+    /// <remarks>
+    /// No list at all asks for the account's own agents and the reader, which is what a chat box
+    /// needs: the people come with the list.
+    /// </remarks>
+    public static object AssigneeOptions(IReadOnlyList<string> listIds) =>
+        new WithListIds("assigneeOptions", listIds);
+
     /// <summary>
     /// What quick-add's leading control shows before anything is typed, and who it may offer
     /// (task 8aa5732c).
@@ -1382,6 +1393,10 @@ public static class Commands
     private sealed record WithTaskId(
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("taskId")] string TaskId);
+
+    private sealed record WithListIds(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("listIds")] IReadOnlyList<string> ListIds);
 
     private sealed record WithListId(
         [property: JsonPropertyName("kind")] string Kind,

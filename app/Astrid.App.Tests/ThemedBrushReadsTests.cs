@@ -58,6 +58,7 @@ public sealed class ThemedBrushReadsTests
         ["AccentButtonStyle"] = "a WinUI Style, not a brush; its own setters resolve per theme",
         ["AssigneeConnectStyle"] = "ShellResources.xaml's root: a Style that sets a size and a padding; its colours are WinUI's own link's (dc2985af)",
         ["LeadingControlSize"] = "ShellResources.xaml's root: a size, not a brush, one value in every appearance (fd2cb71f)",
+        ["SuggestionTemplate"] = "ShellResources.xaml's root: a DataTemplate; the brushes in it are ThemeResources each row resolves for itself (dd6a4d23)",
     };
 
     /// <summary>Every <c>.cs</c> file the shell is built from, skipping the generated trees.</summary>

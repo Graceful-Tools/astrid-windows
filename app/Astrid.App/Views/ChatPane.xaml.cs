@@ -48,8 +48,21 @@ public sealed partial class ChatPane : UserControl
     private async void OnShowChat(object sender, RoutedEventArgs args) =>
         await Shell.ShowChatAsync(true);
 
+    private SuggestionFlyout? _suggestions;
+
+    /// <summary>The popup for <c>@person</c>, <c>#list</c> and <c>!task</c> (task dd6a4d23).</summary>
+    private SuggestionFlyout Suggestions => _suggestions ??= new SuggestionFlyout(Shell.Chat.Suggestions);
+
+    private async void OnChatTextChanged(object sender, TextChangedEventArgs args) =>
+        await Suggestions.SuggestAsync(ChatBox);
+
     private async void OnChatKeyDown(object sender, KeyRoutedEventArgs args)
     {
+        // Return picks the lit row while the popup is open, and sends otherwise.
+        if (await Suggestions.HandleKeyAsync(ChatBox, args))
+        {
+            return;
+        }
         if (args.Key != VirtualKey.Enter)
         {
             return;
