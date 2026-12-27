@@ -272,7 +272,11 @@ public sealed class AgentSettingsViewModel : ObservableObject
     private const string MessagesMailbox = "astrid";
 
     /// <summary>What the person runs on their computer, as web shows it.</summary>
-    public string ComputerCommand => "npx --yes --package=@gracefultools/astrid-sdk@1 astrid-agent chat";
+    /// <remarks>
+    /// 1.2 is the first version that starts at sign-in on Windows; a plain <c>@1</c> could run an
+    /// older copy already on the computer (task 7800b5ad).
+    /// </remarks>
+    public string ComputerCommand => "npx --yes --package=@gracefultools/astrid-sdk@1.2 astrid-agent chat --install";
 
     private string? _messagesMode;
     private ChatComputerSeen? _computer;

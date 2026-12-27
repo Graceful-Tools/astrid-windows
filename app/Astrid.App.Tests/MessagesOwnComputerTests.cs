@@ -350,6 +350,16 @@ public sealed class MessagesOwnComputerTests
         Assert.True(agents.ComputerAnswers);
     }
 
+    /// <summary>
+    /// The whole command, as web's <c>MessagesRunner.tsx</c> has it: web's copy once lost a space
+    /// and could not run. 1.2 is the first version that starts at sign-in on Windows.
+    /// </summary>
+    [Fact]
+    public void The_setup_command_is_webs_word_for_word_task_7800b5ad() =>
+        Assert.Equal(
+            "npx --yes --package=@gracefultools/astrid-sdk@1.2 astrid-agent chat --install",
+            new SettingsViewModel(new FakeCore()).Agents.ComputerCommand);
+
     [Theory]
     [InlineData(true, "chat.computer.connected")]
     [InlineData(false, "chat.computer.not_seen")]
