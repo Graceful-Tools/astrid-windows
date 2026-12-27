@@ -57,6 +57,7 @@ public sealed partial class TaskDetailPane : UserControl
                 RenderDescription();
             }
         };
+        _ = FindSpeechAsync();
     }
 
     // ── Where the pane sits (tasks 91a25b8a, eb2684bb) ───────────────────────────────────────
@@ -984,10 +985,18 @@ public sealed partial class TaskDetailPane : UserControl
 
     private async void OnCommentTextChanged(object sender, TextChangedEventArgs args)
     {
-        if (sender is TextBox box)
+        if (sender is not TextBox box)
         {
-            await Suggestions.SuggestAsync(box);
+            return;
         }
+        if (Shell.Detail.Dictation.Wrote(box.Text))
+        {
+            // Setting the text puts the caret at the start, where the next typed word would go.
+            box.SelectionStart = box.Text.Length;
+            ScrollToEnd(box);
+            return;
+        }
+        await Suggestions.SuggestAsync(box);
     }
 
     private static bool IsControlDown() =>
@@ -1229,10 +1238,41 @@ public sealed partial class TaskDetailPane : UserControl
     /// <summary>Post what is in the comment box. What Return and the Send button both do.</summary>
     private async Task SendCommentAsync()
     {
-        if (await Shell.Detail.AddCommentAsync(Shell.Detail.CommentDraft))
+        await Shell.Detail.SendDraftAsync();
+    }
+
+    // ── The microphone in the comment box (task e9e417ef) ───────────────────────────────────
+
+    private void OnToggleDictation(object sender, RoutedEventArgs args) => Shell.Detail.Dictation.Toggle();
+
+    /// <summary>What the button does next, for its tooltip and for a screen reader.</summary>
+    internal static string DictationName(bool listening) =>
+        Strings.Get(listening ? "comments.voice_stop" : "comments.voice");
+
+    /// <summary>
+    /// Keep the newest words in view. The box only follows its caret while it has the focus, and
+    /// during dictation the button has it.
+    /// </summary>
+    private static void ScrollToEnd(DependencyObject root)
+    {
+        if (root is ScrollViewer scroller)
         {
-            Shell.Detail.CommentDraft = string.Empty;
+            scroller.UpdateLayout();
+            scroller.ChangeView(null, scroller.ScrollableHeight, null, disableAnimation: true);
+            return;
         }
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            ScrollToEnd(VisualTreeHelper.GetChild(root, index));
+        }
+    }
+
+    /// <summary>Find a recogniser for the app's language. Without one no microphone is drawn.</summary>
+    private async Task FindSpeechAsync()
+    {
+        var language = CultureInfo.CurrentUICulture;
+        var dispatcher = DispatcherQueue;
+        Shell.Detail.Dictation.Recogniser = await Task.Run(() => OfflineSpeech.For(language, dispatcher));
     }
 
     /// <summary>Put the priority combo where the open task says it should be.</summary>

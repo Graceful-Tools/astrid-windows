@@ -48,4 +48,5 @@ public static class Messages
     public const string WebhookNotSent = "message.webhook_not_sent";
     public const string LinkedListsLoadFailed = "message.linked_lists_load_failed";
     public const string SignInStartFailed = "message.sign_in_start_failed";
+    public const string VoiceNoMicrophone = "message.voice_no_microphone";
 }

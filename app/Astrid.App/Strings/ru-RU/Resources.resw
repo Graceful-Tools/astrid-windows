@@ -1175,7 +1175,7 @@
     <value>Опасная зона</value>
   </data>
   <data name="list_settings_section_default_task_settings" xml:space="preserve">
-    <value>Настройки задач по умолчанию</value>
+    <value>Настройки задачи по умолчанию</value>
   </data>
   <data name="list_settings_section_external_sync" xml:space="preserve">
     <value>Внешняя синхронизация</value>
@@ -2467,6 +2467,12 @@
   <data name="comments_heading_none" xml:space="preserve">
     <value>Комментарии (0)</value>
   </data>
+  <data name="comments_voice" xml:space="preserve">
+    <value>Комментировать голосом</value>
+  </data>
+  <data name="comments_voice_stop" xml:space="preserve">
+    <value>Остановить запись</value>
+  </data>
   <data name="tasks_tradeoffRatings_veryPoor" xml:space="preserve">
     <value>Исключающее</value>
   </data>
@@ -2996,7 +3002,7 @@
     <value>Задать политику компромиссов</value>
   </data>
   <data name="list_settings_services_credential" xml:space="preserve">
-    <value>Ключ (хранится в зашифрованном виде, больше не показывается)</value>
+    <value>Ключ (хранится в зашифрованном виде и больше не показывается)</value>
   </data>
   <data name="list_settings_services_custom" xml:space="preserve">
     <value>Свой эндпоинт</value>
@@ -3186,6 +3192,9 @@
   </data>
   <data name="message_sign_in_start_failed" xml:space="preserve">
     <value>Не удалось начать вход.</value>
+  </data>
+  <data name="message_voice_no_microphone" xml:space="preserve">
+    <value>Не удалось использовать микрофон. Проверьте, что он подключён и что Windows разрешает приложениям доступ к нему.</value>
   </data>
   <data name="message_webhook_not_sent" xml:space="preserve">
     <value>Тест не отправлен.</value>

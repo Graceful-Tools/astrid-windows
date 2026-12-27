@@ -1151,7 +1151,7 @@
     <value>專案代碼</value>
   </data>
   <data name="list_settings_row_repository" xml:space="preserve">
-    <value>程式碼倉庫</value>
+    <value>儲存庫</value>
   </data>
   <data name="list_settings_section_agent_policy" xml:space="preserve">
     <value>代理政策</value>
@@ -1169,7 +1169,7 @@
     <value>看板列</value>
   </data>
   <data name="list_settings_section_connected_services" xml:space="preserve">
-    <value>已連接的服務</value>
+    <value>已連線的服務</value>
   </data>
   <data name="list_settings_section_danger_zone" xml:space="preserve">
     <value>危險區域</value>
@@ -1184,7 +1184,7 @@
     <value>目標與護欄</value>
   </data>
   <data name="list_settings_section_ideas" xml:space="preserve">
-    <value>如何評估想法</value>
+    <value>如何評判想法</value>
   </data>
   <data name="list_settings_section_list_id" xml:space="preserve">
     <value>清單 ID</value>
@@ -2467,6 +2467,12 @@
   <data name="comments_heading_none" xml:space="preserve">
     <value>留言 (0)</value>
   </data>
+  <data name="comments_voice" xml:space="preserve">
+    <value>語音留言</value>
+  </data>
+  <data name="comments_voice_stop" xml:space="preserve">
+    <value>停止聆聽</value>
+  </data>
   <data name="tasks_tradeoffRatings_veryPoor" xml:space="preserve">
     <value>一票否決</value>
   </data>
@@ -2996,13 +3002,13 @@
     <value>設定權衡政策</value>
   </data>
   <data name="list_settings_services_credential" xml:space="preserve">
-    <value>金鑰(加密儲存,不再顯示)</value>
+    <value>金鑰（加密儲存，不再顯示）</value>
   </data>
   <data name="list_settings_services_custom" xml:space="preserve">
     <value>自訂端點</value>
   </data>
   <data name="list_settings_services_endpoint_url" xml:space="preserve">
-    <value>端點 URL(https)</value>
+    <value>端點 URL（https）</value>
   </data>
   <data name="list_settings_services_kind_estimator" xml:space="preserve">
     <value>估算</value>
@@ -3186,6 +3192,9 @@
   </data>
   <data name="message_sign_in_start_failed" xml:space="preserve">
     <value>無法開始登入。</value>
+  </data>
+  <data name="message_voice_no_microphone" xml:space="preserve">
+    <value>無法使用麥克風。請檢查麥克風是否已連接，以及 Windows 是否允許應用程式使用它。</value>
   </data>
   <data name="message_webhook_not_sent" xml:space="preserve">
     <value>測試未傳送。</value>

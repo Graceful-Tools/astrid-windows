@@ -1175,7 +1175,7 @@
     <value>Zone de danger</value>
   </data>
   <data name="list_settings_section_default_task_settings" xml:space="preserve">
-    <value>Paramètres par défaut des tâches</value>
+    <value>Paramètres de tâche par défaut</value>
   </data>
   <data name="list_settings_section_external_sync" xml:space="preserve">
     <value>Synchronisation externe</value>
@@ -1184,7 +1184,7 @@
     <value>Objectifs et garde-fous</value>
   </data>
   <data name="list_settings_section_ideas" xml:space="preserve">
-    <value>Comment les idées sont évaluées</value>
+    <value>Comment les idées sont jugées</value>
   </data>
   <data name="list_settings_section_list_id" xml:space="preserve">
     <value>ID de la liste</value>
@@ -2467,6 +2467,12 @@
   <data name="comments_heading_none" xml:space="preserve">
     <value>Commentaires (0)</value>
   </data>
+  <data name="comments_voice" xml:space="preserve">
+    <value>Commenter à la voix</value>
+  </data>
+  <data name="comments_voice_stop" xml:space="preserve">
+    <value>Arrêter l'écoute</value>
+  </data>
   <data name="tasks_tradeoffRatings_veryPoor" xml:space="preserve">
     <value>Rédhibitoire</value>
   </data>
@@ -3186,6 +3192,9 @@
   </data>
   <data name="message_sign_in_start_failed" xml:space="preserve">
     <value>Impossible de démarrer la connexion.</value>
+  </data>
+  <data name="message_voice_no_microphone" xml:space="preserve">
+    <value>Impossible d'utiliser le microphone. Vérifiez qu'un microphone est connecté et que Windows autorise les applications à l'utiliser.</value>
   </data>
   <data name="message_webhook_not_sent" xml:space="preserve">
     <value>Le test n'a pas été envoyé.</value>

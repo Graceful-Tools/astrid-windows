@@ -1172,10 +1172,10 @@
     <value>接続済みのサービス</value>
   </data>
   <data name="list_settings_section_danger_zone" xml:space="preserve">
-    <value>危険な操作</value>
+    <value>危険ゾーン</value>
   </data>
   <data name="list_settings_section_default_task_settings" xml:space="preserve">
-    <value>タスクの既定の設定</value>
+    <value>デフォルトタスク設定</value>
   </data>
   <data name="list_settings_section_external_sync" xml:space="preserve">
     <value>外部同期</value>
@@ -2467,6 +2467,12 @@
   <data name="comments_heading_none" xml:space="preserve">
     <value>コメント (0)</value>
   </data>
+  <data name="comments_voice" xml:space="preserve">
+    <value>音声でコメント</value>
+  </data>
+  <data name="comments_voice_stop" xml:space="preserve">
+    <value>聞き取りを停止</value>
+  </data>
   <data name="tasks_tradeoffRatings_veryPoor" xml:space="preserve">
     <value>除外</value>
   </data>
@@ -2996,13 +3002,13 @@
     <value>トレードオフポリシーを設定する</value>
   </data>
   <data name="list_settings_services_credential" xml:space="preserve">
-    <value>キー(暗号化して保存され、再表示されません)</value>
+    <value>キー（暗号化して保存され、再表示されません）</value>
   </data>
   <data name="list_settings_services_custom" xml:space="preserve">
     <value>カスタムエンドポイント</value>
   </data>
   <data name="list_settings_services_endpoint_url" xml:space="preserve">
-    <value>エンドポイントURL(https)</value>
+    <value>エンドポイント URL（https）</value>
   </data>
   <data name="list_settings_services_kind_estimator" xml:space="preserve">
     <value>見積もり</value>
@@ -3186,6 +3192,9 @@
   </data>
   <data name="message_sign_in_start_failed" xml:space="preserve">
     <value>サインインを開始できませんでした。</value>
+  </data>
+  <data name="message_voice_no_microphone" xml:space="preserve">
+    <value>マイクを使用できませんでした。マイクが接続されていることと、Windowsでアプリのマイク使用が許可されていることを確認してください。</value>
   </data>
   <data name="message_webhook_not_sent" xml:space="preserve">
     <value>テストは送信されませんでした。</value>

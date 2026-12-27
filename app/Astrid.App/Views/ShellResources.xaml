@@ -199,6 +199,11 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
+    <!-- The microphone and its stop mark, inside the comment box (task e9e417ef). -->
+    <Style x:Key="DictationIconStyle" TargetType="FontIcon">
+        <Setter Property="FontSize" Value="16" />
+    </Style>
+
     <!--
         The pair that closes the window's two side panels towards the work (task ab4cb9ee): the
         sidebar's on the left, the messages pane's mirroring it on the right. One style, because

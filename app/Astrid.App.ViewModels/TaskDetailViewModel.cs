@@ -78,6 +78,8 @@ public sealed class TaskDetailViewModel : ObservableObject
         // Every path that fills the thread goes through Replace on Comments, so following that
         // collection is how the filtered view stays true without each caller remembering it.
         Comments.CollectionChanged += (_, _) => ApplyCommentFilter();
+        Dictation = new CommentDictation(() => CommentDraft, draft => CommentDraft = draft,
+            () => ErrorMessage = Messages.VoiceNoMicrophone);
     }
 
     /// <summary>The quick date choices, with the instant each one means.</summary>
@@ -785,6 +787,7 @@ public sealed class TaskDetailViewModel : ObservableObject
             // pins that. Attachments stay lazy — they arrive when one is attached or downloaded.
             Attachments.Clear();
             ReplyStatus.Clear();
+            Dictation.End();
             _threadFetched = false;
         }
         TaskId = taskId;
@@ -901,6 +904,7 @@ public sealed class TaskDetailViewModel : ObservableObject
         IsFullScreen = false;
         TaskId = null;
         ReplyStatus.Clear();
+        Dictation.End();
         Comments.Clear();
         Subtasks.Clear();
         Raise(nameof(SubtaskCount));
@@ -1916,7 +1920,24 @@ public sealed class TaskDetailViewModel : ObservableObject
         {
             Set(ref _commentDraft, value);
             Raise(nameof(CanSendComment));
+            Dictation.DraftChanged(value);
         }
+    }
+
+    /// <summary>The microphone in the comment box (task e9e417ef).</summary>
+    public CommentDictation Dictation { get; }
+
+    /// <summary>Post what is in the comment box, and empty it once it is posted.</summary>
+    public async Task<bool> SendDraftAsync(CancellationToken cancellationToken = default)
+    {
+        // Before the send rather than after: a word heard while it goes would be lost or resent.
+        Dictation.End();
+        if (!await AddCommentAsync(CommentDraft, cancellationToken))
+        {
+            return false;
+        }
+        CommentDraft = string.Empty;
+        return true;
     }
 
     /// <summary>Whether there is anything to post. The predicate the send path guards on.</summary>
@@ -2214,6 +2235,11 @@ public sealed class TaskDetailViewModel : ObservableObject
         ShowsPriority = Supported(supports, "priority");
         ShowsDueDate = Supported(supports, "dueDate");
         ShowsCommentComposer = Supported(supports, "comments");
+        if (!ShowsCommentComposer)
+        {
+            // The stop button goes with the box, so it cannot be left listening.
+            Dictation.End();
+        }
         SupportsPrivateTasks = Supported(supports, "privateTasks");
         SupportsMultipleAssignees = supports.ValueKind == JsonValueKind.Object
                                     && supports.TryGetProperty("multipleAssignees", out var many)

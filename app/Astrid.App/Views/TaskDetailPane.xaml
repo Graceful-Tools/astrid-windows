@@ -1628,10 +1628,38 @@
                              Background="{ThemeResource AstridSurfaceHover}"
                              BorderThickness="0"
                              CornerRadius="{StaticResource AstridRadiusLarge}"
-                             Padding="12,7"
+                             Padding="12,7,40,7"
+                             TextWrapping="Wrap"
+                             MaxHeight="120"
                              Text="{x:Bind Shell.Detail.CommentDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              TextChanged="OnCommentTextChanged"
                              KeyDown="OnCommentKeyDown" />
+                    <!--
+                        The microphone, inside the box at its right edge (task e9e417ef). A plain
+                        glyph rather than another round button, and it stays beside typed text:
+                        spoken words go after it. Gone where Windows has no recogniser for the
+                        app's language. The box wraps, so a long dictated comment can be read
+                        before it is sent; that also takes away the box's own clear button, which
+                        would sit under this one.
+                    -->
+                    <Grid Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                          Visibility="{x:Bind Shell.Detail.ShowsCommentComposer, Mode=OneWay, Converter={StaticResource Visible}}">
+                        <Button x:Name="DictationButton"
+                                Style="{StaticResource CommentBarButton}"
+                                AutomationProperties.Name="{x:Bind views:TaskDetailPane.DictationName(Shell.Detail.Dictation.IsListening), Mode=OneWay}"
+                                ToolTipService.ToolTip="{x:Bind views:TaskDetailPane.DictationName(Shell.Detail.Dictation.IsListening), Mode=OneWay}"
+                                Visibility="{x:Bind Shell.Detail.Dictation.IsAvailable, Mode=OneWay, Converter={StaticResource Visible}}"
+                                Click="OnToggleDictation">
+                            <Grid>
+                                <FontIcon Style="{StaticResource DictationIconStyle}" Glyph="&#xE720;"
+                                          Foreground="{ThemeResource AstridAccentInk}"
+                                          Visibility="{x:Bind Shell.Detail.Dictation.IsListening, Mode=OneWay, Converter={StaticResource NotVisible}}" />
+                                <FontIcon Style="{StaticResource DictationIconStyle}" Glyph="&#xE71A;"
+                                          Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                          Visibility="{x:Bind Shell.Detail.Dictation.IsListening, Mode=OneWay, Converter={StaticResource Visible}}" />
+                            </Grid>
+                        </Button>
+                    </Grid>
                     <!--
                         Return posted a comment and nothing else did, so the affordance for the
                         most common action in the panel was a keystroke you had to already know
