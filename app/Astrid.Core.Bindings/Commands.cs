@@ -609,6 +609,14 @@ public static class Commands
         new SendMessageRequest("sendChatMessage", channelId, content, replyToId, new AskAstrid());
 
     /// <summary>
+    /// What the person's own computer is doing with their messages (task b3ac35c9, ADEV-1288): in
+    /// one conversation, or with no channel just whether it has checked in.
+    /// </summary>
+    /// <remarks>Asked of the server each time, so it fails offline.</remarks>
+    public static object ChatComputer(string? channelId = null) =>
+        new ChatComputerRequestBody("chatComputer", channelId);
+
+    /// <summary>
     /// Who a list is shared with, and what this account may do about it.
     /// </summary>
     /// <remarks>
@@ -1755,6 +1763,10 @@ public static class Commands
         [property: JsonPropertyName("taskId")] string TaskId,
         [property: JsonPropertyName("path")] string Path,
         [property: JsonPropertyName("content")] string? Content);
+
+    private sealed record ChatComputerRequestBody(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("channelId")] string? ChannelId);
 
     private sealed record SendMessageRequest(
         [property: JsonPropertyName("kind")] string Kind,

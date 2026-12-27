@@ -164,6 +164,21 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
+    <!-- A quiet line under a control, saying what it does. -->
+    <Style x:Key="MutedNote" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource AstridTypeCompactLabelSize}" />
+        <Setter Property="Foreground" Value="{ThemeResource AstridTextMuted}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- The ring beside "Astrid is working…". Its gap goes with it when it is not drawn. -->
+    <Style x:Key="ReplyStatusRing" TargetType="ProgressRing">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+
     <!-- A section heading inside the detail pane: small, quiet, and above its content. -->
     <Style x:Key="DetailSection" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{StaticResource AstridTypeCompactLabelSize}" />

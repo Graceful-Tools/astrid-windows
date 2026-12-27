@@ -262,6 +262,126 @@ public sealed class AgentSettingsViewModel : ObservableObject
         Raise(nameof(NoAstridModels));
     }
 
+    // ── Who answers Messages (task b3ac35c9, ADEV-1288) ──────────────────────────────────────
+    //
+    // Astrid's own row: "Astrid runs it" on a key it holds, or "I run it" on the person's own
+    // computer. The server offers the choice by sending a mode for Astrid; without one the row is
+    // the model picker alone.
+
+    /// <summary>Astrid's own mailbox, which her Messages mode is stored under.</summary>
+    private const string MessagesMailbox = "astrid";
+
+    /// <summary>What the person runs on their computer, as web shows it.</summary>
+    public string ComputerCommand => "npx --yes --package=@gracefultools/astrid-sdk@1 astrid-agent chat";
+
+    private string? _messagesMode;
+    private ChatComputerSeen? _computer;
+    private bool _computerTested;
+    private bool _isTestingComputer;
+
+    public bool OffersMessagesChoice => _messagesMode is not null;
+
+    public bool ComputerAnswers => _messagesMode == "polling";
+
+    public bool AstridAnswers => !ComputerAnswers;
+
+    /// <summary>How fast each choice answers, and whose plan it uses.</summary>
+    public string MessagesNoteKey => ComputerAnswers ? "chat.computer.own_note" : "chat.computer.server_note";
+
+    /// <summary>When a computer last checked in, ISO; null when none has.</summary>
+    public string? ComputerLastSeen => _computer?.LastSeenAt;
+
+    public bool HasComputerLastSeen => ComputerLastSeen is not null;
+
+    /// <summary>What the last Test found, as a key; null before one.</summary>
+    public string? ComputerTestKey => !_computerTested ? null
+        : _computer?.Online == true ? "chat.computer.connected" : "chat.computer.not_seen";
+
+    public bool CanTestComputer => !_isTestingComputer;
+
+    /// <summary>Choose who answers. Shown at once, and put back if the server refuses.</summary>
+    public async Task<bool> ChooseMessagesRunnerAsync(bool ownComputer, CancellationToken cancellationToken = default)
+    {
+        var previous = _messagesMode;
+        var mode = ownComputer ? "polling" : "api";
+        if (previous is null || previous == mode)
+        {
+            return true;
+        }
+        ApplyMessagesMode(mode);
+        var response = await _session.Core.CallAsync(
+            Commands.SetAgentMode(MessagesMailbox, mode), cancellationToken);
+        if (!response.Ok)
+        {
+            ApplyMessagesMode(previous);
+            _session.ErrorMessage = response.IsStillPending
+                ? Messages.NeedsConnection
+                : response.Error?.Words;
+            return false;
+        }
+        _session.ErrorMessage = null;
+        await ReadComputerAsync(cancellationToken);
+        return true;
+    }
+
+    /// <summary>Ask whether the person's computer has checked in, and say so.</summary>
+    public async Task TestComputerAsync(CancellationToken cancellationToken = default)
+    {
+        SetTestingComputer(true);
+        var asked = await ReadComputerAsync(cancellationToken);
+        if (asked)
+        {
+            _computerTested = true;
+            RaiseComputer();
+        }
+        else
+        {
+            _session.ErrorMessage = Messages.NeedsConnection;
+        }
+        SetTestingComputer(false);
+    }
+
+    private void SetTestingComputer(bool testing)
+    {
+        _isTestingComputer = testing;
+        Raise(nameof(CanTestComputer));
+    }
+
+    private void ApplyMessagesMode(string? mode)
+    {
+        _messagesMode = mode;
+        // A result is about the choice it was asked under.
+        _computerTested = false;
+        Raise(nameof(OffersMessagesChoice));
+        Raise(nameof(ComputerAnswers));
+        Raise(nameof(AstridAnswers));
+        Raise(nameof(MessagesNoteKey));
+        RaiseComputer();
+    }
+
+    private async Task<bool> ReadComputerAsync(CancellationToken cancellationToken)
+    {
+        if (!ComputerAnswers)
+        {
+            return true;
+        }
+        var response = await _session.Core.CallAsync(Commands.ChatComputer(), cancellationToken);
+        if (!response.Ok)
+        {
+            return false;
+        }
+        _computer = response.Read<ChatComputerStatus>()?.Computer;
+        RaiseComputer();
+        return true;
+    }
+
+    private void RaiseComputer()
+    {
+        Raise(nameof(ComputerLastSeen));
+        Raise(nameof(HasComputerLastSeen));
+        Raise(nameof(ComputerTestKey));
+    }
+
     /// <summary>Load the Agent Hub.</summary>
     /// <remarks>
     /// Separately from the account, because a deployment can be without agents entirely and a
@@ -294,6 +414,12 @@ public sealed class AgentSettingsViewModel : ObservableObject
         }
         _lastWorkedAt = hub.LastWorkedAt;
         RebuildRows();
+        var messagesMode = hub.Modes.GetValueOrDefault(MessagesMailbox);
+        if (messagesMode != _messagesMode)
+        {
+            ApplyMessagesMode(messagesMode);
+        }
+        await ReadComputerAsync(cancellationToken);
     }
 
     /// <summary>Whether Copilot is connected.</summary>

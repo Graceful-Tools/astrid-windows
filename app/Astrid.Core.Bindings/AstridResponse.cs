@@ -191,6 +191,15 @@ public sealed record ChangeNotification(
     string Change, string? Id, IReadOnlyList<string>? TaskIds = null, bool? Live = null,
     IReadOnlyList<string>? ListIds = null)
 {
+    /// <summary>The conversation an <c>agentTyping</c> or <c>chatComputer</c> change is about.</summary>
+    public string? ChannelId { get; init; }
+
+    /// <summary>For <c>agentTyping</c>, who (task b3ac35c9). Null when the server did not say.</summary>
+    public string? AgentName { get; init; }
+
+    /// <summary>For <c>agentTyping</c>, whether it began (or is still at it) rather than stopped.</summary>
+    public bool Active { get; init; }
+
     public static ChangeNotification Parse(string json)
     {
         try
@@ -205,7 +214,13 @@ public sealed record ChangeNotification(
                 && flag.ValueKind is JsonValueKind.True or JsonValueKind.False
                 ? flag.GetBoolean()
                 : (bool?)null;
-            return new ChangeNotification(change ?? "unknown", id, taskIds, live, listIds);
+            return new ChangeNotification(change ?? "unknown", id, taskIds, live, listIds)
+            {
+                ChannelId = ReadFirst(root, "channelId"),
+                AgentName = ReadFirst(root, "agentName"),
+                Active = root.TryGetProperty("active", out var active)
+                    && active.ValueKind == JsonValueKind.True,
+            };
         }
         catch (JsonException)
         {

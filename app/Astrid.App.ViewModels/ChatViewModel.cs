@@ -27,16 +27,33 @@ public sealed class ChatViewModel : ObservableObject
     private string? _channelId;
     private bool _isLoading;
     private string? _errorMessage;
+    private readonly Func<TimeSpan, Task> _wait;
+    private readonly Func<bool> _isOffline;
+    private int _computerTurn;
 
-    public ChatViewModel(IAstridCore core)
+    /// <param name="wait">The clock a status runs out by. A test passes its own.</param>
+    /// <param name="isOffline">Whether the window already knows it has no connection.</param>
+    public ChatViewModel(IAstridCore core, Func<TimeSpan, Task>? wait = null, Func<bool>? isOffline = null)
     {
         _core = core;
+        _wait = wait ?? Task.Delay;
+        _isOffline = isOffline ?? (() => false);
+        ReplyStatus = new ChatReplyStatus(_wait);
         Suggestions = new SuggestionPicker(OfferAsync, (chosen, text, caret, _) =>
             Task.FromResult(AstridClient.MentionInsert(text, caret, chosen)));
     }
 
     /// <summary>What the box offers for <c>@</c>, <c>#</c> and <c>!</c> (task dd6a4d23).</summary>
     public SuggestionPicker Suggestions { get; }
+
+    /// <summary>Where an agent's answer is: working, or waiting for the person's computer (task b3ac35c9).</summary>
+    public ChatReplyStatus ReplyStatus { get; }
+
+    /// <summary>
+    /// How often an open request is read again. A computer going quiet comes from the clock, so
+    /// the server sends no event for it (astrid-web docs/API_CONTRACT.md).
+    /// </summary>
+    public static readonly TimeSpan ComputerReadEvery = TimeSpan.FromSeconds(20);
 
     /// <summary>The transcript, oldest first.</summary>
     public ObservableCollection<MessageRow> Messages { get; } = [];
@@ -67,10 +84,75 @@ public sealed class ChatViewModel : ObservableObject
             // Its rows are the other list's people.
             _choices = null;
             Suggestions.Clear();
+            _computerTurn++;
+            ReplyStatus.Clear();
         }
         _listId = listId;
         await ReadAsync(Commands.Chat(listId), cancellationToken);
         await RefreshAsync(cancellationToken);
+        await ReadComputerAsync(cancellationToken);
+    }
+
+    /// <summary>An agent began or stopped a reply somewhere. Only this conversation is drawn.</summary>
+    public void AgentTyping(string? channelId, string? agentName, bool active)
+    {
+        if (channelId is null || channelId != _channelId)
+        {
+            return;
+        }
+        if (active)
+        {
+            _ = ReplyStatus.StartedAsync(agentName);
+        }
+        else
+        {
+            ReplyStatus.Stopped();
+        }
+    }
+
+    /// <summary>
+    /// Read what the person's own computer is doing here, and keep reading while a message waits.
+    /// </summary>
+    /// <remarks>
+    /// Only the newest read counts: an older one would bring an answered message back. A read that
+    /// fails keeps what is drawn, and the next one tries again.
+    /// </remarks>
+    public async Task ReadComputerAsync(CancellationToken cancellationToken = default)
+    {
+        var turn = ++_computerTurn;
+        if (_channelId is not { } channelId)
+        {
+            return;
+        }
+        var response = await _core.CallAsync(Commands.ChatComputer(channelId), cancellationToken);
+        if (turn != _computerTurn)
+        {
+            return;
+        }
+        if (response.Ok)
+        {
+            ReplyStatus.Computer(response.Read<ChatComputerStatus>()?.Status);
+        }
+        if (ReplyStatus.WaitsForComputer)
+        {
+            _ = ReadComputerAgainAsync(turn);
+        }
+    }
+
+    private async Task ReadComputerAgainAsync(int turn)
+    {
+        await _wait(ComputerReadEvery);
+        if (turn == _computerTurn)
+        {
+            await ReadComputerAsync();
+        }
+    }
+
+    /// <summary>The pane is shut: stop reading for nobody.</summary>
+    public void Closed()
+    {
+        _computerTurn++;
+        ReplyStatus.Clear();
     }
 
     /// <summary>Catch up with the server.</summary>
@@ -99,10 +181,21 @@ public sealed class ChatViewModel : ObservableObject
         {
             return false;
         }
+        // Asked before sending, so the line shows at once. Not while offline: nobody is working on
+        // a message that has not left this machine.
+        var forAstrid = !_isOffline() && AstridClient.AstridReply(content.Trim(), _listId).Responder == "server";
+        if (forAstrid)
+        {
+            _ = ReplyStatus.StartedAsync(BrandDefaults.AgentName);
+        }
         var response = await _core.CallAsync(
             Commands.SendChatMessage(_channelId, content.Trim()), cancellationToken);
         if (!response.Ok && !response.IsStillPending)
         {
+            if (forAstrid)
+            {
+                ReplyStatus.Stopped();
+            }
             ErrorMessage = response.Error?.Words;
             return false;
         }
@@ -189,6 +282,13 @@ public sealed class ChatViewModel : ObservableObject
         if (panel is null)
         {
             return;
+        }
+        // Somebody else's new message is the answer the line was waiting for.
+        var known = Messages.Select(message => message.Id).ToHashSet();
+        if (_channelId == panel.ChannelId && known.Count > 0
+            && panel.Messages.Any(message => !message.IsMine && !message.IsSystem && !known.Contains(message.Id)))
+        {
+            ReplyStatus.Stopped();
         }
         _channelId = panel.ChannelId;
         Replace(Messages, panel.Messages);

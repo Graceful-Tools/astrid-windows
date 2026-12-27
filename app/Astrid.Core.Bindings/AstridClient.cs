@@ -220,6 +220,20 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// Who answers a message about to be sent in <paramref name="listId"/>'s conversation as
+    /// Astrid — the core's <c>astridReply</c> rule (task b3ac35c9, astrid-core ADEV-1292).
+    /// </summary>
+    /// <remarks>
+    /// Only so "Astrid is working…" can show at once. Asking her is the core's, through
+    /// <c>askAstrid</c>. An answer that does not decode is nobody.
+    /// </remarks>
+    public static AstridReply AstridReply(string content, string listId)
+    {
+        var request = JsonSerializer.Serialize(new { kind = "astridReply", content, listId });
+        return AstridResponse.Parse(Rule(request)).ValueAs<AstridReply>() ?? new AstridReply();
+    }
+
+    /// <summary>
     /// The header's controls for what is on screen, in order, and what each opens — the core's
     /// <c>surfaceHeader</c> rule (task 4bb4201f, astrid-core ADEV-945/997).
     /// </summary>

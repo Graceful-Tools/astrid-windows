@@ -28,6 +28,60 @@
                        Margin="0"
                        VerticalAlignment="Center" />
         </StackPanel>
+        <!--
+            Who answers Messages (task b3ac35c9, ADEV-1288), as web's MessagesRunner draws it: the
+            agent rows' choice without Off, a note saying how fast each one answers, and under "I
+            run it" the setup steps for the person's own computer in place of the model picker.
+            Drawn only when the server offers the choice.
+        -->
+        <StackPanel Spacing="{StaticResource AstridSpace4}"
+                    Visibility="{x:Bind Shell.Settings.Agents.OffersMessagesChoice, Mode=OneWay, Converter={StaticResource Visible}}">
+            <TextBlock Text="{x:Bind settings:AgentsSection.Say('chat.computer.choice')}" />
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace12}">
+                <RadioButton x:Name="MessagesSelfRuns"
+                             GroupName="MessagesRunner"
+                             Content="{x:Bind local:BrandCopy.MessagesSelfRuns}"
+                             IsChecked="{x:Bind Shell.Settings.Agents.ComputerAnswers, Mode=OneWay}"
+                             Checked="OnMessagesRunnerChosen" />
+                <RadioButton x:Name="MessagesAstridRuns"
+                             GroupName="MessagesRunner"
+                             Content="{x:Bind local:BrandCopy.MessagesAstridRuns}"
+                             IsChecked="{x:Bind Shell.Settings.Agents.AstridAnswers, Mode=OneWay}"
+                             Checked="OnMessagesRunnerChosen" />
+            </StackPanel>
+            <TextBlock x:Name="MessagesNote"
+                       Text="{x:Bind Shell.Settings.Agents.MessagesNoteKey, Mode=OneWay, Converter={StaticResource Words}}"
+                       Style="{StaticResource MutedNote}" />
+        </StackPanel>
+        <StackPanel Spacing="{StaticResource AstridSpace8}"
+                    Visibility="{x:Bind Shell.Settings.Agents.ComputerAnswers, Mode=OneWay, Converter={StaticResource Visible}}">
+            <TextBlock TextWrapping="Wrap" Text="{x:Bind settings:AgentsSection.Step(1, 'chat.computer.step_install')}" />
+            <TextBlock TextWrapping="Wrap" Text="{x:Bind settings:AgentsSection.Step(2, 'chat.computer.step_run')}" />
+            <TextBox x:Name="ComputerCommandBox"
+                     IsReadOnly="True"
+                     TextWrapping="Wrap"
+                     FontFamily="Consolas"
+                     AutomationProperties.Name="{x:Bind settings:AgentsSection.Say('flows.snippet')}"
+                     Text="{x:Bind Shell.Settings.Agents.ComputerCommand}" />
+            <Button Content="{x:Bind settings:AgentsSection.Say('flows.copy')}" Click="OnCopyComputerCommand" />
+            <TextBlock TextWrapping="Wrap" Text="{x:Bind settings:AgentsSection.Step(3, 'chat.computer.step_test')}" />
+            <Button x:Name="TestComputerButton"
+                    Content="{x:Bind settings:AgentsSection.Say('flows.test')}"
+                    IsEnabled="{x:Bind Shell.Settings.Agents.CanTestComputer, Mode=OneWay}"
+                    Click="OnTestComputer" />
+            <TextBlock x:Name="ComputerTestResult"
+                       AutomationProperties.LiveSetting="Polite"
+                       Text="{x:Bind Shell.Settings.Agents.ComputerTestKey, Mode=OneWay, Converter={StaticResource Words}}"
+                       Style="{StaticResource MutedNote}"
+                       Visibility="{x:Bind Shell.Settings.Agents.ComputerTestKey, Mode=OneWay, Converter={StaticResource Visible}}" />
+            <TextBlock Text="{x:Bind Shell.Settings.Agents.ComputerLastSeen, Mode=OneWay, Converter={StaticResource AgentLastSeen}}"
+                       Style="{StaticResource MutedNote}"
+                       Visibility="{x:Bind Shell.Settings.Agents.HasComputerLastSeen, Mode=OneWay, Converter={StaticResource Visible}}" />
+        </StackPanel>
+
+        <!-- The model picker answers only when Astrid does. -->
+        <StackPanel Spacing="{StaticResource AstridSpace12}"
+                    Visibility="{x:Bind Shell.Settings.Agents.AstridAnswers, Mode=OneWay, Converter={StaticResource Visible}}">
         <TextBlock Text="{x:Bind local:BrandCopy.AgentModelNone}"
                    FontSize="12"
                    TextWrapping="Wrap"
@@ -60,9 +114,8 @@
             </ItemsControl>
         </StackPanel>
         <TextBlock Text="{x:Bind local:BrandCopy.AgentModelHint}"
-                   FontSize="{StaticResource AstridTypeCompactLabelSize}"
-                   TextWrapping="Wrap"
-                   Foreground="{ThemeResource AstridTextMuted}" />
+                   Style="{StaticResource MutedNote}" />
+        </StackPanel>
 
         <TextBlock x:Uid="agent_modes" Text="Agents" Style="{StaticResource DetailSection}" />
         <!--

@@ -37,7 +37,7 @@ public sealed class ChatViewModelTests
 
         await view.OpenAsync("l1");
 
-        Assert.Equal(["chat", "refreshChat"], core.SentKinds());
+        Assert.Equal(["chat", "refreshChat", "chatComputer"], core.SentKinds());
         Assert.Equal(2, view.Messages.Count);
         Assert.True(view.HasChannel);
     }

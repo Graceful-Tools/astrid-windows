@@ -62,6 +62,31 @@ public sealed partial class AgentsSection : UserControl
         await Shell.Settings.Agents.ChooseAstridModelAsync(agentId);
     }
 
+    /// <summary>One word from the strings table. Its core name has no property on it for an x:Uid to use.</summary>
+    internal static string Say(string key) => Strings.Get(key);
+
+    internal static string Step(int number, string key) => $"{number}. {Strings.Get(key)}";
+
+    /// <summary>
+    /// Who answers Messages (task b3ac35c9). On Checked rather than Click, which a screen reader's
+    /// Select does not raise. The pair is also set from what was loaded, and choosing what is
+    /// already chosen sends nothing.
+    /// </summary>
+    private async void OnMessagesRunnerChosen(object sender, RoutedEventArgs args)
+    {
+        if (SettingsLoading)
+        {
+            return;
+        }
+        await Shell.Settings.Agents.ChooseMessagesRunnerAsync(ReferenceEquals(sender, MessagesSelfRuns));
+    }
+
+    private void OnCopyComputerCommand(object sender, RoutedEventArgs args) =>
+        ClipboardText.Copy(Shell.Settings.Agents.ComputerCommand);
+
+    private async void OnTestComputer(object sender, RoutedEventArgs args) =>
+        await Shell.Settings.Agents.TestComputerAsync();
+
     /// <summary>Register an agent, and show the credentials the server returns once.</summary>
     private async void OnRegisterCustomAgent(object sender, RoutedEventArgs args)
     {

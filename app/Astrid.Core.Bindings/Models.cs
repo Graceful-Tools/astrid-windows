@@ -1812,6 +1812,48 @@ public sealed record ChatPanel
     [JsonPropertyName("messages")] public IReadOnlyList<MessageRow> Messages { get; init; } = [];
 }
 
+/// <summary>Who answers a chat message as Astrid — the core's <c>astridReply</c> rule.</summary>
+public sealed record AstridReply
+{
+    /// <summary><c>server</c>, <c>nobody</c>, or <c>onDevice</c>, which this shell never offers.</summary>
+    [JsonPropertyName("responder")] public string Responder { get; init; } = "nobody";
+}
+
+/// <summary>
+/// The person's own computer, when it is the one answering their messages (task b3ac35c9).
+/// </summary>
+public sealed record ChatComputerStatus
+{
+    /// <summary>The person chose "I run it" for Messages.</summary>
+    [JsonPropertyName("enabled")] public bool Enabled { get; init; }
+
+    [JsonPropertyName("computer")] public ChatComputerSeen Computer { get; init; } = new();
+
+    /// <summary>The one state the conversation shows, picked by the core; null when nothing is open.</summary>
+    [JsonPropertyName("status")] public ChatComputerState? Status { get; init; }
+}
+
+/// <summary>Whether that computer is on, by when it last checked in.</summary>
+public sealed record ChatComputerSeen
+{
+    [JsonPropertyName("online")] public bool Online { get; init; }
+
+    /// <summary>ISO instant; null until a computer has checked in.</summary>
+    [JsonPropertyName("lastSeenAt")] public string? LastSeenAt { get; init; }
+
+    [JsonPropertyName("name")] public string? Name { get; init; }
+}
+
+/// <summary>Where a message their computer has yet to answer is.</summary>
+public sealed record ChatComputerState
+{
+    /// <summary><c>waiting</c>, <c>working</c> or <c>offline</c>, as the server says it.</summary>
+    [JsonPropertyName("state")] public string State { get; init; } = string.Empty;
+
+    /// <summary>Who is answering. Null when the server did not say.</summary>
+    [JsonPropertyName("agentName")] public string? AgentName { get; init; }
+}
+
 /// <summary>Somebody a list is shared with.</summary>
 public sealed record ListMember
 {

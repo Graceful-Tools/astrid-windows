@@ -84,6 +84,13 @@ internal sealed class FakeCore : IAstridCore
     public void NotifyDelivered(params string[] taskIds) =>
         Changed?.Invoke(new ChangeNotification("delivered", null, taskIds));
 
+    /// <summary>Deliver an <c>agentTyping</c> change for a conversation (task b3ac35c9).</summary>
+    public void NotifyTyping(string channelId, string? agentName, bool active) =>
+        Changed?.Invoke(new ChangeNotification("agentTyping", channelId)
+        {
+            ChannelId = channelId, AgentName = agentName, Active = active,
+        });
+
     /// <summary>Deliver a <c>stream</c> change: the live stream connected, or dropped.</summary>
     /// <remarks>The core says each edge once, never once per frame.</remarks>
     public void NotifyStream(bool live) =>

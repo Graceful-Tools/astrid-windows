@@ -88,6 +88,12 @@ internal static class BrandCopy
     public static string AgentModelHeading { get; } =
         Strings.Get("brand.agent_model_heading", BrandDefaults.Wordmark);
 
+    /// <summary>"I run it", as Connect an agent words the same choice (task b3ac35c9).</summary>
+    public static string MessagesSelfRuns { get; } = Strings.Get("flows.self_runs");
+
+    /// <summary>"Astrid runs it".</summary>
+    public static string MessagesAstridRuns { get; } = Strings.Get("flows.astrid_runs", BrandDefaults.ShortName);
+
     /// <summary>What that section says when no model can power the assistant yet.</summary>
     public static string AgentModelNone { get; } =
         Strings.Get("brand.agent_model_none", BrandDefaults.AgentName);

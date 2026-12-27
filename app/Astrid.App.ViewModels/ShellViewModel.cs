@@ -118,7 +118,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         ProjectBoard = new ProjectBoardViewModel(core);
         ListSettings = new ListSettingsViewModel(core);
         Insights = new ListInsightsViewModel(core);
-        Chat = new ChatViewModel(core);
+        Chat = new ChatViewModel(core, isOffline: () => ShowsOffline);
         Settings = new SettingsViewModel(core, passkeys);
         Notifications = new NotificationsViewModel(core);
         PublicLists = new PublicListsViewModel(core);
@@ -726,6 +726,10 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         if (open)
         {
             await Chat.OpenAsync(Tasks.ListId, cancellationToken);
+        }
+        else
+        {
+            Chat.Closed();
         }
     }
 
@@ -1884,6 +1888,8 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         ProjectBoard = 1 << 10,
         /// <summary>A board's goals and guardrails moved in the cache (task ec11e539).</summary>
         Goals = 1 << 11,
+        /// <summary>The person's own computer took, answered or let go of a message (task b3ac35c9).</summary>
+        ChatComputer = 1 << 12,
 
         /// <summary>
         /// Everything on screen, for a change that brought work in without saying — or without
@@ -1921,6 +1927,20 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     {
         if (_disposed)
         {
+            return;
+        }
+
+        if (notification.Change == "agentTyping")
+        {
+            // Its content is the whole of it, so there is nothing to coalesce or read again.
+            _post(() =>
+            {
+                if (!_disposed && IsChatOpen)
+                {
+                    Chat.AgentTyping(notification.ChannelId, notification.AgentName, notification.Active);
+                }
+                return Task.CompletedTask;
+            });
             return;
         }
 
@@ -2003,6 +2023,8 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                         : Pending.None);
             case "chat":
                 return Pending.Chat;
+            case "chatComputer":
+                return Pending.ChatComputer;
             case "projectGoals":
                 // Only the board on screen, and only when it is the board these goals belong to.
                 return notification.Id is { } project
@@ -2034,7 +2056,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 // the next sync pass, and its sixty-second timer is a floor for the screen, not a
                 // promise. So catch up now rather than up to a minute late. The change names
                 // nothing, which is "could not say": everything open is refreshed.
-                return Pending.StreamEdge | (live ? Pending.CatchUp : Pending.None);
+                return Pending.StreamEdge | (live ? Pending.CatchUp | Pending.ChatComputer : Pending.None);
             default:
                 return Pending.None;
         }
@@ -2108,6 +2130,10 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         if (pending.HasFlag(Pending.Chat) && IsChatOpen)
         {
             await Chat.RefreshAsync();
+        }
+        if (pending.HasFlag(Pending.ChatComputer) && IsChatOpen)
+        {
+            await Chat.ReadComputerAsync();
         }
         if (pending.HasFlag(Pending.Notifications))
         {
