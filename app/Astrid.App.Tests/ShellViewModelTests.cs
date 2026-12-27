@@ -1774,37 +1774,6 @@ public sealed class ShellViewModelTests
     }
 
     /// <summary>
-    /// A chat message gets its server id when the Outbox delivers it, and only then can Astrid be
-    /// asked to answer it (task cc6c4aaa). The pane may have been closed by then.
-    /// </summary>
-    [Fact]
-    public async Task A_delivered_chat_message_is_then_answered_by_Astrid_task_cc6c4aaa()
-    {
-        var core = StartedCore(("l1", "Home", false));
-        using var shell = new ShellViewModel(core, RunInline);
-        await shell.StartAsync();
-        var panel = new { channelId = "c1", messages = Array.Empty<object>() };
-        core.AnswerOk("chat", panel).AnswerOk("refreshChat", panel)
-            .AnswerOk("sendChatMessage", new { id = "temp_1" })
-            .AnswerOk("chat", panel)
-            .AnswerOk("resolveIds", new { });
-        await shell.ShowChatAsync(true);
-        Assert.True(await shell.Chat.SendAsync("@[Astrid](ai-agent-astrid) hello"));
-        await shell.ShowChatAsync(false);
-        Assert.DoesNotContain("requestAstridResponse", core.SentKinds());
-
-        core.AnswerOk("lists", Lists(("l1", "Home", false)))
-            .AnswerOk("rowsForList", EmptyWindow())
-            .AnswerOk("outboxStats", new { hasUnsentWork = false })
-            .AnswerOk("resolveIds", new { temp_1 = "m1" })
-            .AnswerOk("requestAstridResponse");
-        core.NotifyDelivered();
-
-        Assert.Contains("\"messageId\":\"m1\"",
-            Assert.Single(core.Sent, sent => sent.Contains("\"requestAstridResponse\"")));
-    }
-
-    /// <summary>
     /// The open task is reloaded only when the pass names it. Reloading it for every pass that
     /// moved some other task would make it flicker once a minute while a colleague works.
     /// </summary>

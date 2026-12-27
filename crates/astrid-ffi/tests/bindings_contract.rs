@@ -158,6 +158,11 @@ const NOT_BOUND: &[(&str, &str)] = &[
         "importExternalLedger",
         "Merges a sync ledger built by another store — an Apple client's old UserDefaults — into          the core's. Same one-off as `seedCache`: this shell has only ever had the core's ledger.",
     ),
+    (
+        "resolveIds",
+        "Which real ids temporary ones became, for a shell holding its own copies of them. This \
+         one redraws from the core after a create, so the temporary id leaves with the row.",
+    ),
     // ── Surfaces this shell does not have yet ─────────────────────────────────────────────────
     (
         "uploadContacts",
@@ -223,6 +228,12 @@ const NOT_BOUND: &[(&str, &str)] = &[
     (
         "postAgentResponse",
         "Posts, as the agent, an answer this device produced itself. This shell configures agents          and asks the server to answer; it does not run one and speak for it.",
+    ),
+    (
+        "requestAstridResponse",
+        "Asks the server to answer a delivered message as Astrid. This shell sends `askAstrid` with \
+         `sendChatMessage` instead, and the core's Outbox asks once the message is delivered. \
+         Sending this too would ask twice.",
     ),
     // ── Another platform's wake-up model ──────────────────────────────────────────────────────
     (

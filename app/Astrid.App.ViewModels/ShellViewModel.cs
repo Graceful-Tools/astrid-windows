@@ -1886,12 +1886,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         Goals = 1 << 11,
 
         /// <summary>
-        /// A sent chat message may have its server id now, so Astrid can be asked to answer it
-        /// (task cc6c4aaa). Whether or not the messages pane is open.
-        /// </summary>
-        AstridReply = 1 << 12,
-
-        /// <summary>
         /// Everything on screen, for a change that brought work in without saying — or without
         /// being able to say — exactly what moved.
         /// </summary>
@@ -2032,7 +2026,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 // This shell ignores the counts and re-reads them, because the badge is drawn from
                 // `outboxStats` everywhere else and two sources for one number is how they come to
                 // disagree.
-                return (Pending.CatchUp & DetailUnless(notification)) | Pending.Outbox | Pending.AstridReply;
+                return (Pending.CatchUp & DetailUnless(notification)) | Pending.Outbox;
             case "stream" when notification.Live is { } live:
                 // The live stream went up or down, said once per edge (task ef92df55).
                 _isStreamDown = !live;
@@ -2040,7 +2034,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 // the next sync pass, and its sixty-second timer is a floor for the screen, not a
                 // promise. So catch up now rather than up to a minute late. The change names
                 // nothing, which is "could not say": everything open is refreshed.
-                return Pending.StreamEdge | (live ? Pending.CatchUp | Pending.AstridReply : Pending.None);
+                return Pending.StreamEdge | (live ? Pending.CatchUp : Pending.None);
             default:
                 return Pending.None;
         }
@@ -2130,10 +2124,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         if (pending.HasFlag(Pending.Sync))
         {
             await SyncAsync();
-        }
-        if (pending.HasFlag(Pending.AstridReply))
-        {
-            await Chat.AskAstridAsync();
         }
     }
 }

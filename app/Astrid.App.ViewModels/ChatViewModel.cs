@@ -28,15 +28,6 @@ public sealed class ChatViewModel : ObservableObject
     private bool _isLoading;
     private string? _errorMessage;
 
-    /// <summary>
-    /// What Astrid is still to be asked, by the temporary id its message was sent under.
-    /// </summary>
-    /// <remarks>
-    /// Held by this window and not saved: a message typed offline and delivered after the app was
-    /// closed is delivered without her being asked.
-    /// </remarks>
-    private readonly Dictionary<string, Question> _questions = new(StringComparer.Ordinal);
-
     public ChatViewModel(IAstridCore core)
     {
         _core = core;
@@ -108,64 +99,16 @@ public sealed class ChatViewModel : ObservableObject
         {
             return false;
         }
-        // Both read now: another list may be opened while the message is on its way.
-        var (channelId, listId, message) = (_channelId, _listId, content.Trim());
         var response = await _core.CallAsync(
-            Commands.SendChatMessage(channelId, message), cancellationToken);
+            Commands.SendChatMessage(_channelId, content.Trim()), cancellationToken);
         if (!response.Ok && !response.IsStillPending)
         {
             ErrorMessage = response.Error?.Words;
             return false;
         }
-        if (response.Read<SentMessage>() is { Id.Length: > 0 } sent
-            && AstridClient.AstridReply(message, listId) is { Responder: "server" } reply)
-        {
-            _questions[sent.Id] = new Question(channelId, reply.Prompt);
-        }
         // Straight back to the cache: the message is already in it, at the moment it was typed.
         await ReadAsync(Commands.Chat(_listId), cancellationToken);
-        // Not waited for: the box is cleared when this returns, and the message is already sent.
-        _ = AskAstridAsync(CancellationToken.None);
         return true;
-    }
-
-    /// <summary>
-    /// Ask the server for Astrid's reply to each message of hers that has been delivered
-    /// (task cc6c4aaa).
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// The server leaves her reply to the client that sent the message. It knows the message only
-    /// by its own id, which exists once the Outbox has delivered it, so this runs after a send and
-    /// again whenever the core says something was delivered. One still waiting stays held.
-    /// </para>
-    /// <para>
-    /// A refusal is not shown and not repeated: the message itself was sent. A request that never
-    /// left is kept for the next delivery, and the server ignores a repeat for the same message.
-    /// </para>
-    /// </remarks>
-    public async Task AskAstridAsync(CancellationToken cancellationToken = default)
-    {
-        if (_questions.Count == 0)
-        {
-            return;
-        }
-        var response = await _core.CallAsync(Commands.ResolveIds([.. _questions.Keys]), cancellationToken);
-        foreach (var (sentAs, messageId) in response.Read<Dictionary<string, string>>() ?? [])
-        {
-            // Taken out before it is asked, so a delivery announced meanwhile does not ask twice.
-            if (!_questions.Remove(sentAs, out var question))
-            {
-                continue;
-            }
-            var asked = await _core.CallAsync(
-                Commands.RequestAstridResponse(question.ChannelId, messageId, question.Prompt),
-                cancellationToken);
-            if (asked.IsStillPending)
-            {
-                _questions[sentAs] = question;
-            }
-        }
     }
 
     /// <summary>What the open picker chooses from, or null while none is open.</summary>
@@ -278,10 +221,4 @@ public sealed class ChatViewModel : ObservableObject
         [property: JsonPropertyName("userId")] string? UserId,
         [property: JsonPropertyName("isCurrentUser")] bool IsCurrentUser,
         [property: JsonPropertyName("user")] JsonElement? User);
-
-    /// <summary>One thing to ask Astrid: whose conversation it is in, and what was said.</summary>
-    private sealed record Question(string ChannelId, string Prompt);
-
-    /// <summary>The part of a sent message this needs: the id it was sent under.</summary>
-    private sealed record SentMessage([property: JsonPropertyName("id")] string? Id);
 }

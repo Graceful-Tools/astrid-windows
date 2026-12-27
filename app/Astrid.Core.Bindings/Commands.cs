@@ -600,20 +600,13 @@ public static class Commands
     public static object RefreshChat(string listId) => new WithListId("refreshChat", listId);
 
     /// <summary>Say something. In the transcript before this returns.</summary>
-    public static object SendChatMessage(string channelId, string content, string? replyToId = null) =>
-        new SendMessageRequest("sendChatMessage", channelId, content, replyToId);
-
-    /// <summary>Which server ids these temporary ones became. Names only the ids that moved.</summary>
-    public static object ResolveIds(IReadOnlyList<string> ids) => new IdsRequest("resolveIds", ids);
-
-    /// <summary>Ask the server to answer a sent message as Astrid (task cc6c4aaa).</summary>
     /// <remarks>
-    /// <paramref name="messageId"/> is the server's id, which it ignores a repeat of;
-    /// <paramref name="content"/> is the prompt <c>AstridClient.AstridReply</c> gave. The answer
-    /// says only that she was asked: her reply arrives as a chat message like any other.
+    /// Always with <c>askAstrid</c> (task a5044a6d): the core decides whether Astrid is the one to
+    /// answer, and its Outbox asks her once the message is delivered, on a later launch if need be.
+    /// Left out, the core asks nobody. Empty, because Windows has no on-device model to offer.
     /// </remarks>
-    public static object RequestAstridResponse(string channelId, string messageId, string content) =>
-        new AstridResponseRequest("requestAstridResponse", channelId, messageId, content);
+    public static object SendChatMessage(string channelId, string content, string? replyToId = null) =>
+        new SendMessageRequest("sendChatMessage", channelId, content, replyToId, new AskAstrid());
 
     /// <summary>
     /// Who a list is shared with, and what this account may do about it.
@@ -1763,17 +1756,15 @@ public static class Commands
         [property: JsonPropertyName("path")] string Path,
         [property: JsonPropertyName("content")] string? Content);
 
-    private sealed record AstridResponseRequest(
-        [property: JsonPropertyName("kind")] string Kind,
-        [property: JsonPropertyName("channelId")] string ChannelId,
-        [property: JsonPropertyName("messageId")] string MessageId,
-        [property: JsonPropertyName("content")] string Content);
-
     private sealed record SendMessageRequest(
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("channelId")] string ChannelId,
         [property: JsonPropertyName("content")] string Content,
-        [property: JsonPropertyName("replyToId")] string? ReplyToId);
+        [property: JsonPropertyName("replyToId")] string? ReplyToId,
+        [property: JsonPropertyName("askAstrid")] AskAstrid AskAstrid);
+
+    /// <summary>What this device can do about answering as Astrid itself: nothing.</summary>
+    private sealed record AskAstrid;
 
     private sealed record InviteRequest(
         [property: JsonPropertyName("kind")] string Kind,
