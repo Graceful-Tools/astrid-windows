@@ -162,6 +162,21 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// Who answers a message just sent in <paramref name="listId"/>'s conversation as Astrid, and
+    /// what they are asked — the core's <c>astridReply</c> rule (task cc6c4aaa, astrid-core
+    /// ADEV-1292).
+    /// </summary>
+    /// <remarks>
+    /// Through the stateless door. The rule also takes whether an on-device model is chosen and can
+    /// run; Windows has none, and absent is no. An answer that does not decode is nobody.
+    /// </remarks>
+    public static AstridReply AstridReply(string content, string listId)
+    {
+        var request = JsonSerializer.Serialize(new { kind = "astridReply", content, listId });
+        return AstridResponse.Parse(Rule(request)).ValueAs<AstridReply>() ?? new AstridReply();
+    }
+
+    /// <summary>
     /// The header's controls for what is on screen, in order, and what each opens — the core's
     /// <c>surfaceHeader</c> rule (task 4bb4201f, astrid-core ADEV-945/997).
     /// </summary>

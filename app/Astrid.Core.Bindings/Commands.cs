@@ -600,6 +600,18 @@ public static class Commands
     public static object SendChatMessage(string channelId, string content, string? replyToId = null) =>
         new SendMessageRequest("sendChatMessage", channelId, content, replyToId);
 
+    /// <summary>Which server ids these temporary ones became. Names only the ids that moved.</summary>
+    public static object ResolveIds(IReadOnlyList<string> ids) => new IdsRequest("resolveIds", ids);
+
+    /// <summary>Ask the server to answer a sent message as Astrid (task cc6c4aaa).</summary>
+    /// <remarks>
+    /// <paramref name="messageId"/> is the server's id, which it ignores a repeat of;
+    /// <paramref name="content"/> is the prompt <c>AstridClient.AstridReply</c> gave. The answer
+    /// says only that she was asked: her reply arrives as a chat message like any other.
+    /// </remarks>
+    public static object RequestAstridResponse(string channelId, string messageId, string content) =>
+        new AstridResponseRequest("requestAstridResponse", channelId, messageId, content);
+
     /// <summary>
     /// Who a list is shared with, and what this account may do about it.
     /// </summary>
@@ -1735,6 +1747,12 @@ public static class Commands
         [property: JsonPropertyName("taskId")] string TaskId,
         [property: JsonPropertyName("path")] string Path,
         [property: JsonPropertyName("content")] string? Content);
+
+    private sealed record AstridResponseRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("channelId")] string ChannelId,
+        [property: JsonPropertyName("messageId")] string MessageId,
+        [property: JsonPropertyName("content")] string Content);
 
     private sealed record SendMessageRequest(
         [property: JsonPropertyName("kind")] string Kind,

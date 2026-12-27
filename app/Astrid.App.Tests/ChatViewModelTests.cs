@@ -124,6 +124,116 @@ public sealed class ChatViewModelTests
         Assert.DoesNotContain("sendChatMessage", core.SentKinds());
     }
 
+    /// <summary>My Tasks' conversation open, with one message about to be sent in it.</summary>
+    private static async Task<(FakeCore Core, ChatViewModel View)> Talking(string listId = "virtual:my-tasks")
+    {
+        var core = new FakeCore()
+            .AnswerOk("chat", Panel())
+            .AnswerOk("refreshChat", Panel())
+            .AnswerOk("sendChatMessage", new { id = "temp_1" })
+            .AnswerOk("chat", Panel(("what is due?", true, true, "Jon")));
+        var view = new ChatViewModel(core);
+        await view.OpenAsync(listId);
+        return (core, view);
+    }
+
+    private static List<string> Asked(FakeCore core) =>
+        core.Sent.Where(sent => sent.Contains("\"requestAstridResponse\"")).ToList();
+
+    /// <summary>
+    /// The server leaves Astrid's reply to the client that sent the message, and this one never
+    /// asked, so she never answered (task cc6c4aaa, ADEV-1299).
+    /// </summary>
+    [Fact]
+    public async Task A_message_to_Astrid_asks_the_server_for_her_reply_task_cc6c4aaa()
+    {
+        var (core, view) = await Talking();
+        core.AnswerOk("resolveIds", new { temp_1 = "m1" }).AnswerOk("requestAstridResponse");
+
+        Assert.True(await view.SendAsync("what is due?"));
+
+        var asked = Assert.Single(Asked(core));
+        Assert.Contains("\"channelId\":\"c1\"", asked);
+        Assert.Contains("\"messageId\":\"m1\"", asked);
+        Assert.Contains("\"content\":\"what is due?\"", asked);
+    }
+
+    /// <summary>In a list she is asked when she is mentioned, and the mention is not her question.</summary>
+    [Fact]
+    public async Task A_mention_in_a_list_asks_without_the_mention_task_cc6c4aaa()
+    {
+        var (core, view) = await Talking("l1");
+        core.AnswerOk("resolveIds", new { temp_1 = "m1" }).AnswerOk("requestAstridResponse");
+
+        await view.SendAsync("@[Astrid](ai-agent-astrid) what is due?");
+
+        Assert.Contains("\"content\":\"what is due?\"", Assert.Single(Asked(core)));
+    }
+
+    [Fact]
+    public async Task A_message_to_somebody_else_asks_nobody_task_cc6c4aaa()
+    {
+        var (core, view) = await Talking("l1");
+
+        await view.SendAsync("on my way");
+        await view.AskAstridAsync();
+
+        Assert.DoesNotContain("resolveIds", core.SentKinds());
+        Assert.Empty(Asked(core));
+    }
+
+    /// <summary>
+    /// The server knows nothing of a temporary id, so she is asked once the message is delivered,
+    /// and once only.
+    /// </summary>
+    [Fact]
+    public async Task A_message_still_waiting_to_be_sent_is_not_asked_about_until_it_is_task_cc6c4aaa()
+    {
+        var (core, view) = await Talking();
+        core.AnswerOk("resolveIds", new { });
+
+        Assert.True(await view.SendAsync("what is due?"));
+        Assert.Empty(Asked(core));
+
+        core.AnswerOk("resolveIds", new { temp_1 = "m1" }).AnswerOk("requestAstridResponse");
+        await view.AskAstridAsync();
+        await view.AskAstridAsync();
+
+        Assert.Contains("\"messageId\":\"m1\"", Assert.Single(Asked(core)));
+    }
+
+    /// <summary>The message is already sent. What became of the request is not its failure.</summary>
+    [Fact]
+    public async Task A_refused_request_does_not_fail_the_message_task_cc6c4aaa()
+    {
+        var (core, view) = await Talking();
+        core.AnswerOk("resolveIds", new { temp_1 = "m1" })
+            .AnswerFailure("requestAstridResponse", AstridFailureKind.Refused, "no");
+
+        Assert.True(await view.SendAsync("what is due?"));
+        await view.AskAstridAsync();
+
+        Assert.Null(view.ErrorMessage);
+        Assert.Single(view.Messages);
+        Assert.Single(Asked(core));
+    }
+
+    /// <summary>The network went between the delivery and the request: she is asked again later.</summary>
+    [Fact]
+    public async Task A_request_that_could_not_leave_is_made_again_task_cc6c4aaa()
+    {
+        var (core, view) = await Talking();
+        core.AnswerOk("resolveIds", new { temp_1 = "m1" })
+            .AnswerFailure("requestAstridResponse", AstridFailureKind.Offline, "no network");
+        Assert.True(await view.SendAsync("what is due?"));
+
+        core.AnswerOk("resolveIds", new { temp_1 = "m1" }).AnswerOk("requestAstridResponse");
+        await view.AskAstridAsync();
+
+        Assert.Equal(2, Asked(core).Count);
+        Assert.Null(view.ErrorMessage);
+    }
+
     /// <summary>
     /// A conversation that could not be caught up is not a red line: what is on screen is still
     /// true, and the next refresh carries the rest.

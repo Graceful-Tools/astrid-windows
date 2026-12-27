@@ -1812,6 +1812,16 @@ public sealed record ChatPanel
     [JsonPropertyName("messages")] public IReadOnlyList<MessageRow> Messages { get; init; } = [];
 }
 
+/// <summary>Who answers a chat message as Astrid — the core's <c>astridReply</c> rule (task cc6c4aaa).</summary>
+public sealed record AstridReply
+{
+    /// <summary><c>server</c>, <c>nobody</c>, or <c>onDevice</c>, which this shell never offers.</summary>
+    [JsonPropertyName("responder")] public string Responder { get; init; } = "nobody";
+
+    /// <summary>What she is asked: the message without its mentions.</summary>
+    [JsonPropertyName("prompt")] public string Prompt { get; init; } = string.Empty;
+}
+
 /// <summary>Somebody a list is shared with.</summary>
 public sealed record ListMember
 {
