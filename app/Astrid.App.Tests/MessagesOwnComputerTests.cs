@@ -360,6 +360,47 @@ public sealed class MessagesOwnComputerTests
             "npx --yes --package=@gracefultools/astrid-sdk@1.2 astrid-agent chat --install",
             new SettingsViewModel(new FakeCore()).Agents.ComputerCommand);
 
+    /// <summary>
+    /// The command asks for a client ID and secret, so the step above it makes them: web's
+    /// <c>ownComputer</c> preset, shown once and forgotten when Settings closes.
+    /// </summary>
+    [Fact]
+    public async Task The_setup_creates_the_pair_the_command_asks_for_task_0d73634d()
+    {
+        var core = new FakeCore()
+            .AnswerOk("mintTransportCredentials", new { clientId = "astrid_client_mine", clientSecret = "shh", name = "" });
+        var agents = new SettingsViewModel(core).Agents;
+        Assert.True(agents.OffersComputerCredentials);
+        Assert.True(agents.CanCreateComputerCredentials);
+
+        Assert.True(await agents.MintComputerCredentialsAsync());
+
+        var sent = core.Sent.Single(command => command.Contains("mintTransportCredentials"));
+        Assert.Contains("\"preset\":\"ownComputer\"", sent);
+        Assert.Contains("\"agent\":\"claude\"", sent);
+        Assert.Equal("astrid_client_mine", agents.ComputerCredentials?.ClientId);
+        Assert.Equal("shh", agents.ComputerCredentials?.ClientSecret);
+        Assert.True(agents.HasComputerCredentials);
+        Assert.False(agents.OffersComputerCredentials);
+
+        agents.ForgetComputerCredentials();
+        Assert.Null(agents.ComputerCredentials);
+        Assert.True(agents.OffersComputerCredentials);
+    }
+
+    [Fact]
+    public async Task A_refused_pair_leaves_the_button_to_press_again_task_0d73634d()
+    {
+        var core = new FakeCore().AnswerFailure("mintTransportCredentials", AstridFailureKind.BadRequest);
+        var agents = new SettingsViewModel(core).Agents;
+
+        Assert.False(await agents.MintComputerCredentialsAsync());
+
+        Assert.False(agents.HasComputerCredentials);
+        Assert.True(agents.OffersComputerCredentials);
+        Assert.True(agents.CanCreateComputerCredentials);
+    }
+
     [Theory]
     [InlineData(true, "chat.computer.connected")]
     [InlineData(false, "chat.computer.not_seen")]

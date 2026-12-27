@@ -161,6 +161,7 @@ public sealed partial class SettingsView : UserControl
     {
         Shell.Settings.Connections.ForgetMintedCredentials();
         Shell.Settings.Agents.ForgetWebhookCredentials();
+        Shell.Settings.Agents.ForgetComputerCredentials();
         Shell.Settings.Agents.ForgetCopilotToken();
     }
 

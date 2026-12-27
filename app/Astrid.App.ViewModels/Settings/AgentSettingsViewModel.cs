@@ -278,6 +278,54 @@ public sealed class AgentSettingsViewModel : ObservableObject
     /// </remarks>
     public string ComputerCommand => "npx --yes --package=@gracefultools/astrid-sdk@1.2 astrid-agent chat --install";
 
+    private MintedClient? _computerCredentials;
+    private bool _isCreatingComputerCredentials;
+
+    /// <summary>
+    /// The ID and secret <see cref="ComputerCommand"/> asks for, the once the server shows them
+    /// (task 0d73634d). In memory only, until the settings close.
+    /// </summary>
+    public MintedClient? ComputerCredentials
+    {
+        get => _computerCredentials;
+        private set
+        {
+            if (Set(ref _computerCredentials, value))
+            {
+                Raise(nameof(HasComputerCredentials));
+                Raise(nameof(OffersComputerCredentials));
+            }
+        }
+    }
+
+    public bool HasComputerCredentials => ComputerCredentials is not null;
+
+    /// <summary>The pair takes the button's place, as on web, so a second press cannot make a second key.</summary>
+    public bool OffersComputerCredentials => !HasComputerCredentials;
+
+    public bool CanCreateComputerCredentials => !_isCreatingComputerCredentials;
+
+    /// <summary>
+    /// Make the pair, from web's preset for a person's own computer. Claude is the agent because
+    /// Claude Code is what the setup installs.
+    /// </summary>
+    public async Task<bool> MintComputerCredentialsAsync(CancellationToken cancellationToken = default)
+    {
+        SetCreatingComputerCredentials(true);
+        ComputerCredentials = await MintCredentialsAsync("ownComputer", "claude", cancellationToken);
+        SetCreatingComputerCredentials(false);
+        return HasComputerCredentials;
+    }
+
+    private void SetCreatingComputerCredentials(bool creating)
+    {
+        _isCreatingComputerCredentials = creating;
+        Raise(nameof(CanCreateComputerCredentials));
+    }
+
+    /// <summary>Forget the pair on screen. Called when the settings close.</summary>
+    public void ForgetComputerCredentials() => ComputerCredentials = null;
+
     private string? _messagesMode;
     private ChatComputerSeen? _computer;
     private bool _computerTested;

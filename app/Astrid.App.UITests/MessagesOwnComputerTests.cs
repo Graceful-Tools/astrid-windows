@@ -65,12 +65,46 @@ public sealed class MessagesOwnComputerTests
         Assert.True(app.Sees("Replies take longer, and only while your computer is on. Uses your own Claude plan."),
             "the note did not follow the choice");
         Save(app, "settings-i-run-top");
-        Assert.True(app.Sees("2. Run this command there and leave it running."), "the setup steps are not drawn");
+        Assert.True(app.Sees("2. Create credentials, then run this command on that computer and paste them when it asks."),
+            "the setup steps are not drawn");
 
         app.InvokeById("TestComputerButton");
         Assert.True(app.Sees("Connected. Your computer answers Messages."), "Test said nothing");
         Save(app, "settings-i-run");
         Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
+    }
+
+    /// <summary>The command asks for a client ID and secret, and step 2 makes them (ADEV-1318).</summary>
+    [Fact]
+    public void Step_two_creates_the_pair_and_shows_it_once_task_0d73634d()
+    {
+        using var server = StubServer.Start()
+            .Route("/api/v1/users/me/agent-modes", """{"agents":[],"modes":{"astrid":"polling"}}""")
+            .Route("/api/v1/chat/computer", Computer(true, string.Empty))
+            .Route("/api/v1/oauth/clients",
+                """{"client":{"clientId":"astrid_client_mine","clientSecret":"a-secret-shown-once","name":"Claude"}}""");
+        using var app = AstridApp.Launch(signedIn: true, server: server);
+        app.Invoke("Account");
+        app.Select("Agents & Connections");
+        Assert.True(app.Sees("2. Create credentials, then run this command on that computer and paste them when it asks."),
+            $"no setup steps; saw: {string.Join(", ", app.Names())}");
+        Save(app, "settings-create-credentials");
+
+        app.InvokeById("CreateComputerCredentials");
+
+        Assert.Equal("astrid_client_mine", Value(app, "ComputerClientId"));
+        Assert.Equal("a-secret-shown-once", Value(app, "ComputerClientSecret"));
+        Assert.Null(app.FindById("CreateComputerCredentials", 500));
+        Assert.Equal("Copy, Client id", app.FindById("CopyComputerClientId")?.Current.Name);
+        Assert.Equal("Copy, Client secret", app.FindById("CopyComputerClientSecret")?.Current.Name);
+        Save(app, "settings-credentials-made");
+        Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
+    }
+
+    private static string Value(AstridApp app, string id)
+    {
+        var box = app.FindById(id) ?? throw new InvalidOperationException($"no {id}");
+        return ((ValuePattern)box.GetCurrentPattern(ValuePattern.Pattern)).Current.Value;
     }
 
     private static void Says(AstridApp app, StubServer server, string line, int timeout = 6000) =>

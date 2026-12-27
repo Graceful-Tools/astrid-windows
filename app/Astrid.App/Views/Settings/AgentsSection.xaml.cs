@@ -81,6 +81,24 @@ public sealed partial class AgentsSection : UserControl
         await Shell.Settings.Agents.ChooseMessagesRunnerAsync(ReferenceEquals(sender, MessagesSelfRuns));
     }
 
+    /// <summary>A Copy button's name for a screen reader, which would otherwise hear "Copy" for each.</summary>
+    internal static string CopyNamed(object header) => $"{Strings.Get("flows.copy")}, {header}";
+
+    /// <summary>Make the pair the command asks for (task 0d73634d). The button goes, so the focus moves to the pair.</summary>
+    private async void OnCreateComputerCredentials(object sender, RoutedEventArgs args)
+    {
+        if (await Shell.Settings.Agents.MintComputerCredentialsAsync())
+        {
+            ComputerClientId.Focus(FocusState.Programmatic);
+        }
+    }
+
+    private void OnCopyComputerClientId(object sender, RoutedEventArgs args) =>
+        ClipboardText.Copy(ComputerClientId.Text);
+
+    private void OnCopyComputerClientSecret(object sender, RoutedEventArgs args) =>
+        ClipboardText.Copy(ComputerClientSecret.Text);
+
     private void OnCopyComputerCommand(object sender, RoutedEventArgs args) =>
         ClipboardText.Copy(Shell.Settings.Agents.ComputerCommand);
 

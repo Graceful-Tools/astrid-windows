@@ -26,7 +26,7 @@ crate-type = ["cdylib", "rlib"]
 # down because a default is someone else's decision to change, and the failure would be a link
 # error on both targets rather than anything a test could explain. `supply_chain_contract.rs`
 # asserts the resolved graph still carries it.
-astrid-core = { git = "https://github.com/Graceful-Tools/astrid-core.git", version = "0.1", rev = "287c8bc0940defbc059d35a0bfe404972646c529", features = ["bundled-sqlite"] }
+astrid-core = { git = "https://github.com/Graceful-Tools/astrid-core.git", version = "0.1", rev = "8dd7f240c712b5c78f27bc456d12df1e0b7b6aac", features = ["bundled-sqlite"] }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
@@ -66,5 +66,5 @@ tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 [dev-dependencies.astrid-core]
 git = "https://github.com/Graceful-Tools/astrid-core.git"
 version = "0.1"
-rev = "287c8bc0940defbc059d35a0bfe404972646c529"
+rev = "8dd7f240c712b5c78f27bc456d12df1e0b7b6aac"
 features = ["bundled-sqlite", "schema"]
