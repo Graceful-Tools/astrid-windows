@@ -1329,6 +1329,29 @@ public sealed class TaskDetailViewModelTests
     }
 
     /// <summary>
+    /// The reminder line is right as the task opens, and does not keep the last task's answer
+    /// (task 72a91b02, ADEV-1386). It used to be read only when the reminder menu opened.
+    /// </summary>
+    [Fact]
+    public async Task The_reminder_line_follows_the_open_task_task_72a91b02()
+    {
+        static object Task(string? reminderTime) =>
+            new { task = new { id = "t1", title = "Plan the trip", reminderTime } };
+        var core = new FakeCore()
+            .AnswerOk("taskDetail", Task("2026-09-20T08:00:00.000Z"))
+            .AnswerOk("dueDateOptions", NoDuePicks())
+            .AnswerOk("taskDetail", Task(null))
+            .AnswerOk("dueDateOptions", NoDuePicks());
+        var view = new TaskDetailViewModel(core);
+
+        await view.OpenAsync("t1");
+        Assert.True(view.HasReminder);
+
+        await view.ReloadAsync();
+        Assert.False(view.HasReminder);
+    }
+
+    /// <summary>
     /// The choices carry the instant each one means, so the shell never subtracts an hour from a
     /// date — the arithmetic that goes wrong across a daylight-saving boundary.
     /// </summary>

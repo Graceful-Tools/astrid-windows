@@ -2210,6 +2210,8 @@ public sealed class TaskDetailViewModel : ObservableObject
             DescriptionBlocks = Read<MarkdownBlock>(value, "descriptionBlocks");
             Priority = task.TryGetProperty("priority", out var priority) ? priority.GetInt32() : 0;
             Completed = task.TryGetProperty("completed", out var completed) && completed.GetBoolean();
+            HasReminder = task.TryGetProperty("reminderTime", out var reminder)
+                          && reminder.ValueKind == JsonValueKind.String;
             Identifier = task.TryGetProperty("identifier", out var identifier)
                          && identifier.ValueKind == JsonValueKind.String
                 ? identifier.GetString()
