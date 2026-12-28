@@ -17,7 +17,9 @@
         and the section titles are built from it in the code-behind; this file holds one panel per
         section this shell has an editor for, parked out of sight until the layout places it.
     -->
-    <StackPanel Spacing="{StaticResource AstridSpace8}" MinWidth="320">
+    <!-- MaxWidth: a flyout is 456 at most, less 16 of padding and a border each side. Without it one
+         long line made every field wider than the panel, and cut off (task 6bd9e8e8). -->
+    <StackPanel Spacing="{StaticResource AstridSpace8}" MinWidth="320" MaxWidth="422">
         <TextBlock x:Uid="list_settings" Text="List settings"
                    Style="{ThemeResource BodyStrongTextBlockStyle}" />
         <!--
