@@ -86,6 +86,14 @@ public sealed class StubServer : IDisposable
         return this;
     }
 
+    /// <summary>
+    /// Answer this path whatever its query, for a read whose query holds the time it was asked
+    /// (task 7c984761). An exact <see cref="Route"/> wins.
+    /// </summary>
+    public StubServer RouteAnyQuery(string path, string json) => Route(path + AnyQuery, json);
+
+    private const string AnyQuery = "?*";
+
     /// <summary>Hold the live stream open when the app asks for it, for <see cref="Say"/> (task 7ef844c8).</summary>
     public StubServer Live()
     {
@@ -151,9 +159,10 @@ public sealed class StubServer : IDisposable
                 continue;
             }
             var (status, body) = _routes.TryGetValue(path, out var canned)
+                || _routes.TryGetValue(path.Split('?')[0] + AnyQuery, out canned)
                 ? canned
                 : (404, """{"error":"no route in the stub for this path"}""");
-            if (status == 404 && !_routes.ContainsKey(path))
+            if (status == 404 && canned.Body is null)
             {
                 _unanswered.Enqueue(path);
                 Debug.WriteLine($"StubServer: no route for {path}");

@@ -107,9 +107,15 @@ holds it to a SHA-256, so a deliberate edit to the hosted listing updates that h
 commit. `scripts/lib/store-listing.ps1` has the rules.
 
 `listing/screenshots/` holds the seven
-Store screenshots, 2538x1589 PNGs taken from the app signed in as the demo account. Take new ones
-the same way when the app changes: run the debug build into its own `ASTRID_DATA_DIR`, size the
-window to at least 1366x768 physical pixels, and capture the DWM frame bounds.
+Store screenshots, 2538x1589 PNGs of the debug build showing a made-up person's tasks. No account
+and no server are involved: `app/Astrid.App.UITests/StoreScreenshots.cs` invents the lists and
+drives the app. Take new ones when the app changes, on an unlocked PC, and look at all seven:
+
+```powershell
+dotnet build app/Astrid.App/Astrid.App.csproj -c Debug -r win-arm64 --self-contained false
+$env:ASTRID_STORE_SCREENSHOTS = "$PWD\packaging\listing\screenshots"
+dotnet test app/Astrid.App.UITests -c Debug --filter StoreScreenshots
+```
 
 ## The assets
 
