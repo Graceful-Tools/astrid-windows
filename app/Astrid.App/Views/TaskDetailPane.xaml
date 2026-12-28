@@ -9,21 +9,6 @@
     xmlns:settings="using:Astrid.App.Views.Settings"
     xmlns:viewmodels="using:Astrid.App.ViewModels">
 
-    <UserControl.Resources>
-        <!-- One row of the comment box's popup: the sigil, the name, and what tells it apart. -->
-        <DataTemplate x:Key="SuggestionTemplate" x:DataType="bindings:Suggestion">
-            <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}" Padding="4,2">
-                <TextBlock Text="{x:Bind Sigil}" Width="14" TextAlignment="Center"
-                           Foreground="{ThemeResource AstridTextMuted}" />
-                <TextBlock Text="{x:Bind Label}" />
-                <TextBlock Text="{x:Bind Secondary}" FontSize="{StaticResource AstridTypeCompactLabelSize}"
-                           Foreground="{ThemeResource AstridTextMuted}"
-                           VerticalAlignment="Center"
-                           Visibility="{x:Bind HasSecondary, Converter={StaticResource Visible}}" />
-            </StackPanel>
-        </DataTemplate>
-    </UserControl.Resources>
-
     <!--
         The task detail. Collapsed rather than merely narrow when nothing is open, so it is out
         of the tab order as well as out of the way.
@@ -392,23 +377,25 @@
                                       MinWidth="220">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="bindings:AssigneeOption">
-                                    <Button HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Left"
-                                            Tag="{x:Bind UserId}"
-                                            IsEnabled="{x:Bind IsAssignable}"
-                                            Click="OnAssigneeChosen">
-                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
-                                            <TextBlock Text="{x:Bind Glyph}"
-                                                       Width="24" TextAlignment="Center"
-                                                       VerticalAlignment="Center" />
-                                            <StackPanel>
-                                                <TextBlock Text="{x:Bind TitleKey, Converter={StaticResource PickTitle}}" />
-                                                <TextBlock Text="{x:Bind UnassignableKey, Converter={StaticResource PickTitle}}"
-                                                           Style="{StaticResource AssigneeReasonStyle}"
-                                                           Visibility="{x:Bind IsAssignable, Converter={StaticResource NotVisible}}" />
+                                    <StackPanel>
+                                        <Button HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left"
+                                                Tag="{x:Bind UserId}"
+                                                IsEnabled="{x:Bind IsAssignable}"
+                                                Click="OnAssigneeChosen">
+                                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
+                                                <TextBlock Text="{x:Bind Glyph}"
+                                                           Width="24" TextAlignment="Center"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock Text="{x:Bind TitleKey, Converter={StaticResource PickTitle}}"
+                                                           VerticalAlignment="Center" />
                                             </StackPanel>
-                                        </StackPanel>
-                                    </Button>
+                                        </Button>
+                                        <HyperlinkButton Content="{x:Bind UnassignableKey, Converter={StaticResource PickTitle}}"
+                                                         Style="{StaticResource AssigneeConnectUnderNameStyle}"
+                                                         Visibility="{x:Bind IsAssignable, Converter={StaticResource NotVisible}}"
+                                                         Click="OnConnectAgent" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -1589,6 +1576,9 @@
                 BorderThickness="0,1,0,0"
                 BorderBrush="{ThemeResource AstridBorder}">
             <StackPanel Spacing="{StaticResource AstridSpace8}">
+                <!-- An agent is working on an answer to the comments (task 7ef844c8). -->
+                <views:ReplyStatusLine Status="{x:Bind Shell.Detail.ReplyStatus}"
+                                       Visibility="{x:Bind Shell.Detail.ReplyStatus.IsShown, Mode=OneWay, Converter={StaticResource Visible}}" />
                 <Grid ColumnSpacing="{StaticResource AstridSpace8}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -1638,10 +1628,38 @@
                              Background="{ThemeResource AstridSurfaceHover}"
                              BorderThickness="0"
                              CornerRadius="{StaticResource AstridRadiusLarge}"
-                             Padding="12,7"
+                             Padding="12,7,40,7"
+                             TextWrapping="Wrap"
+                             MaxHeight="120"
                              Text="{x:Bind Shell.Detail.CommentDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              TextChanged="OnCommentTextChanged"
                              KeyDown="OnCommentKeyDown" />
+                    <!--
+                        The microphone, inside the box at its right edge (task e9e417ef). A plain
+                        glyph rather than another round button, and it stays beside typed text:
+                        spoken words go after it. Gone where Windows has no recogniser for the
+                        app's language. The box wraps, so a long dictated comment can be read
+                        before it is sent; that also takes away the box's own clear button, which
+                        would sit under this one.
+                    -->
+                    <Grid Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                          Visibility="{x:Bind Shell.Detail.ShowsCommentComposer, Mode=OneWay, Converter={StaticResource Visible}}">
+                        <Button x:Name="DictationButton"
+                                Style="{StaticResource CommentBarButton}"
+                                AutomationProperties.Name="{x:Bind views:TaskDetailPane.DictationName(Shell.Detail.Dictation.IsListening), Mode=OneWay}"
+                                ToolTipService.ToolTip="{x:Bind views:TaskDetailPane.DictationName(Shell.Detail.Dictation.IsListening), Mode=OneWay}"
+                                Visibility="{x:Bind Shell.Detail.Dictation.IsAvailable, Mode=OneWay, Converter={StaticResource Visible}}"
+                                Click="OnToggleDictation">
+                            <Grid>
+                                <FontIcon Style="{StaticResource DictationIconStyle}" Glyph="&#xE720;"
+                                          Foreground="{ThemeResource AstridAccentInk}"
+                                          Visibility="{x:Bind Shell.Detail.Dictation.IsListening, Mode=OneWay, Converter={StaticResource NotVisible}}" />
+                                <FontIcon Style="{StaticResource DictationIconStyle}" Glyph="&#xE71A;"
+                                          Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                          Visibility="{x:Bind Shell.Detail.Dictation.IsListening, Mode=OneWay, Converter={StaticResource Visible}}" />
+                            </Grid>
+                        </Button>
+                    </Grid>
                     <!--
                         Return posted a comment and nothing else did, so the affordance for the
                         most common action in the panel was a keystroke you had to already know

@@ -69,13 +69,17 @@ public sealed class TaskDetailViewModel : ObservableObject
     /// <summary>A move into Waiting that is waiting on a date or a task (task 7462618e).</summary>
     private readonly PendingWait _pendingWait;
 
-    public TaskDetailViewModel(IAstridCore core)
+    /// <param name="wait">The clock an agent's status runs out by. A test passes its own.</param>
+    public TaskDetailViewModel(IAstridCore core, Func<TimeSpan, Task>? wait = null)
     {
         _core = core;
+        ReplyStatus = new ChatReplyStatus(wait);
         _pendingWait = new PendingWait(() => Raise(nameof(WaitPrompt)));
         // Every path that fills the thread goes through Replace on Comments, so following that
         // collection is how the filtered view stays true without each caller remembering it.
         Comments.CollectionChanged += (_, _) => ApplyCommentFilter();
+        Dictation = new CommentDictation(() => CommentDraft, draft => CommentDraft = draft,
+            () => ErrorMessage = Messages.VoiceNoMicrophone);
     }
 
     /// <summary>The quick date choices, with the instant each one means.</summary>
@@ -161,6 +165,46 @@ public sealed class TaskDetailViewModel : ObservableObject
     public ObservableCollection<AssigneeOption> Assignees { get; } = [];
 
     public ObservableCollection<CommentSummary> Comments { get; } = [];
+
+    /// <summary>Whether an agent is working on an answer to these comments (task 7ef844c8).</summary>
+    public ChatReplyStatus ReplyStatus { get; }
+
+    /// <summary>An agent began or stopped an answer somewhere. Only the open task's is drawn.</summary>
+    public void AgentTyping(string? taskId, string? agentName, bool active)
+    {
+        if (taskId is null || taskId != TaskId)
+        {
+            return;
+        }
+        if (active)
+        {
+            _ = ReplyStatus.StartedAsync(agentName);
+        }
+        else
+        {
+            ReplyStatus.Stopped();
+        }
+    }
+
+    /// <summary>
+    /// The open task's thread has been fetched once. Until then, a comment that is new here may
+    /// have been written long before the pane opened.
+    /// </summary>
+    private bool _threadFetched;
+
+    /// <summary>
+    /// Draw a newer thread. A new comment by an agent is the answer the line was waiting for, in
+    /// case the stop never arrives; a person's comment is not.
+    /// </summary>
+    private void ReplaceThread(IReadOnlyList<CommentSummary> thread)
+    {
+        var known = Comments.Select(comment => comment.Id).ToHashSet();
+        if (_threadFetched && thread.Any(comment => comment.AuthorIsAgent && !known.Contains(comment.Id)))
+        {
+            ReplyStatus.Stopped();
+        }
+        Replace(Comments, thread);
+    }
 
     /// <summary>
     /// The thread as the pane draws it: <see cref="Comments"/> with the server's own notes left
@@ -742,6 +786,9 @@ public sealed class TaskDetailViewModel : ObservableObject
             // reads and a thread fetch in all, and `Opening_a_task_fills_the_pane_from_one_command`
             // pins that. Attachments stay lazy — they arrive when one is attached or downloaded.
             Attachments.Clear();
+            ReplyStatus.Clear();
+            Dictation.End();
+            _threadFetched = false;
         }
         TaskId = taskId;
         IsOpen = true;
@@ -771,8 +818,9 @@ public sealed class TaskDetailViewModel : ObservableObject
         {
             // The refreshed thread comes back with the answer, so the pane is updated from it
             // directly rather than by re-reading the whole screen.
-            Replace(Comments, response.ReadArray<CommentSummary>());
+            ReplaceThread(response.ReadArray<CommentSummary>());
         }
+        _threadFetched = true;
         await EnsureInlineFilesAsync(cancellationToken);
     }
 
@@ -855,6 +903,8 @@ public sealed class TaskDetailViewModel : ObservableObject
         IsOpen = false;
         IsFullScreen = false;
         TaskId = null;
+        ReplyStatus.Clear();
+        Dictation.End();
         Comments.Clear();
         Subtasks.Clear();
         Raise(nameof(SubtaskCount));
@@ -1870,7 +1920,24 @@ public sealed class TaskDetailViewModel : ObservableObject
         {
             Set(ref _commentDraft, value);
             Raise(nameof(CanSendComment));
+            Dictation.DraftChanged(value);
         }
+    }
+
+    /// <summary>The microphone in the comment box (task e9e417ef).</summary>
+    public CommentDictation Dictation { get; }
+
+    /// <summary>Post what is in the comment box, and empty it once it is posted.</summary>
+    public async Task<bool> SendDraftAsync(CancellationToken cancellationToken = default)
+    {
+        // Before the send rather than after: a word heard while it goes would be lost or resent.
+        Dictation.End();
+        if (!await AddCommentAsync(CommentDraft, cancellationToken))
+        {
+            return false;
+        }
+        CommentDraft = string.Empty;
+        return true;
     }
 
     /// <summary>Whether there is anything to post. The predicate the send path guards on.</summary>
@@ -1914,76 +1981,29 @@ public sealed class TaskDetailViewModel : ObservableObject
     }
 
     // ── @person, #list, !task (task 3271a0c5) ───────────────────────────────────────────────
-    //
-    // The comment box and the reply box share one popup. When a popup opens, what is offered,
-    // and what a choice puts into the text are the core's rules, mirrored from the web; this
-    // holds the rows and which one is lit.
 
-    private int _suggestionIndex;
+    private SuggestionPicker? _suggestions;
 
-    /// <summary>The popup's rows for the text as it stands. Empty means no popup.</summary>
-    public ObservableCollection<Suggestion> CommentSuggestions { get; } = [];
+    /// <summary>The picker the comment box and the reply boxes share.</summary>
+    public SuggestionPicker Suggestions => _suggestions ??= new SuggestionPicker(OfferAsync, InsertAsync);
 
-    public bool HasCommentSuggestions => CommentSuggestions.Count > 0;
-
-    /// <summary>Which row Return or Tab would take.</summary>
-    public int SuggestionIndex
-    {
-        get => _suggestionIndex;
-        private set => Set(ref _suggestionIndex, value);
-    }
-
-    /// <summary>Ask what the box should offer for this text and caret. Answers whether there is anything.</summary>
-    public async Task<bool> SuggestCommentAsync(string text, int caret, CancellationToken cancellationToken = default)
+    private async Task<IReadOnlyList<Suggestion>?> OfferAsync(
+        string text, int caret, CancellationToken cancellationToken)
     {
         if (TaskId is null)
         {
-            return false;
+            return null;
         }
         var response = await _core.CallAsync(Commands.CommentSuggestions(TaskId, text, caret), cancellationToken);
         var suggestions = response.Ok ? response.Read<CommentSuggestions>() : null;
-        Replace(CommentSuggestions, suggestions?.Trigger is null ? [] : suggestions.Items);
-        SuggestionIndex = 0;
-        Raise(nameof(HasCommentSuggestions));
-        return HasCommentSuggestions;
+        return suggestions?.Trigger is null ? null : suggestions.Items;
     }
 
-    /// <summary>Move the lit row, wrapping at either end as the web's list does.</summary>
-    public void MoveSuggestion(int delta)
+    private async Task<AppliedSuggestion?> InsertAsync(
+        Suggestion chosen, string text, int caret, CancellationToken cancellationToken)
     {
-        if (CommentSuggestions.Count == 0)
-        {
-            return;
-        }
-        var count = CommentSuggestions.Count;
-        SuggestionIndex = ((SuggestionIndex + delta) % count + count) % count;
-    }
-
-    public void ClearSuggestions()
-    {
-        if (CommentSuggestions.Count > 0)
-        {
-            CommentSuggestions.Clear();
-            Raise(nameof(HasCommentSuggestions));
-        }
-        SuggestionIndex = 0;
-    }
-
-    /// <summary>
-    /// Put a row into the text — the lit one when none is named. Answers the new text and caret,
-    /// or null when there was nothing to put.
-    /// </summary>
-    public async Task<AppliedSuggestion?> ApplyCommentSuggestionAsync(Suggestion? chosen, string text, int caret,
-        CancellationToken cancellationToken = default)
-    {
-        chosen ??= SuggestionIndex < CommentSuggestions.Count ? CommentSuggestions[SuggestionIndex] : null;
-        if (chosen is null)
-        {
-            return null;
-        }
         var response = await _core.CallAsync(
             Commands.ApplyCommentSuggestion(text, caret, chosen.Kind, chosen.Id, chosen.Label), cancellationToken);
-        ClearSuggestions();
         return response.Ok ? response.Read<AppliedSuggestion>() : null;
     }
 
@@ -2215,6 +2235,11 @@ public sealed class TaskDetailViewModel : ObservableObject
         ShowsPriority = Supported(supports, "priority");
         ShowsDueDate = Supported(supports, "dueDate");
         ShowsCommentComposer = Supported(supports, "comments");
+        if (!ShowsCommentComposer)
+        {
+            // The stop button goes with the box, so it cannot be left listening.
+            Dictation.End();
+        }
         SupportsPrivateTasks = Supported(supports, "privateTasks");
         SupportsMultipleAssignees = supports.ValueKind == JsonValueKind.Object
                                     && supports.TryGetProperty("multipleAssignees", out var many)
@@ -2265,7 +2290,7 @@ public sealed class TaskDetailViewModel : ObservableObject
 
         ReplaceStrings(FieldOrder, Read<string>(value, "fieldOrder"));
         Replace(ListChips, Read<ListChip>(value, "listChips"));
-        Replace(Comments, Read<CommentSummary>(value, "comments")
+        ReplaceThread(Read<CommentSummary>(value, "comments")
             .Select(row => row with
             {
                 IsEditing = row.Id == EditingCommentId,
@@ -2355,6 +2380,10 @@ public sealed record CommentSummary
     /// <summary>The author's photo, drawn over the initials when there is one.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("authorImage")]
     public string? AuthorImage { get; init; }
+
+    /// <summary>An agent wrote it, not a person (task 7ef844c8).</summary>
+    [System.Text.Json.Serialization.JsonPropertyName("authorIsAgent")]
+    public bool AuthorIsAgent { get; init; }
 
     /// <summary>True while this comment exists only on this device.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("isPending")]

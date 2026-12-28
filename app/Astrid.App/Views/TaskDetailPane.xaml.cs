@@ -57,6 +57,7 @@ public sealed partial class TaskDetailPane : UserControl
                 RenderDescription();
             }
         };
+        _ = FindSpeechAsync();
     }
 
     // ── Where the pane sits (tasks 91a25b8a, eb2684bb) ───────────────────────────────────────
@@ -712,6 +713,13 @@ public sealed partial class TaskDetailPane : UserControl
         await Shell.Detail.ChooseAssigneeAsync(userId);
     }
 
+    /// <summary>"Connect to use": the picker goes, and the settings open on agents (task dc2985af).</summary>
+    private void OnConnectAgent(object sender, RoutedEventArgs args)
+    {
+        AssigneeFlyout.Hide();
+        Shell.ShowAgentSettings();
+    }
+
     // ── What a task is waiting on (task 69a840a4) ───────────────────────────────────────────
 
     /// <summary>
@@ -956,7 +964,7 @@ public sealed partial class TaskDetailPane : UserControl
             }
             return;
         }
-        if (sender is TextBox box && await HandleSuggestionKeyAsync(box, args))
+        if (sender is TextBox box && await Suggestions.HandleKeyAsync(box, args))
         {
             return;
         }
@@ -969,16 +977,11 @@ public sealed partial class TaskDetailPane : UserControl
     }
 
     // ── @person, #list, !task (task 3271a0c5) ───────────────────────────────────────────────
-    //
-    // One transient flyout serves the comment box and every reply box: it is shown at whichever
-    // box is being typed in and never takes the focus, so typing carries on underneath it. The
-    // rules — when it opens, what it offers, what a choice writes — are the core's.
 
-    private Flyout? _suggestionFlyout;
+    private SuggestionFlyout? _suggestions;
 
-    private ListView? _suggestionList;
-
-    private TextBox? _suggestionBox;
+    /// <summary>One popup for the comment box and every reply box.</summary>
+    private SuggestionFlyout Suggestions => _suggestions ??= new SuggestionFlyout(Shell.Detail.Suggestions);
 
     private async void OnCommentTextChanged(object sender, TextChangedEventArgs args)
     {
@@ -986,112 +989,14 @@ public sealed partial class TaskDetailPane : UserControl
         {
             return;
         }
-        var offered = await Shell.Detail.SuggestCommentAsync(box.Text, box.SelectionStart);
-        if (offered)
+        if (Shell.Detail.Dictation.Wrote(box.Text))
         {
-            ShowSuggestions(box);
-        }
-        else
-        {
-            HideSuggestions();
-        }
-    }
-
-    private void ShowSuggestions(TextBox box)
-    {
-        if (_suggestionFlyout is null)
-        {
-            _suggestionList = new ListView
-            {
-                ItemsSource = Shell.Detail.CommentSuggestions,
-                ItemTemplate = (DataTemplate)Resources["SuggestionTemplate"],
-                SelectionMode = ListViewSelectionMode.Single,
-                IsItemClickEnabled = true,
-                MinWidth = 220,
-                MaxHeight = 260,
-            };
-            _suggestionList.ItemClick += async (_, clicked) =>
-            {
-                if (clicked.ClickedItem is Suggestion chosen && _suggestionBox is { } target)
-                {
-                    await ApplySuggestionAsync(target, chosen);
-                }
-            };
-            _suggestionFlyout = new Flyout
-            {
-                Content = _suggestionList,
-                ShowMode = FlyoutShowMode.Transient,
-                Placement = FlyoutPlacementMode.Top,
-                ShouldConstrainToRootBounds = false,
-            };
-            Shell.Detail.PropertyChanged += (_, changed) =>
-            {
-                if (changed.PropertyName == nameof(TaskDetailViewModel.SuggestionIndex)
-                    && _suggestionList is not null)
-                {
-                    _suggestionList.SelectedIndex = Shell.Detail.SuggestionIndex;
-                }
-            };
-        }
-        _suggestionBox = box;
-        _suggestionList!.SelectedIndex = Shell.Detail.SuggestionIndex;
-        if (!_suggestionFlyout.IsOpen || !ReferenceEquals(_suggestionFlyout.Target, box))
-        {
-            _suggestionFlyout.ShowAt(box, new FlyoutShowOptions { ShowMode = FlyoutShowMode.Transient });
-        }
-    }
-
-    private void HideSuggestions()
-    {
-        if (_suggestionFlyout is { IsOpen: true })
-        {
-            _suggestionFlyout.Hide();
-        }
-    }
-
-    /// <summary>The keys the popup takes while it is open: Up, Down, Return, Tab, Escape.</summary>
-    private async Task<bool> HandleSuggestionKeyAsync(TextBox box, KeyRoutedEventArgs args)
-    {
-        if (!Shell.Detail.HasCommentSuggestions)
-        {
-            return false;
-        }
-        switch (args.Key)
-        {
-            case VirtualKey.Down:
-                Shell.Detail.MoveSuggestion(1);
-                args.Handled = true;
-                return true;
-            case VirtualKey.Up:
-                Shell.Detail.MoveSuggestion(-1);
-                args.Handled = true;
-                return true;
-            case VirtualKey.Enter:
-            case VirtualKey.Tab:
-                args.Handled = true;
-                await ApplySuggestionAsync(box, null);
-                return true;
-            case VirtualKey.Escape:
-                args.Handled = true;
-                Shell.Detail.ClearSuggestions();
-                HideSuggestions();
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private async Task ApplySuggestionAsync(TextBox box, Suggestion? chosen)
-    {
-        var applied = await Shell.Detail.ApplyCommentSuggestionAsync(chosen, box.Text, box.SelectionStart);
-        HideSuggestions();
-        if (applied is null)
-        {
+            // Setting the text puts the caret at the start, where the next typed word would go.
+            box.SelectionStart = box.Text.Length;
+            ScrollToEnd(box);
             return;
         }
-        box.Text = applied.Text;
-        box.SelectionStart = Math.Min(applied.Caret, box.Text.Length);
-        box.Focus(FocusState.Programmatic);
+        await Suggestions.SuggestAsync(box);
     }
 
     private static bool IsControlDown() =>
@@ -1236,7 +1141,7 @@ public sealed partial class TaskDetailPane : UserControl
 
     private async void OnReplyKeyDown(object sender, KeyRoutedEventArgs args)
     {
-        if (sender is TextBox typing && await HandleSuggestionKeyAsync(typing, args))
+        if (sender is TextBox typing && await Suggestions.HandleKeyAsync(typing, args))
         {
             return;
         }
@@ -1333,10 +1238,41 @@ public sealed partial class TaskDetailPane : UserControl
     /// <summary>Post what is in the comment box. What Return and the Send button both do.</summary>
     private async Task SendCommentAsync()
     {
-        if (await Shell.Detail.AddCommentAsync(Shell.Detail.CommentDraft))
+        await Shell.Detail.SendDraftAsync();
+    }
+
+    // ── The microphone in the comment box (task e9e417ef) ───────────────────────────────────
+
+    private void OnToggleDictation(object sender, RoutedEventArgs args) => Shell.Detail.Dictation.Toggle();
+
+    /// <summary>What the button does next, for its tooltip and for a screen reader.</summary>
+    internal static string DictationName(bool listening) =>
+        Strings.Get(listening ? "comments.voice_stop" : "comments.voice");
+
+    /// <summary>
+    /// Keep the newest words in view. The box only follows its caret while it has the focus, and
+    /// during dictation the button has it.
+    /// </summary>
+    private static void ScrollToEnd(DependencyObject root)
+    {
+        if (root is ScrollViewer scroller)
         {
-            Shell.Detail.CommentDraft = string.Empty;
+            scroller.UpdateLayout();
+            scroller.ChangeView(null, scroller.ScrollableHeight, null, disableAnimation: true);
+            return;
         }
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            ScrollToEnd(VisualTreeHelper.GetChild(root, index));
+        }
+    }
+
+    /// <summary>Find a recogniser for the app's language. Without one no microphone is drawn.</summary>
+    private async Task FindSpeechAsync()
+    {
+        var language = CultureInfo.CurrentUICulture;
+        var dispatcher = DispatcherQueue;
+        Shell.Detail.Dictation.Recogniser = await Task.Run(() => OfflineSpeech.For(language, dispatcher));
     }
 
     /// <summary>Put the priority combo where the open task says it should be.</summary>

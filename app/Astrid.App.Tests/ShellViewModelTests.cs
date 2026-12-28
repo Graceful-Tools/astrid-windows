@@ -826,6 +826,34 @@ public sealed class ShellViewModelTests
     }
 
     /// <summary>
+    /// "Connect to use" lands on the agents page, and the next ordinary open is back on the first
+    /// page (task dc2985af). The page is already named when the flag goes up, because the view
+    /// reads it then.
+    /// </summary>
+    [Fact]
+    public async Task Connecting_an_agent_opens_the_settings_on_agents_task_dc2985af()
+    {
+        var core = StartedCore(("l1", "Home", false));
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        var openedOn = new List<string>();
+        shell.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ShellViewModel.IsSettingsOpen) && shell.IsSettingsOpen)
+            {
+                openedOn.Add(shell.SettingsPage);
+            }
+        };
+
+        shell.ShowAgentSettings();
+        Assert.True(shell.IsSettingsOpen);
+        shell.ShowSettings(false);
+        shell.ShowSettings(true);
+
+        Assert.Equal(["Agents", "Account"], openedOn);
+    }
+
+    /// <summary>
     /// Startup reads the account, so the sidebar's footer entry can say whose it is before
     /// anybody opens Settings (task ffcc6abf).
     /// </summary>

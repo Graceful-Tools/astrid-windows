@@ -41,7 +41,9 @@ public sealed class StubServer : IDisposable
     private readonly ConcurrentDictionary<string, (int Status, string Body)> _routes =
         new(StringComparer.Ordinal);
     private readonly ConcurrentQueue<string> _unanswered = new();
+    private readonly ConcurrentDictionary<HttpListenerResponse, byte> _streams = new();
     private readonly CancellationTokenSource _stopping = new();
+    private bool _isLive;
     private bool _disposed;
 
     private StubServer(int port)
@@ -84,6 +86,32 @@ public sealed class StubServer : IDisposable
         return this;
     }
 
+    /// <summary>Hold the live stream open when the app asks for it, for <see cref="Say"/> (task 7ef844c8).</summary>
+    public StubServer Live()
+    {
+        _isLive = true;
+        return this;
+    }
+
+    /// <summary>Send one event down every live stream that is open.</summary>
+    public void Say(string json)
+    {
+        var frame = Encoding.UTF8.GetBytes($"data: {json.ReplaceLineEndings(string.Empty)}\n\n");
+        foreach (var stream in _streams.Keys)
+        {
+            try
+            {
+                stream.OutputStream.Write(frame);
+                stream.OutputStream.Flush();
+            }
+            catch (Exception gone) when (gone is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+            {
+                // An app that has closed, such as the first start that only makes the cache file.
+                _streams.TryRemove(stream, out _);
+            }
+        }
+    }
+
     /// <summary>
     /// Every path that was asked for and had no route, in the order they arrived.
     /// </summary>
@@ -113,6 +141,15 @@ public sealed class StubServer : IDisposable
             }
 
             var path = context.Request.Url?.PathAndQuery ?? string.Empty;
+            if (_isLive && path.StartsWith("/api/v1/sse", StringComparison.Ordinal))
+            {
+                context.Response.ContentType = "text/event-stream";
+                context.Response.SendChunked = true;
+                _streams[context.Response] = 0;
+                // The headers go out with the first bytes, and the app counts as live from then.
+                Say("""{"type":"connected"}""");
+                continue;
+            }
             var (status, body) = _routes.TryGetValue(path, out var canned)
                 ? canned
                 : (404, """{"error":"no route in the stub for this path"}""");

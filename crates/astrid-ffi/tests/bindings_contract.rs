@@ -142,10 +142,6 @@ const NOT_BOUND: &[(&str, &str)] = &[
     ),
     // ── This shell draws the core's projections; these answer in the wire shape ───────────────
     (
-        "tasks",
-        "Cached tasks in the wire shape, for a shell that keeps its own models and filters them          itself. This one binds to the row projections (`taskRows`, `board`), which is where the          rules about what a row shows already live.",
-    ),
-    (
         "chatMessages",
         "A channel's messages in the wire shape, for a shell drawing its own transcript. This one          sends `chat`, the projected transcript, and draws that.",
     ),
@@ -164,7 +160,8 @@ const NOT_BOUND: &[(&str, &str)] = &[
     ),
     (
         "resolveIds",
-        "Which real ids temporary ones became, for a shell holding its own copies of them. This          one redraws from the core after a create, so the temporary id leaves with the row.",
+        "Which real ids temporary ones became, for a shell holding its own copies of them. This \
+         one redraws from the core after a create, so the temporary id leaves with the row.",
     ),
     // ── Surfaces this shell does not have yet ─────────────────────────────────────────────────
     (
@@ -226,7 +223,7 @@ const NOT_BOUND: &[(&str, &str)] = &[
     ),
     (
         "resolveChatChannel",
-        "Resolves a channel for a list, or a virtual one such as My Tasks. `chat` already          resolves the channel for the open list, and chat on a virtual list is not drawn here.",
+        "Resolves a channel for a list, or a virtual one such as My Tasks. `refreshChat`          already resolves the channel for whatever is open, My Tasks included.",
     ),
     (
         "postAgentResponse",
@@ -234,7 +231,9 @@ const NOT_BOUND: &[(&str, &str)] = &[
     ),
     (
         "requestAstridResponse",
-        "Asks the server to answer as Astrid when the device cannot. Reached through the agent          and chat surfaces here rather than as a command of its own.",
+        "Asks the server to answer a delivered message as Astrid. This shell sends `askAstrid` with \
+         `sendChatMessage` instead, and the core's Outbox asks once the message is delivered. \
+         Sending this too would ask twice.",
     ),
     // ── Another platform's wake-up model ──────────────────────────────────────────────────────
     (

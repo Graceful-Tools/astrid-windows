@@ -125,6 +125,105 @@ internal static partial class Native
     [LibraryImport("user32.dll", EntryPoint = "mouse_event")]
     private static partial void MouseEvent(uint flags, uint dx, uint dy, uint data, int extra);
 
+    internal const int Return = 0x0D;
+    internal const int Down = 0x28;
+    private const uint KeyDownMessage = 0x0100;
+    private const uint KeyUpMessage = 0x0101;
+    private const uint CharMessage = 0x0102;
+
+    /// <summary>
+    /// The child window WinUI takes its keyboard from, or zero when there is none.
+    /// </summary>
+    private static IntPtr InputSite(IntPtr window)
+    {
+        var found = IntPtr.Zero;
+        EnumChildWindows(window, (child, _) =>
+        {
+            var name = new System.Text.StringBuilder(256);
+            GetClassName(child, name, name.Capacity);
+            if (name.ToString() != "InputSiteWindowClass")
+            {
+                return true;
+            }
+            found = child;
+            return false;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    /// <summary>Press and let go of one key, by its virtual-key code.</summary>
+    internal static void Press(IntPtr window, int key)
+    {
+        var site = InputSite(window);
+        PostMessage(site, KeyDownMessage, key, 1);
+        PostMessage(site, KeyUpMessage, key, unchecked((nint)0xC0000001));
+        Thread.Sleep(100);
+    }
+
+    /// <summary>
+    /// Type into whatever has the focus in <paramref name="window"/>, a character at a time.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="AstridApp.Type"/> sets a box's whole text and leaves the caret at its start, and
+    /// what a caret is inside is the question the mention picker asks (task dd6a4d23). Posted to
+    /// the app's own window rather than injected into the system's input, so it reaches the app
+    /// and nothing else, whatever is in front, and works in a locked session.
+    /// </remarks>
+    internal static void TypeKeys(IntPtr window, string text)
+    {
+        var site = InputSite(window);
+        foreach (var character in text)
+        {
+            PostMessage(site, CharMessage, character, 1);
+            Thread.Sleep(60);
+        }
+    }
+
+    /// <summary>
+    /// The open popup of the app <paramref name="window"/> belongs to, or zero. One that may leave
+    /// the app's bounds is drawn in a window of its own, so a picture of the app does not have it.
+    /// </summary>
+    internal static IntPtr Popup(IntPtr window)
+    {
+        GetWindowThreadProcessId(window, out var process);
+        var found = IntPtr.Zero;
+        EnumWindows((candidate, _) =>
+        {
+            GetWindowThreadProcessId(candidate, out var owner);
+            if (owner != process || candidate == window || !IsWindowVisible(candidate))
+            {
+                return true;
+            }
+            var name = new System.Text.StringBuilder(256);
+            GetClassName(candidate, name, name.Capacity);
+            if (!name.ToString().Contains("Popup", StringComparison.Ordinal))
+            {
+                return true;
+            }
+            found = candidate;
+            return false;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    private delegate bool WindowCallback(IntPtr window, IntPtr state);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumChildWindows(IntPtr parent, WindowCallback callback, IntPtr state);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumWindows(WindowCallback callback, IntPtr state);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindowVisible(IntPtr window);
+
+    [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PostMessage(IntPtr window, uint message, nint first, nint second);
+
     /// <summary>The window the operating system is sending keyboard and activation to.</summary>
     internal static IntPtr Foreground() => GetForegroundWindow();
 

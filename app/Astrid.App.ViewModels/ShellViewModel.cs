@@ -72,7 +72,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     private bool _isProjectBoardView;
     private string? _listImageSource;
     private bool _isChatOpen;
-    private bool _isBoardFullScreen;
     private bool _isSidebarOpen;
     private bool _isPaletteOpen;
     private bool _isSettingsOpen;
@@ -111,7 +110,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         // layout is meant to read and what astrid-web's two hooks default to.
         _isSidebarOpen = _device.Flag(DevicePreferences.SidebarOpen, true);
         _isChatOpen = _device.Flag(DevicePreferences.ChatOpen, true);
-        _isBoardFullScreen = _device.Flag(DevicePreferences.BoardFullScreen, false);
         Sidebar = new SidebarViewModel(core, _device);
         Tasks = new TaskListViewModel(core);
         SignIn = new SignInViewModel(core);
@@ -120,7 +118,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         ProjectBoard = new ProjectBoardViewModel(core);
         ListSettings = new ListSettingsViewModel(core);
         Insights = new ListInsightsViewModel(core);
-        Chat = new ChatViewModel(core);
+        Chat = new ChatViewModel(core, isOffline: () => ShowsOffline);
         Settings = new SettingsViewModel(core, passkeys);
         Notifications = new NotificationsViewModel(core);
         PublicLists = new PublicListsViewModel(core);
@@ -414,7 +412,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     // - `sidebarToggle` is the sidebar's own rail, which stands in its place while it is hidden.
     // - `viewSwitch` is one button per view it can turn to: the messages, the board, the project.
     // - `funnel` and `gear` are themselves, with the two differences noted on each.
-    // - `fullScreen` is a pair, into it and out of it, as the task pane's is.
 
     private bool HasBoardToTurnTo =>
         ProjectModeEnabled && (OpenListHasBoard || IsProjectBoardView);
@@ -462,35 +459,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool ShowsListSettings => HasListGear;
 
-    /// <summary>Whether the board on screen has the messages pane's width too (task 65edf788).</summary>
-    /// <remarks>
-    /// Only where the rule offers the control, so the way back is always drawn: the setting is
-    /// remembered, and a list whose messages are hidden has no such control.
-    /// </remarks>
-    public bool CanExitBoardFullScreen => _isBoardFullScreen && HasControl("fullScreen");
-
-    /// <summary>Whether the header offers full screen: a board, not already in it.</summary>
-    public bool CanEnterBoardFullScreen => !_isBoardFullScreen && HasControl("fullScreen");
-
-    /// <summary>
-    /// Whether the messages are drawn beside the work: open, and not dropped by a full-screen board.
-    /// </summary>
-    public bool ShowsMessagesPane => IsChatOpen && !CanExitBoardFullScreen;
-
-    /// <summary>Whether the rail stands in the messages' place, holding the way back to them.</summary>
-    public bool ShowsMessagesRail => !IsChatOpen && !CanExitBoardFullScreen;
-
-    /// <summary>
-    /// Give the board the messages pane's width, or take it back, and remember which on this
-    /// device. The pane's own open or shut is not touched, so it comes back as it was.
-    /// </summary>
-    public void ShowBoardFullScreen(bool full)
-    {
-        _isBoardFullScreen = full;
-        _device.SetFlag(DevicePreferences.BoardFullScreen, full);
-        RaiseHeader();
-    }
-
     /// <summary>Something the header's rule asks about moved: redraw its controls.</summary>
     private void RaiseHeader()
     {
@@ -499,10 +467,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         Raise(nameof(ShowsMessagesSwitch));
         Raise(nameof(ShowsFilters));
         Raise(nameof(ShowsListSettings));
-        Raise(nameof(CanEnterBoardFullScreen));
-        Raise(nameof(CanExitBoardFullScreen));
-        Raise(nameof(ShowsMessagesPane));
-        Raise(nameof(ShowsMessagesRail));
     }
 
     /// <summary>Whether Google Tasks linking is offered (the <c>google_tasks</c> flag).</summary>
@@ -622,13 +586,25 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         private set => Set(ref _isSettingsOpen, value);
     }
 
+    /// <summary>The page the settings open on: the first, unless something asked for another.</summary>
+    public string SettingsPage { get; private set; } = FirstSettingsPage;
+
+    private const string FirstSettingsPage = "Account";
+
     /// <summary>Open or close the settings. Opening shuts the palette: one thing over the window at a time.</summary>
-    public void ShowSettings(bool open)
+    public void ShowSettings(bool open) => ShowSettings(open, FirstSettingsPage);
+
+    /// <summary>Open the settings on Agents &amp; Connections, where an agent gets a connection (task dc2985af).</summary>
+    public void ShowAgentSettings() => ShowSettings(true, "Agents");
+
+    private void ShowSettings(bool open, string page)
     {
         if (open)
         {
             IsPaletteOpen = false;
         }
+        // Before the flag: the view reads the page when the flag goes up.
+        SettingsPage = page;
         IsSettingsOpen = open;
     }
 
@@ -746,15 +722,14 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     public async Task ShowChatAsync(bool open, CancellationToken cancellationToken = default)
     {
         IsChatOpen = open;
-        // Asked for, so shown: a board in full screen would hide them again.
-        if (open && CanExitBoardFullScreen)
-        {
-            ShowBoardFullScreen(false);
-        }
         _device.SetFlag(DevicePreferences.ChatOpen, open);
         if (open)
         {
             await Chat.OpenAsync(Tasks.ListId, cancellationToken);
+        }
+        else
+        {
+            Chat.Closed();
         }
     }
 
@@ -1913,6 +1888,8 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         ProjectBoard = 1 << 10,
         /// <summary>A board's goals and guardrails moved in the cache (task ec11e539).</summary>
         Goals = 1 << 11,
+        /// <summary>The person's own computer took, answered or let go of a message (task b3ac35c9).</summary>
+        ChatComputer = 1 << 12,
 
         /// <summary>
         /// Everything on screen, for a change that brought work in without saying — or without
@@ -1950,6 +1927,25 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     {
         if (_disposed)
         {
+            return;
+        }
+
+        if (notification.Change == "agentTyping")
+        {
+            // Its content is the whole of it, so there is nothing to coalesce or read again.
+            _post(() =>
+            {
+                if (_disposed)
+                {
+                    return Task.CompletedTask;
+                }
+                Detail.AgentTyping(notification.TaskId, notification.AgentName, notification.Active);
+                if (IsChatOpen)
+                {
+                    Chat.AgentTyping(notification.ChannelId, notification.AgentName, notification.Active);
+                }
+                return Task.CompletedTask;
+            });
             return;
         }
 
@@ -2032,6 +2028,8 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                         : Pending.None);
             case "chat":
                 return Pending.Chat;
+            case "chatComputer":
+                return Pending.ChatComputer;
             case "projectGoals":
                 // Only the board on screen, and only when it is the board these goals belong to.
                 return notification.Id is { } project
@@ -2063,7 +2061,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 // the next sync pass, and its sixty-second timer is a floor for the screen, not a
                 // promise. So catch up now rather than up to a minute late. The change names
                 // nothing, which is "could not say": everything open is refreshed.
-                return Pending.StreamEdge | (live ? Pending.CatchUp : Pending.None);
+                return Pending.StreamEdge | (live ? Pending.CatchUp | Pending.ChatComputer : Pending.None);
             default:
                 return Pending.None;
         }
@@ -2137,6 +2135,10 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         if (pending.HasFlag(Pending.Chat) && IsChatOpen)
         {
             await Chat.RefreshAsync();
+        }
+        if (pending.HasFlag(Pending.ChatComputer) && IsChatOpen)
+        {
+            await Chat.ReadComputerAsync();
         }
         if (pending.HasFlag(Pending.Notifications))
         {

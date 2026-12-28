@@ -162,6 +162,78 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// The <c>@</c>, <c>#</c> or <c>!</c> the caret is still inside, or null for none — the core's
+    /// <c>mentionTrigger</c> rule (task dd6a4d23). Positions are UTF-16 units, as a text box counts.
+    /// </summary>
+    public static SuggestionTrigger? MentionTrigger(string text, int caret)
+    {
+        var request = JsonSerializer.Serialize(new { kind = "mentionTrigger", text, caret });
+        return AstridResponse.Parse(Rule(request)).ValueAs<SuggestionTrigger>();
+    }
+
+    /// <summary>
+    /// Who and what to offer for <paramref name="trigger"/> in <paramref name="listId"/>'s
+    /// conversation, in order — the core's <c>mentionCandidates</c> rule (task dd6a4d23, astrid-core
+    /// ADEV-1041).
+    /// </summary>
+    /// <remarks>
+    /// The rule asks for the task a comment is on, and a message is on none, so it is given one
+    /// that says only which list it is in. That makes the people this list's, as they are for a
+    /// comment on one of its tasks. <paramref name="lists"/>, <paramref name="tasks"/> and
+    /// <paramref name="users"/> are the cache's records in their wire shape.
+    /// </remarks>
+    public static IReadOnlyList<Suggestion> MentionCandidates(
+        SuggestionTrigger trigger, string listId, IReadOnlyList<JsonElement> lists,
+        IReadOnlyList<JsonElement> tasks, IReadOnlyList<JsonElement> users, string? me)
+    {
+        var request = JsonSerializer.Serialize(new
+        {
+            kind = "mentionCandidates",
+            triggerKind = trigger.Kind,
+            query = trigger.Query,
+            task = new { id = string.Empty, title = string.Empty, listIds = new[] { listId } },
+            lists,
+            tasks,
+            users,
+            me,
+            selectedListId = listId,
+        });
+        return AstridResponse.Parse(Rule(request)).ValueAs<List<Suggestion>>() ?? [];
+    }
+
+    /// <summary>
+    /// The text and caret with a chosen row put in, in the form the server reads — the core's
+    /// <c>mentionInsert</c> rule (task dd6a4d23).
+    /// </summary>
+    public static AppliedSuggestion? MentionInsert(string text, int caret, Suggestion chosen)
+    {
+        var request = JsonSerializer.Serialize(new
+        {
+            kind = "mentionInsert",
+            text,
+            caret,
+            triggerKind = chosen.Kind,
+            label = chosen.Label,
+            id = chosen.Id,
+        });
+        return AstridResponse.Parse(Rule(request)).ValueAs<AppliedSuggestion>();
+    }
+
+    /// <summary>
+    /// Who answers a message about to be sent in <paramref name="listId"/>'s conversation as
+    /// Astrid — the core's <c>astridReply</c> rule (task b3ac35c9, astrid-core ADEV-1292).
+    /// </summary>
+    /// <remarks>
+    /// Only so "Astrid is working…" can show at once. Asking her is the core's, through
+    /// <c>askAstrid</c>. An answer that does not decode is nobody.
+    /// </remarks>
+    public static AstridReply AstridReply(string content, string listId)
+    {
+        var request = JsonSerializer.Serialize(new { kind = "astridReply", content, listId });
+        return AstridResponse.Parse(Rule(request)).ValueAs<AstridReply>() ?? new AstridReply();
+    }
+
+    /// <summary>
     /// The header's controls for what is on screen, in order, and what each opens — the core's
     /// <c>surfaceHeader</c> rule (task 4bb4201f, astrid-core ADEV-945/997).
     /// </summary>

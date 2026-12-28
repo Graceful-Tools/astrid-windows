@@ -42,12 +42,18 @@ internal static class LeadingPickerFlyout
     /// </summary>
     /// <param name="anchor">The mark itself, so the popover points at what was tapped.</param>
     /// <param name="picker">Already opened on a row — its options are loaded or loading.</param>
-    public static void ShowAt(FrameworkElement anchor, LeadingPickerViewModel picker)
+    /// <param name="connectAgent">Opens the page where an agent with no connection gets one.</param>
+    public static void ShowAt(FrameworkElement anchor, LeadingPickerViewModel picker, Action connectAgent)
     {
+        var flyout = new Flyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
         var body = new StackPanel { Spacing = 10, MinWidth = 240 };
         body.Children.Add(PriorityRow(picker));
         body.Children.Add(Heading("picker.assignee"));
-        body.Children.Add(AssigneeList(picker));
+        body.Children.Add(AssigneeList(picker, () =>
+        {
+            flyout.Hide();
+            connectAgent();
+        }));
         if (picker.ShowsProjectState && picker.StatusChoices.Count > 0)
         {
             body.Children.Add(Heading("picker.status"));
@@ -57,11 +63,7 @@ internal static class LeadingPickerFlyout
             ? CompleteQuestion(picker)
             : CompleteButton(picker));
 
-        var flyout = new Flyout
-        {
-            Content = body,
-            Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft,
-        };
+        flyout.Content = body;
         // The view model holds the open task, and a popover that has gone does not. Closing it
         // here is what keeps a stale task id from receiving the next pick.
         flyout.Closed += (_, _) => picker.Close();
@@ -107,7 +109,7 @@ internal static class LeadingPickerFlyout
         return row;
     }
 
-    private static UIElement AssigneeList(LeadingPickerViewModel picker)
+    private static UIElement AssigneeList(LeadingPickerViewModel picker, Action connectAgent)
     {
         var people = new StackPanel { Spacing = 2 };
         foreach (var option in picker.Assignees)
@@ -123,22 +125,20 @@ internal static class LeadingPickerFlyout
                 IsEnabled = option.IsAssignable,
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(choice, name);
-            if (!option.IsAssignable)
-            {
-                var reason = Heading(option.UnassignableKey);
-                // The muted colour itself: the row's disabled colour under a heading's opacity
-                // left the one line that explains the row the hardest to read.
-                reason.Foreground = ThemeBrushes.For("AstridTextMuted");
-                reason.Opacity = 1;
-                var lines = new StackPanel();
-                lines.Children.Add(new TextBlock { Text = name });
-                lines.Children.Add(reason);
-                choice.Content = lines;
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(choice, reason.Text);
-            }
             var userId = option.UserId;
             choice.Click += async (_, _) => await picker.PickAssigneeAsync(userId);
             people.Children.Add(choice);
+            if (!option.IsAssignable)
+            {
+                // Under the row rather than in it: nothing inside a disabled button can be pressed.
+                var connect = new HyperlinkButton
+                {
+                    Content = Strings.Get(option.UnassignableKey),
+                    Style = (Style)Application.Current.Resources["AssigneeConnectStyle"],
+                };
+                connect.Click += (_, _) => connectAgent();
+                people.Children.Add(connect);
+            }
         }
         return people;
     }

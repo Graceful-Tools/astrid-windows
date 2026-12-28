@@ -500,6 +500,8 @@ internal static class Strings
         ["settings.data"] = "Your data",
         ["comments.delete_confirm"] = "Delete this comment?",
         ["comments.delete_yes"] = "Delete it",
+        ["comments.voice"] = "Comment by voice",
+        ["comments.voice_stop"] = "Stop listening",
         ["reminder.toast_complete"] = "Complete",
         ["reminder.toast_snooze"] = "Snooze {0} min",
         ["timer.hours_minutes"] = "{0}h {1}m",
@@ -600,6 +602,7 @@ internal static class Strings
         ["message.passkey_start_failed"] = "A passkey could not be started.",
         ["message.passkeys_load_failed"] = "Your passkeys could not be loaded.",
         ["message.sign_in_start_failed"] = "Sign-in could not be started.",
+        ["message.voice_no_microphone"] = "The microphone couldn't be used. Check that one is connected and that Windows lets apps use it.",
         ["message.webhook_not_sent"] = "The test was not sent.",
         ["message.webhook_sent"] = "Test sent.",
     };

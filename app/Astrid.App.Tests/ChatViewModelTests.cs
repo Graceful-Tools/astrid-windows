@@ -37,7 +37,7 @@ public sealed class ChatViewModelTests
 
         await view.OpenAsync("l1");
 
-        Assert.Equal(["chat", "refreshChat"], core.SentKinds());
+        Assert.Equal(["chat", "refreshChat", "chatComputer"], core.SentKinds());
         Assert.Equal(2, view.Messages.Count);
         Assert.True(view.HasChannel);
     }
@@ -122,6 +122,208 @@ public sealed class ChatViewModelTests
         Assert.False(await view.SendAsync("   "));
 
         Assert.DoesNotContain("sendChatMessage", core.SentKinds());
+    }
+
+    /// <summary>My Tasks' conversation open, with one message about to be sent in it.</summary>
+    private static async Task<(FakeCore Core, ChatViewModel View)> Talking(string listId = "virtual:my-tasks")
+    {
+        var core = new FakeCore()
+            .AnswerOk("chat", Panel())
+            .AnswerOk("refreshChat", Panel())
+            .AnswerOk("sendChatMessage", new { id = "temp_1" })
+            .AnswerOk("chat", Panel(("what is due?", true, true, "Jon")));
+        var view = new ChatViewModel(core);
+        await view.OpenAsync(listId);
+        return (core, view);
+    }
+
+    /// <summary>
+    /// The core asks for Astrid's reply when the message is delivered, but only if it is told to
+    /// (task a5044a6d). Whether she is the one to answer is its decision, so every message says so.
+    /// Asking from here as well would ask twice.
+    /// </summary>
+    [Theory]
+    [InlineData("virtual:my-tasks", "what is due?")]
+    [InlineData("l1", "on my way")]
+    public async Task Every_message_leaves_Astrids_reply_to_the_core_task_a5044a6d(string listId, string content)
+    {
+        var (core, view) = await Talking(listId);
+
+        Assert.True(await view.SendAsync(content));
+
+        Assert.Contains("\"askAstrid\":{}", Assert.Single(core.Sent, sent => sent.Contains("sendChatMessage")));
+        Assert.DoesNotContain("requestAstridResponse", core.SentKinds());
+    }
+
+    /// <summary>
+    /// A list with Dana on it, two tasks, and Astrid among the account's agents, as the cache
+    /// answers them. Astrid is on no list, which is why she is not in the list's members.
+    /// </summary>
+    private static FakeCore WithSomebodyToMention(FakeCore core, int times = 1)
+    {
+        for (var turn = 0; turn < times; turn++)
+        {
+            core.AnswerOk("lists", new object[]
+                {
+                    new
+                    {
+                        id = "l1",
+                        name = "Work",
+                        owner = new { id = "me", name = "Jon", email = "jon@x.io" },
+                        listMembers = new[]
+                        {
+                            new
+                            {
+                                userId = "dana",
+                                role = "member",
+                                user = new { id = "dana", name = "Dana", email = "dana@x.io" },
+                            },
+                        },
+                    },
+                    new
+                    {
+                        id = "l2",
+                        name = "Home",
+                        owner = new { id = "sam", name = "Sam", email = "sam@x.io" },
+                    },
+                })
+                .AnswerOk("assigneeOptions", new
+                {
+                    options = new object[]
+                    {
+                        new { userId = (string?)null },
+                        new
+                        {
+                            userId = "ai-agent-astrid",
+                            isAgent = true,
+                            user = new
+                            {
+                                id = "ai-agent-astrid",
+                                name = "Astrid",
+                                email = "astrid@astrid.cc",
+                                isAIAgent = true,
+                            },
+                        },
+                        new
+                        {
+                            userId = "me",
+                            isCurrentUser = true,
+                            user = new { id = "me", name = "Jon", email = "jon@x.io" },
+                        },
+                    },
+                })
+                .AnswerOk("tasks", new object[]
+                {
+                    new { id = "t2", title = "Paint the fence", listIds = new[] { "l2" } },
+                    new { id = "t1", title = "Push the release", listIds = new[] { "l1" } },
+                });
+        }
+        return core;
+    }
+
+    /// <summary>
+    /// The chat box had no picker, so "@Astrid" went out as those letters and nobody was mentioned
+    /// (task dd6a4d23, ADEV-1300). Picked, the message that goes out mentions her.
+    /// </summary>
+    [Fact]
+    public async Task Picking_Astrid_in_a_lists_chat_mentions_her_task_dd6a4d23()
+    {
+        var (core, view) = await Talking("l1");
+        WithSomebodyToMention(core);
+
+        Assert.True(await view.Suggestions.SuggestAsync("@as", 3));
+        var applied = await view.Suggestions.ApplyAsync(null, "@as", 3);
+        Assert.Equal("@[Astrid](ai-agent-astrid) ", applied?.Text);
+        Assert.Equal(applied?.Text.Length, applied?.Caret);
+        Assert.False(view.Suggestions.HasRows, "the picker closes on a choice");
+
+        Assert.True(await view.SendAsync(applied!.Text + "what is due?"));
+
+        Assert.Contains("\"content\":\"@[Astrid](ai-agent-astrid) what is due?\"",
+            Assert.Single(core.Sent, sent => sent.Contains("sendChatMessage")));
+    }
+
+    /// <summary>The agents and the people on this list: not the reader, and not another list's.</summary>
+    [Fact]
+    public async Task The_chat_box_offers_the_people_and_agents_on_the_list_task_dd6a4d23()
+    {
+        var (core, view) = await Talking("l1");
+        WithSomebodyToMention(core);
+
+        Assert.True(await view.Suggestions.SuggestAsync("hey @", 5));
+
+        Assert.Equal(["Astrid", "Dana"], view.Suggestions.Rows.Select(row => row.Label));
+        Assert.True(view.Suggestions.Rows[0].IsAgent);
+    }
+
+    /// <summary>Lists on "#", and tasks on "!" with the open list's first.</summary>
+    [Fact]
+    public async Task The_chat_box_offers_lists_and_tasks_task_dd6a4d23()
+    {
+        var (core, view) = await Talking("l1");
+        WithSomebodyToMention(core, times: 2);
+
+        Assert.True(await view.Suggestions.SuggestAsync("#", 1));
+        Assert.Equal(["Work", "Home"], view.Suggestions.Rows.Select(row => row.Label));
+        var applied = await view.Suggestions.ApplyAsync(view.Suggestions.Rows[1], "#", 1);
+        Assert.Equal("#[Home](l2) ", applied?.Text);
+
+        Assert.True(await view.Suggestions.SuggestAsync("!p", 2));
+        Assert.Equal(["Push the release", "Paint the fence"], view.Suggestions.Rows.Select(row => row.Label));
+    }
+
+    /// <summary>
+    /// The cache is read when a picker opens and not again for each letter, and plain words read
+    /// nothing at all.
+    /// </summary>
+    [Fact]
+    public async Task Typing_on_does_not_read_the_cache_again_task_dd6a4d23()
+    {
+        var (core, view) = await Talking("l1");
+        WithSomebodyToMention(core);
+
+        Assert.False(await view.Suggestions.SuggestAsync("on my way", 9));
+        Assert.DoesNotContain("lists", core.SentKinds());
+
+        Assert.True(await view.Suggestions.SuggestAsync("@", 1));
+        Assert.True(await view.Suggestions.SuggestAsync("@da", 3));
+
+        Assert.Equal("Dana", Assert.Single(view.Suggestions.Rows).Label);
+        Assert.Single(core.SentKinds(), kind => kind == "lists");
+    }
+
+    /// <summary>Another list's people are not offered from the one that was open.</summary>
+    [Fact]
+    public async Task Opening_another_list_closes_the_picker_task_dd6a4d23()
+    {
+        var (core, view) = await Talking("l1");
+        WithSomebodyToMention(core, times: 2);
+        Assert.True(await view.Suggestions.SuggestAsync("@", 1));
+
+        core.AnswerOk("chat", Panel()).AnswerOk("refreshChat", Panel());
+        await view.OpenAsync("l2");
+        Assert.False(view.Suggestions.HasRows);
+
+        Assert.True(await view.Suggestions.SuggestAsync("@", 1));
+        Assert.Equal(["Astrid", "Sam"], view.Suggestions.Rows.Select(row => row.Label));
+    }
+
+    /// <summary>
+    /// An answer that arrives after the text moved on is dropped: the message was sent, and a
+    /// picker over the empty box would take the next Return.
+    /// </summary>
+    [Fact]
+    public async Task A_late_answer_does_not_open_the_picker_task_dd6a4d23()
+    {
+        var (core, view) = await Talking("l1");
+        WithSomebodyToMention(core).Hold("lists");
+
+        var late = view.Suggestions.SuggestAsync("@", 1);
+        Assert.False(await view.Suggestions.SuggestAsync(string.Empty, 0));
+        core.Release("lists");
+
+        Assert.False(await late);
+        Assert.False(view.Suggestions.HasRows);
     }
 
     /// <summary>

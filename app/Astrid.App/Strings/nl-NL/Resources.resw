@@ -1175,7 +1175,7 @@
     <value>Gevarenzone</value>
   </data>
   <data name="list_settings_section_default_task_settings" xml:space="preserve">
-    <value>Standaardinstellingen voor taken</value>
+    <value>Standaard taakinstellingen</value>
   </data>
   <data name="list_settings_section_external_sync" xml:space="preserve">
     <value>Externe synchronisatie</value>
@@ -1199,7 +1199,7 @@
     <value>Project</value>
   </data>
   <data name="list_settings_section_recently_completed" xml:space="preserve">
-    <value>Onlangs afgerond</value>
+    <value>Onlangs voltooid</value>
   </data>
   <data name="list_settings_tab_admin" xml:space="preserve">
     <value>Beheer</value>
@@ -2467,6 +2467,12 @@
   <data name="comments_heading_none" xml:space="preserve">
     <value>Opmerkingen (0)</value>
   </data>
+  <data name="comments_voice" xml:space="preserve">
+    <value>Reageren met je stem</value>
+  </data>
+  <data name="comments_voice_stop" xml:space="preserve">
+    <value>Stoppen met luisteren</value>
+  </data>
   <data name="tasks_tradeoffRatings_veryPoor" xml:space="preserve">
     <value>Diskwalificerend</value>
   </data>
@@ -2999,10 +3005,10 @@
     <value>Sleutel (versleuteld opgeslagen, nooit meer getoond)</value>
   </data>
   <data name="list_settings_services_custom" xml:space="preserve">
-    <value>Aangepast eindpunt</value>
+    <value>Eigen endpoint</value>
   </data>
   <data name="list_settings_services_endpoint_url" xml:space="preserve">
-    <value>Eindpunt-URL (https)</value>
+    <value>Endpoint-URL (https)</value>
   </data>
   <data name="list_settings_services_kind_estimator" xml:space="preserve">
     <value>Schattingen</value>
@@ -3187,6 +3193,9 @@
   <data name="message_sign_in_start_failed" xml:space="preserve">
     <value>Het inloggen kon niet worden gestart.</value>
   </data>
+  <data name="message_voice_no_microphone" xml:space="preserve">
+    <value>De microfoon kon niet worden gebruikt. Controleer of er een is aangesloten en of Windows apps toegang geeft.</value>
+  </data>
   <data name="message_webhook_not_sent" xml:space="preserve">
     <value>De test is niet verzonden.</value>
   </data>
@@ -3220,10 +3229,46 @@
   <data name="navigation_see_all_suggested" xml:space="preserve">
     <value>Bekijk alle gesuggereerde lijsten →</value>
   </data>
+  <data name="tasks_agent_connect_to_use" xml:space="preserve">
+    <value>Verbind om te gebruiken</value>
+  </data>
   <data name="navigation_hide_section" xml:space="preserve">
     <value>{0} verbergen</value>
   </data>
   <data name="navigation_show_section" xml:space="preserve">
     <value>{0} tonen</value>
+  </data>
+  <data name="chat_agent_working" xml:space="preserve">
+    <value>{0} is bezig…</value>
+  </data>
+  <data name="chat_computer_choice" xml:space="preserve">
+    <value>Wie berichten beantwoordt</value>
+  </data>
+  <data name="chat_computer_connected" xml:space="preserve">
+    <value>Verbonden. Je computer beantwoordt berichten.</value>
+  </data>
+  <data name="chat_computer_not_seen" xml:space="preserve">
+    <value>Je computer heeft zich niet gemeld. Controleer of de opdracht draait en test opnieuw.</value>
+  </data>
+  <data name="chat_computer_offline" xml:space="preserve">
+    <value>Je computer lijkt offline. Ik antwoord zodra hij terug is.</value>
+  </data>
+  <data name="chat_computer_own_note" xml:space="preserve">
+    <value>Antwoorden duren langer en komen alleen als je computer aanstaat. Gebruikt je eigen Claude-abonnement.</value>
+  </data>
+  <data name="chat_computer_server_note" xml:space="preserve">
+    <value>Antwoordt binnen enkele seconden. Gebruikt je API-sleutel.</value>
+  </data>
+  <data name="chat_computer_step_install" xml:space="preserve">
+    <value>Installeer Claude Code op je computer en log in met je eigen abonnement.</value>
+  </data>
+  <data name="chat_computer_step_run" xml:space="preserve">
+    <value>Maak inloggegevens aan, voer dan deze opdracht uit op die computer en plak ze wanneer erom wordt gevraagd.</value>
+  </data>
+  <data name="chat_computer_step_test" xml:space="preserve">
+    <value>Controleer of je computer verbonden is.</value>
+  </data>
+  <data name="chat_computer_waiting" xml:space="preserve">
+    <value>Wachten op je computer…</value>
   </data>
 </root>

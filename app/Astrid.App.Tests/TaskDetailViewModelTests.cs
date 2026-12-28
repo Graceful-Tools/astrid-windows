@@ -72,30 +72,30 @@ public sealed class TaskDetailViewModelTests
         var view = new TaskDetailViewModel(core);
         await view.OpenAsync("t1");
 
-        Assert.True(await view.SuggestCommentAsync("hey @as", 7));
-        Assert.Equal(2, view.CommentSuggestions.Count);
-        Assert.True(view.CommentSuggestions[0].IsAgent);
-        Assert.Equal("@", view.CommentSuggestions[0].Sigil);
-        Assert.Equal(0, view.SuggestionIndex);
+        Assert.True(await view.Suggestions.SuggestAsync("hey @as", 7));
+        Assert.Equal(2, view.Suggestions.Rows.Count);
+        Assert.True(view.Suggestions.Rows[0].IsAgent);
+        Assert.Equal("@", view.Suggestions.Rows[0].Sigil);
+        Assert.Equal(0, view.Suggestions.Index);
 
-        view.MoveSuggestion(1);
-        Assert.Equal(1, view.SuggestionIndex);
-        view.MoveSuggestion(1);
-        Assert.Equal(0, view.SuggestionIndex); // wraps
-        view.MoveSuggestion(-1);
-        Assert.Equal(1, view.SuggestionIndex); // wraps the other way
+        view.Suggestions.Move(1);
+        Assert.Equal(1, view.Suggestions.Index);
+        view.Suggestions.Move(1);
+        Assert.Equal(0, view.Suggestions.Index); // wraps
+        view.Suggestions.Move(-1);
+        Assert.Equal(1, view.Suggestions.Index); // wraps the other way
 
-        var applied = await view.ApplyCommentSuggestionAsync(null, "hey @as", 7);
+        var applied = await view.Suggestions.ApplyAsync(null, "hey @as", 7);
         Assert.NotNull(applied);
         Assert.Equal("hey @[Dana](dana) ", applied!.Text);
         Assert.Equal(18, applied.Caret);
         var sent = core.Sent.First(command => command.Contains("applyCommentSuggestion"));
         Assert.Contains("\"triggerKind\":\"mention\"", sent);
         Assert.Contains("\"id\":\"dana\"", sent);
-        Assert.False(view.HasCommentSuggestions, "the popup closes on a choice");
+        Assert.False(view.Suggestions.HasRows, "the popup closes on a choice");
 
-        Assert.False(await view.SuggestCommentAsync("hey @[Dana](dana) ", 18), "nothing at the caret");
-        Assert.Empty(view.CommentSuggestions);
+        Assert.False(await view.Suggestions.SuggestAsync("hey @[Dana](dana) ", 18), "nothing at the caret");
+        Assert.Empty(view.Suggestions.Rows);
     }
 
     /// <summary>

@@ -296,7 +296,7 @@ public sealed partial class BoardView : UserControl
         }
         if (await Shell.Board.ActivateLeadingAsync(taskId) == LeadingOutcome.OpenPicker)
         {
-            LeadingPickerFlyout.ShowAt(mark, Shell.Board.LeadingPicker);
+            LeadingPickerFlyout.ShowAt(mark, Shell.Board.LeadingPicker, Shell.ShowAgentSettings);
         }
     }
 
@@ -440,6 +440,13 @@ public sealed partial class BoardView : UserControl
         {
             await column.PickQuickAddAssigneeAsync(element.Tag as string);
         }
+    }
+
+    /// <summary>"Connect to use": the picker goes, and the settings open on agents (task dc2985af).</summary>
+    private void OnConnectAgent(object sender, RoutedEventArgs args)
+    {
+        _openColumnFlyout?.Hide();
+        Shell.ShowAgentSettings();
     }
 
     // ── The open card's callout (task eb2684bb) ─────────────────────────────────────────────

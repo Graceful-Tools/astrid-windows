@@ -25,6 +25,9 @@ public static class Commands
 
     public static object List(string listId) => new WithListId("list", listId);
 
+    /// <summary>Every cached task in its wire shape, to hand to a rule that chooses among them.</summary>
+    public static object Tasks() => new KindOnly("tasks");
+
     /// <summary>
     /// The number beside each list in the sidebar, as iOS's <c>ListTaskCount</c> draws it
     /// (AATD-39): a list's <em>open</em> tasks, a saved filter what its filters keep, a public
@@ -597,8 +600,21 @@ public static class Commands
     public static object RefreshChat(string listId) => new WithListId("refreshChat", listId);
 
     /// <summary>Say something. In the transcript before this returns.</summary>
+    /// <remarks>
+    /// Always with <c>askAstrid</c> (task a5044a6d): the core decides whether Astrid is the one to
+    /// answer, and its Outbox asks her once the message is delivered, on a later launch if need be.
+    /// Left out, the core asks nobody. Empty, because Windows has no on-device model to offer.
+    /// </remarks>
     public static object SendChatMessage(string channelId, string content, string? replyToId = null) =>
-        new SendMessageRequest("sendChatMessage", channelId, content, replyToId);
+        new SendMessageRequest("sendChatMessage", channelId, content, replyToId, new AskAstrid());
+
+    /// <summary>
+    /// What the person's own computer is doing with their messages (task b3ac35c9, ADEV-1288): in
+    /// one conversation, or with no channel just whether it has checked in.
+    /// </summary>
+    /// <remarks>Asked of the server each time, so it fails offline.</remarks>
+    public static object ChatComputer(string? channelId = null) =>
+        new ChatComputerRequestBody("chatComputer", channelId);
 
     /// <summary>
     /// Who a list is shared with, and what this account may do about it.
@@ -956,6 +972,14 @@ public static class Commands
 
     public static object AssigneeOptions(string taskId) =>
         new WithTaskId("assigneeOptions", taskId);
+
+    /// <summary>Who a task on these lists could be assigned to, where there is no task (task dd6a4d23).</summary>
+    /// <remarks>
+    /// No list at all asks for the account's own agents and the reader, which is what a chat box
+    /// needs: the people come with the list.
+    /// </remarks>
+    public static object AssigneeOptions(IReadOnlyList<string> listIds) =>
+        new WithListIds("assigneeOptions", listIds);
 
     /// <summary>
     /// What quick-add's leading control shows before anything is typed, and who it may offer
@@ -1371,6 +1395,10 @@ public static class Commands
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("taskId")] string TaskId);
 
+    private sealed record WithListIds(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("listIds")] IReadOnlyList<string> ListIds);
+
     private sealed record WithListId(
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("listId")] string ListId);
@@ -1736,11 +1764,19 @@ public static class Commands
         [property: JsonPropertyName("path")] string Path,
         [property: JsonPropertyName("content")] string? Content);
 
+    private sealed record ChatComputerRequestBody(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("channelId")] string? ChannelId);
+
     private sealed record SendMessageRequest(
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("channelId")] string ChannelId,
         [property: JsonPropertyName("content")] string Content,
-        [property: JsonPropertyName("replyToId")] string? ReplyToId);
+        [property: JsonPropertyName("replyToId")] string? ReplyToId,
+        [property: JsonPropertyName("askAstrid")] AskAstrid AskAstrid);
+
+    /// <summary>What this device can do about answering as Astrid itself: nothing.</summary>
+    private sealed record AskAstrid;
 
     private sealed record InviteRequest(
         [property: JsonPropertyName("kind")] string Kind,

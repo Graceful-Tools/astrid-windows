@@ -1130,7 +1130,7 @@
     <value>创建项目</value>
   </data>
   <data name="list_settings_row_delete_list" xml:space="preserve">
-    <value>删除列表</value>
+    <value>删除清单</value>
   </data>
   <data name="list_settings_row_description" xml:space="preserve">
     <value>描述</value>
@@ -1151,7 +1151,7 @@
     <value>项目键</value>
   </data>
   <data name="list_settings_row_repository" xml:space="preserve">
-    <value>代码仓库</value>
+    <value>仓库</value>
   </data>
   <data name="list_settings_section_agent_policy" xml:space="preserve">
     <value>智能体策略</value>
@@ -1184,7 +1184,7 @@
     <value>目标与护栏</value>
   </data>
   <data name="list_settings_section_ideas" xml:space="preserve">
-    <value>如何评估想法</value>
+    <value>如何评判创意</value>
   </data>
   <data name="list_settings_section_list_id" xml:space="preserve">
     <value>列表 ID</value>
@@ -2467,6 +2467,12 @@
   <data name="comments_heading_none" xml:space="preserve">
     <value>评论 (0)</value>
   </data>
+  <data name="comments_voice" xml:space="preserve">
+    <value>语音评论</value>
+  </data>
+  <data name="comments_voice_stop" xml:space="preserve">
+    <value>停止聆听</value>
+  </data>
   <data name="tasks_tradeoffRatings_veryPoor" xml:space="preserve">
     <value>一票否决</value>
   </data>
@@ -2996,13 +3002,13 @@
     <value>设定权衡策略</value>
   </data>
   <data name="list_settings_services_credential" xml:space="preserve">
-    <value>密钥(加密存储,不再显示)</value>
+    <value>密钥（加密存储，不再显示）</value>
   </data>
   <data name="list_settings_services_custom" xml:space="preserve">
     <value>自定义端点</value>
   </data>
   <data name="list_settings_services_endpoint_url" xml:space="preserve">
-    <value>端点 URL(https)</value>
+    <value>端点 URL（https）</value>
   </data>
   <data name="list_settings_services_kind_estimator" xml:space="preserve">
     <value>估算</value>
@@ -3187,6 +3193,9 @@
   <data name="message_sign_in_start_failed" xml:space="preserve">
     <value>无法开始登录。</value>
   </data>
+  <data name="message_voice_no_microphone" xml:space="preserve">
+    <value>无法使用麦克风。请检查麦克风是否已连接，以及 Windows 是否允许应用使用它。</value>
+  </data>
   <data name="message_webhook_not_sent" xml:space="preserve">
     <value>测试未发送。</value>
   </data>
@@ -3220,10 +3229,46 @@
   <data name="navigation_see_all_suggested" xml:space="preserve">
     <value>查看所有推荐清单 →</value>
   </data>
+  <data name="tasks_agent_connect_to_use" xml:space="preserve">
+    <value>连接后使用</value>
+  </data>
   <data name="navigation_hide_section" xml:space="preserve">
     <value>隐藏{0}</value>
   </data>
   <data name="navigation_show_section" xml:space="preserve">
     <value>显示{0}</value>
+  </data>
+  <data name="chat_agent_working" xml:space="preserve">
+    <value>{0} 正在处理…</value>
+  </data>
+  <data name="chat_computer_choice" xml:space="preserve">
+    <value>由谁回复消息</value>
+  </data>
+  <data name="chat_computer_connected" xml:space="preserve">
+    <value>已连接。你的电脑会回复消息。</value>
+  </data>
+  <data name="chat_computer_not_seen" xml:space="preserve">
+    <value>你的电脑尚未响应。请确认命令正在运行，然后再次测试。</value>
+  </data>
+  <data name="chat_computer_offline" xml:space="preserve">
+    <value>你的电脑似乎已离线。等它恢复后我会回复。</value>
+  </data>
+  <data name="chat_computer_own_note" xml:space="preserve">
+    <value>回复需要更长时间，且仅在你的电脑开机时可用。使用你自己的 Claude 订阅。</value>
+  </data>
+  <data name="chat_computer_server_note" xml:space="preserve">
+    <value>几秒内回复。使用你的 API 密钥。</value>
+  </data>
+  <data name="chat_computer_step_install" xml:space="preserve">
+    <value>在你的电脑上安装 Claude Code，并用你自己的订阅登录。</value>
+  </data>
+  <data name="chat_computer_step_run" xml:space="preserve">
+    <value>创建凭据，然后在那台电脑上运行此命令，并在提示时粘贴。</value>
+  </data>
+  <data name="chat_computer_step_test" xml:space="preserve">
+    <value>检查你的电脑是否已连接。</value>
+  </data>
+  <data name="chat_computer_waiting" xml:space="preserve">
+    <value>正在等待你的电脑…</value>
   </data>
 </root>

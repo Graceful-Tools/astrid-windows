@@ -1175,7 +1175,7 @@
     <value>Zona de peligro</value>
   </data>
   <data name="list_settings_section_default_task_settings" xml:space="preserve">
-    <value>Ajustes predeterminados de tareas</value>
+    <value>Configuración predeterminada de tareas</value>
   </data>
   <data name="list_settings_section_external_sync" xml:space="preserve">
     <value>Sincronización externa</value>
@@ -2467,6 +2467,12 @@
   <data name="comments_heading_none" xml:space="preserve">
     <value>Comentarios (0)</value>
   </data>
+  <data name="comments_voice" xml:space="preserve">
+    <value>Comentar por voz</value>
+  </data>
+  <data name="comments_voice_stop" xml:space="preserve">
+    <value>Dejar de escuchar</value>
+  </data>
   <data name="tasks_tradeoffRatings_veryPoor" xml:space="preserve">
     <value>Descalificante</value>
   </data>
@@ -2996,7 +3002,7 @@
     <value>Definir una política de equilibrio</value>
   </data>
   <data name="list_settings_services_credential" xml:space="preserve">
-    <value>Clave (se guarda cifrada y no se vuelve a mostrar)</value>
+    <value>Clave (guardada cifrada, no se vuelve a mostrar)</value>
   </data>
   <data name="list_settings_services_custom" xml:space="preserve">
     <value>Endpoint personalizado</value>
@@ -3187,6 +3193,9 @@
   <data name="message_sign_in_start_failed" xml:space="preserve">
     <value>No se pudo iniciar el inicio de sesión.</value>
   </data>
+  <data name="message_voice_no_microphone" xml:space="preserve">
+    <value>No se pudo usar el micrófono. Comprueba que haya uno conectado y que Windows permita que las aplicaciones lo usen.</value>
+  </data>
   <data name="message_webhook_not_sent" xml:space="preserve">
     <value>La prueba no se envió.</value>
   </data>
@@ -3220,10 +3229,46 @@
   <data name="navigation_see_all_suggested" xml:space="preserve">
     <value>Ver todas las listas sugeridas →</value>
   </data>
+  <data name="tasks_agent_connect_to_use" xml:space="preserve">
+    <value>Conéctalo para usarlo</value>
+  </data>
   <data name="navigation_hide_section" xml:space="preserve">
     <value>Ocultar {0}</value>
   </data>
   <data name="navigation_show_section" xml:space="preserve">
     <value>Mostrar {0}</value>
+  </data>
+  <data name="chat_agent_working" xml:space="preserve">
+    <value>{0} está trabajando…</value>
+  </data>
+  <data name="chat_computer_choice" xml:space="preserve">
+    <value>Quién responde los mensajes</value>
+  </data>
+  <data name="chat_computer_connected" xml:space="preserve">
+    <value>Conectado. Tu ordenador responde los mensajes.</value>
+  </data>
+  <data name="chat_computer_not_seen" xml:space="preserve">
+    <value>Tu ordenador no ha dado señales. Asegúrate de que el comando está en marcha y vuelve a probar.</value>
+  </data>
+  <data name="chat_computer_offline" xml:space="preserve">
+    <value>Parece que tu ordenador está desconectado. Responderé cuando vuelva.</value>
+  </data>
+  <data name="chat_computer_own_note" xml:space="preserve">
+    <value>Las respuestas tardan más y solo llegan mientras tu ordenador está encendido. Usa tu propio plan de Claude.</value>
+  </data>
+  <data name="chat_computer_server_note" xml:space="preserve">
+    <value>Responde en segundos. Usa tu clave de API.</value>
+  </data>
+  <data name="chat_computer_step_install" xml:space="preserve">
+    <value>En tu ordenador, instala Claude Code e inicia sesión con tu propio plan.</value>
+  </data>
+  <data name="chat_computer_step_run" xml:space="preserve">
+    <value>Crea las credenciales, ejecuta este comando en ese ordenador y pégalas cuando las pida.</value>
+  </data>
+  <data name="chat_computer_step_test" xml:space="preserve">
+    <value>Comprueba que tu ordenador está conectado.</value>
+  </data>
+  <data name="chat_computer_waiting" xml:space="preserve">
+    <value>Esperando a tu ordenador…</value>
   </data>
 </root>

@@ -1172,10 +1172,10 @@
     <value>接続済みのサービス</value>
   </data>
   <data name="list_settings_section_danger_zone" xml:space="preserve">
-    <value>危険な操作</value>
+    <value>危険ゾーン</value>
   </data>
   <data name="list_settings_section_default_task_settings" xml:space="preserve">
-    <value>タスクの既定の設定</value>
+    <value>デフォルトタスク設定</value>
   </data>
   <data name="list_settings_section_external_sync" xml:space="preserve">
     <value>外部同期</value>
@@ -2467,6 +2467,12 @@
   <data name="comments_heading_none" xml:space="preserve">
     <value>コメント (0)</value>
   </data>
+  <data name="comments_voice" xml:space="preserve">
+    <value>音声でコメント</value>
+  </data>
+  <data name="comments_voice_stop" xml:space="preserve">
+    <value>聞き取りを停止</value>
+  </data>
   <data name="tasks_tradeoffRatings_veryPoor" xml:space="preserve">
     <value>除外</value>
   </data>
@@ -2996,13 +3002,13 @@
     <value>トレードオフポリシーを設定する</value>
   </data>
   <data name="list_settings_services_credential" xml:space="preserve">
-    <value>キー(暗号化して保存され、再表示されません)</value>
+    <value>キー（暗号化して保存され、再表示されません）</value>
   </data>
   <data name="list_settings_services_custom" xml:space="preserve">
     <value>カスタムエンドポイント</value>
   </data>
   <data name="list_settings_services_endpoint_url" xml:space="preserve">
-    <value>エンドポイントURL(https)</value>
+    <value>エンドポイント URL（https）</value>
   </data>
   <data name="list_settings_services_kind_estimator" xml:space="preserve">
     <value>見積もり</value>
@@ -3187,6 +3193,9 @@
   <data name="message_sign_in_start_failed" xml:space="preserve">
     <value>サインインを開始できませんでした。</value>
   </data>
+  <data name="message_voice_no_microphone" xml:space="preserve">
+    <value>マイクを使用できませんでした。マイクが接続されていることと、Windowsでアプリのマイク使用が許可されていることを確認してください。</value>
+  </data>
   <data name="message_webhook_not_sent" xml:space="preserve">
     <value>テストは送信されませんでした。</value>
   </data>
@@ -3220,10 +3229,46 @@
   <data name="navigation_see_all_suggested" xml:space="preserve">
     <value>すべての推奨リストを見る →</value>
   </data>
+  <data name="tasks_agent_connect_to_use" xml:space="preserve">
+    <value>接続して使う</value>
+  </data>
   <data name="navigation_hide_section" xml:space="preserve">
     <value>{0}を隠す</value>
   </data>
   <data name="navigation_show_section" xml:space="preserve">
     <value>{0}を表示</value>
+  </data>
+  <data name="chat_agent_working" xml:space="preserve">
+    <value>{0}が作業中…</value>
+  </data>
+  <data name="chat_computer_choice" xml:space="preserve">
+    <value>メッセージに答えるのは</value>
+  </data>
+  <data name="chat_computer_connected" xml:space="preserve">
+    <value>接続済みです。あなたのコンピュータがメッセージに答えます。</value>
+  </data>
+  <data name="chat_computer_not_seen" xml:space="preserve">
+    <value>コンピュータからの応答がありません。コマンドが動いていることを確かめて、もう一度テストしてください。</value>
+  </data>
+  <data name="chat_computer_offline" xml:space="preserve">
+    <value>あなたのコンピュータはオフラインのようです。復帰したらお答えします。</value>
+  </data>
+  <data name="chat_computer_own_note" xml:space="preserve">
+    <value>返信には時間がかかり、コンピュータの電源が入っている間だけ届きます。あなた自身のClaudeプランを使います。</value>
+  </data>
+  <data name="chat_computer_server_note" xml:space="preserve">
+    <value>数秒で返信します。あなたのAPIキーを使います。</value>
+  </data>
+  <data name="chat_computer_step_install" xml:space="preserve">
+    <value>コンピュータにClaude Codeをインストールし、自分のプランでサインインします。</value>
+  </data>
+  <data name="chat_computer_step_run" xml:space="preserve">
+    <value>認証情報を作成し、そのコンピュータでこのコマンドを実行して、求められたら貼り付けます。</value>
+  </data>
+  <data name="chat_computer_step_test" xml:space="preserve">
+    <value>コンピュータが接続されているか確認します。</value>
+  </data>
+  <data name="chat_computer_waiting" xml:space="preserve">
+    <value>あなたのコンピュータを待っています…</value>
   </data>
 </root>
