@@ -132,16 +132,24 @@
                                                         IsEnabled="{x:Bind IsAssignable}"
                                                         Click="OnQuickAddAssigneeChosen">
                                                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
-                                                        <TextBlock Text="{x:Bind Glyph}"
-                                                                   Width="24" TextAlignment="Center"
-                                                                   VerticalAlignment="Center" />
+                                                        <Grid>
+                                                            <TextBlock Text="{x:Bind Glyph}"
+                                                                       Width="24" TextAlignment="Center"
+                                                                       VerticalAlignment="Center" />
+                                                            <Border Style="{StaticResource AssigneeIconStyle}">
+                                                                <Image Source="{x:Bind AgentImage, Converter={StaticResource RemoteImage}}" Stretch="UniformToFill" />
+                                                            </Border>
+                                                        </Grid>
                                                         <TextBlock Text="{x:Bind TitleKey, Converter={StaticResource PickTitle}}"
                                                                    VerticalAlignment="Center" />
                                                     </StackPanel>
                                                 </Button>
+                                                <TextBlock Text="{x:Bind Refusal, Converter={StaticResource PickTitle}}"
+                                                           Style="{StaticResource AssigneeRefusalUnderNameStyle}"
+                                                           Visibility="{x:Bind Refusal, Converter={StaticResource Visible}}" />
                                                 <HyperlinkButton Content="{x:Bind UnassignableKey, Converter={StaticResource PickTitle}}"
                                                                  Style="{StaticResource AssigneeConnectUnderNameStyle}"
-                                                                 Visibility="{x:Bind IsAssignable, Converter={StaticResource NotVisible}}"
+                                                                 Visibility="{x:Bind NeedsConnection, Converter={StaticResource Visible}}"
                                                                  Click="OnConnectAgent" />
                                             </StackPanel>
                                         </DataTemplate>

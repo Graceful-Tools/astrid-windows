@@ -742,6 +742,70 @@
                          KeyDown="OnInviteKeyDown" />
                 <Button x:Uid="invite" Content="Invite" Click="OnInvite" />
             </StackPanel>
+            <!--
+                The reader's own agents (task 72241d08, web's MyListAgents): add one to this list, take
+                it off, and say who may give it work here. For whoever can edit the list, not only its
+                admins. Not drawn for somebody with none.
+            -->
+            <StackPanel x:Name="OwnAgentsPanel" Spacing="{StaticResource AstridSpace8}"
+                        Visibility="{x:Bind Shell.ListSettings.HasOwnAgents, Mode=OneWay, Converter={StaticResource Visible}}">
+                <TextBlock Text="{x:Bind settings:AgentsSection.Say('agents.personal.your_agents')}"
+                           Style="{ThemeResource CaptionTextBlockStyle}" />
+                <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.OwnAgents, Mode=OneWay}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{StaticResource AstridSpace8}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodels:OwnAgentRow">
+                            <StackPanel Spacing="{StaticResource AstridSpace4}">
+                                <Grid ColumnSpacing="{StaticResource AstridSpace8}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource AssigneeIconStyle}"
+                                            VerticalAlignment="Center">
+                                        <Image Source="{x:Bind Image, Converter={StaticResource RemoteImage}}"
+                                               Stretch="UniformToFill" />
+                                    </Border>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{x:Bind DisplayName}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" />
+                                    <Button x:Uid="add_connection" Grid.Column="2"
+                                            Content="Add"
+                                            Tag="{x:Bind Id}"
+                                            AutomationProperties.HelpText="{x:Bind DisplayName}"
+                                            Visibility="{x:Bind IsOnList, Converter={StaticResource NotVisible}}"
+                                            Click="OnAddOwnAgent" />
+                                    <Button x:Uid="remove" Grid.Column="2"
+                                            Content="Remove"
+                                            Tag="{x:Bind Id}"
+                                            AutomationProperties.HelpText="{x:Bind DisplayName}"
+                                            Visibility="{x:Bind IsOnList, Converter={StaticResource Visible}}"
+                                            Click="OnRemoveMember" />
+                                </Grid>
+                                <ComboBox HorizontalAlignment="Stretch"
+                                          Header="{x:Bind WorkFromTitleKey, Converter={StaticResource Words}}"
+                                          AutomationProperties.Name="{x:Bind WorkFromTitleKey, Converter={StaticResource Words}}"
+                                          ItemsSource="{x:Bind WorkFrom}"
+                                          SelectedItem="{x:Bind SelectedWorkFrom}"
+                                          Visibility="{x:Bind IsOnList, Converter={StaticResource Visible}}"
+                                          SelectionChanged="OnWorkFromChosen">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="viewmodels:WorkFromChoice">
+                                            <TextBlock Text="{x:Bind TitleKey, Converter={StaticResource PickTitle}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
                 <Button x:Uid="leave_list" Content="Leave list"
                         Click="OnLeaveList"

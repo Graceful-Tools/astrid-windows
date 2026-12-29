@@ -992,6 +992,20 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         Raise(nameof(QuickAddMark));
     }
 
+    /// <summary>
+    /// Ask the server who a task here may be given to, as the picker opens (task 72241d08). With no
+    /// connection the cached rows stand.
+    /// </summary>
+    public async Task RefreshQuickAddAssigneesAsync(CancellationToken cancellationToken = default)
+    {
+        var listId = ListId;
+        var asked = await _core.CallAsync(Commands.SearchAssignable(null, listId), cancellationToken);
+        if (asked.Ok && ListId == listId)
+        {
+            await LoadQuickAddDefaultsAsync(cancellationToken);
+        }
+    }
+
     /// <summary>Choose the priority the next task is born with.</summary>
     public Task PickQuickAddPriorityAsync(int priority, CancellationToken cancellationToken = default)
     {

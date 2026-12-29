@@ -1298,6 +1298,10 @@ public sealed class ListSettingsViewModel : ObservableObject
     /// </remarks>
     public async Task LoadAsync(string listId, CancellationToken cancellationToken = default)
     {
+        if (ListId != listId)
+        {
+            ShowOwnAgents([]);
+        }
         ListId = listId;
         IsLoading = true;
         ErrorMessage = null;
@@ -1319,6 +1323,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             {
                 NeedsSignIn = true;
             }
+            await LoadOwnAgentsAsync(cancellationToken);
             await LoadImageAsync(cancellationToken);
             await LoadProjectAsync(cancellationToken);
             await LoadBoardRowsAsync(cancellationToken);
@@ -1343,6 +1348,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             {
                 return;
             }
+            _settings = settings;
             Name = settings.Name;
             Description = settings.Description ?? string.Empty;
             Replace(ColorChoices, settings.ColorChoices
@@ -1434,6 +1440,57 @@ public sealed class ListSettingsViewModel : ObservableObject
             HasBoard = HasBoard,
             CanEditSettings = CanManageList,
         }));
+
+    // ── Your own agents (task 72241d08, ADEV-1401) ──────────────────────────────────────────
+    //
+    // Web's MyListAgents: whoever can edit the list's tasks brings their own agents to it, takes
+    // them off, and says who may give them work here. Not only the list's admins, who get no say
+    // over somebody else's agent.
+
+    private ListSettings? _settings;
+
+    /// <summary>The reader's own agents: the ones on this list, and the ones they may add to it.</summary>
+    public ObservableCollection<OwnAgentRow> OwnAgents { get; } = [];
+
+    public bool HasOwnAgents => OwnAgents.Count > 0;
+
+    private void ShowOwnAgents(IReadOnlyList<OwnAgentRow> rows)
+    {
+        Replace(OwnAgents, rows);
+        Raise(nameof(HasOwnAgents));
+    }
+
+    /// <summary>A failure leaves the section as it was: a server without agents of your own has none.</summary>
+    private async Task LoadOwnAgentsAsync(CancellationToken cancellationToken)
+    {
+        var listId = ListId;
+        var response = await _core.CallAsync(Commands.CustomAgents(), cancellationToken);
+        if (!response.Ok || _settings is not { } settings || ListId != listId)
+        {
+            return;
+        }
+        ShowOwnAgents(response.ReadArray<CustomAgent>()
+            .Select(agent => OwnAgentRow.For(agent, listId, () => AstridClient.MayAddAgent(agent, settings)))
+            .OfType<OwnAgentRow>()
+            .ToList());
+    }
+
+    /// <summary>Put an agent of the reader's own on this list, as a member.</summary>
+    public async Task<bool> AddOwnAgentAsync(string agentId, CancellationToken cancellationToken = default) =>
+        OwnAgents.FirstOrDefault(row => row.Id == agentId) is { } row
+        && await InviteAsync(row.Agent.Email, cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// Say who may give the reader's own agent work on this list. The rows are read again either way,
+    /// so a refused choice goes back to what the server holds.
+    /// </summary>
+    public async Task<bool> ChooseWorkFromAsync(WorkFromChoice choice, CancellationToken cancellationToken = default)
+    {
+        var done = Handle(await _core.CallAsync(
+            Commands.SetAgentWorkFrom(choice.AgentId, ListId, choice.Value), cancellationToken));
+        await LoadOwnAgentsAsync(cancellationToken);
+        return done;
+    }
 
     /// <summary>Invite somebody by email.</summary>
     public async Task<bool> InviteAsync(string email, string role = "member",
@@ -1587,6 +1644,51 @@ public sealed class ListSettingsViewModel : ObservableObject
 /// how it is named — by a resource key, or by a member's name.
 /// </summary>
 public sealed record DefaultChoice(string Field, string? Value, string? TitleKey, string? Text, bool IsSelected);
+
+/// <summary>One choice of "Who can give it work", for one agent (task 72241d08).</summary>
+public sealed record WorkFromChoice(string AgentId, string Value, string TitleKey, bool IsSelected);
+
+/// <summary>
+/// One of the reader's own agents in a list's settings (task 72241d08): on the list, with who may
+/// give it work, or offered to be added.
+/// </summary>
+public sealed class OwnAgentRow
+{
+    private OwnAgentRow(CustomAgent agent, bool isOnList, WorkFromSetting setting)
+    {
+        Agent = agent;
+        IsOnList = isOnList;
+        WorkFromTitleKey = setting.TitleKey;
+        WorkFrom = setting.Choices
+            .Select(choice => new WorkFromChoice(agent.Id, choice.Value, choice.TitleKey, choice.IsSelected))
+            .ToList();
+    }
+
+    /// <summary>Null for an agent that is not on the list and may not be added to it.</summary>
+    internal static OwnAgentRow? For(CustomAgent agent, string listId, Func<bool> mayAdd)
+    {
+        var seat = agent.Lists.FirstOrDefault(list => list.Id == listId);
+        return seat is null && !mayAdd()
+            ? null
+            : new OwnAgentRow(agent, seat is not null, AstridClient.PersonalAgentWorkFrom(seat?.WorkFrom));
+    }
+
+    public CustomAgent Agent { get; }
+
+    public string Id => Agent.Id;
+
+    public string DisplayName => Agent.ToString();
+
+    public string? Image => Agent.Image;
+
+    public bool IsOnList { get; }
+
+    public string WorkFromTitleKey { get; }
+
+    public IReadOnlyList<WorkFromChoice> WorkFrom { get; }
+
+    public WorkFromChoice? SelectedWorkFrom => WorkFrom.FirstOrDefault(choice => choice.IsSelected);
+}
 
 /// <summary>
 /// One person on the list, as the flyout draws them: the member the core answered with, plus

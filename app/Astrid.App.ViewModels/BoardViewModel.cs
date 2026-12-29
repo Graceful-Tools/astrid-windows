@@ -588,7 +588,25 @@ public sealed class BoardViewModel : ObservableObject
             return;
         }
         _quickAdd[columnId] = defaults;
-        Raise(nameof(Columns));
+        foreach (var column in Columns.Where(column => column.Id == columnId))
+        {
+            column.RaiseQuickAdd();
+        }
+    }
+
+    /// <summary>
+    /// Ask the server who a card here may be given to, as the picker opens (task 72241d08). With no
+    /// connection the cached rows stand.
+    /// </summary>
+    internal async Task RefreshQuickAddAssigneesAsync(string columnId,
+        CancellationToken cancellationToken = default)
+    {
+        var listId = _listId;
+        var asked = await _core.CallAsync(Commands.SearchAssignable(null, listId), cancellationToken);
+        if (asked.Ok && _listId == listId)
+        {
+            await LoadQuickAddDefaultsAsync(columnId, cancellationToken);
+        }
     }
 
     /// <summary>Choose the priority the next card in this column is born with.</summary>
@@ -721,7 +739,7 @@ public sealed class BoardViewModel : ObservableObject
 /// One column as the board draws it: the column the core described, plus where the expanded
 /// card's detail goes.
 /// </summary>
-public sealed class BoardColumnView : IDoneSinceHeader
+public sealed class BoardColumnView : ObservableObject, IDoneSinceHeader
 {
     private readonly BoardColumn _column;
     private readonly BoardViewModel _board;
@@ -878,6 +896,22 @@ public sealed class BoardColumnView : IDoneSinceHeader
 
     /// <summary>Ask the core what a card born here would look like.</summary>
     public Task LoadQuickAddDefaultsAsync() => _board.LoadQuickAddDefaultsAsync(Id);
+
+    /// <summary>Ask the server who a card here may be given to (task 72241d08).</summary>
+    public Task RefreshQuickAddAssigneesAsync() => _board.RefreshQuickAddAssigneesAsync(Id);
+
+    /// <summary>
+    /// The add field's answer moved. The column says so itself, so the mark and an open picker
+    /// follow in place: rebuilding the column would close the picker (task 72241d08).
+    /// </summary>
+    internal void RaiseQuickAdd()
+    {
+        Raise(nameof(QuickAddPriority));
+        Raise(nameof(QuickAddMark));
+        Raise(nameof(QuickAddAssignees));
+        Raise(nameof(QuickAddIsCheckbox));
+        Raise(nameof(QuickAddIsSquare));
+    }
 
     /// <summary>Choose the priority the next card here is born with.</summary>
     public Task PickQuickAddPriorityAsync(int priority) =>

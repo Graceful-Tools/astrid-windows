@@ -485,6 +485,33 @@ public sealed class BoardViewModelTests
     }
 
     /// <summary>
+    /// A column says its picker's rows changed, so the open picker redraws (task 72241d08): the board
+    /// raised its own collection, which is the same one, and nothing moved.
+    /// </summary>
+    [Fact]
+    public async Task Task72241d08_a_columns_picker_asks_the_server_and_redraws_in_place()
+    {
+        var core = new FakeCore()
+            .AnswerOk("board", Board(Column("doing", "Doing", "status")))
+            .AnswerOk("searchUsers")
+            .AnswerOk("quickAddDefaults", QuickAdd.Defaults("checkbox", priority: 2, assigneeId: "me"));
+        var view = new BoardViewModel(core);
+        await view.LoadAsync("l1");
+        var column = view.Columns[0];
+        var raised = new List<string?>();
+        column.PropertyChanged += (_, change) => raised.Add(change.PropertyName);
+
+        await column.RefreshQuickAddAssigneesAsync();
+
+        var search = core.Sent.Single(json => json.Contains("\"kind\":\"searchUsers\""));
+        Assert.Contains("\"includeAgents\":true", search);
+        Assert.Contains(nameof(BoardColumnView.QuickAddAssignees), raised);
+        Assert.Contains(nameof(BoardColumnView.QuickAddMark), raised);
+        Assert.Same(column, view.Columns[0]);
+        Assert.Equal(3, column.QuickAddAssignees.Count);
+    }
+
+    /// <summary>
     /// A pick is re-asked of the core rather than worked out here (task 71ad20a0).
     /// </summary>
     /// <remarks>

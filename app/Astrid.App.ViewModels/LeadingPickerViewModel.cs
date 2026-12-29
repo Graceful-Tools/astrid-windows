@@ -233,6 +233,36 @@ public sealed class LeadingPickerViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Ask the server who the open task may be given to, once the popover is up (task 72241d08).
+    /// True when that changed the rows. Apart from <see cref="OpenAsync"/>, so the popover never
+    /// waits on the network.
+    /// </summary>
+    public async Task<bool> RefreshAssigneesAsync(CancellationToken cancellationToken = default)
+    {
+        if (TaskId is not { } taskId)
+        {
+            return false;
+        }
+        var asked = await _core.CallAsync(Commands.SearchAssignable(taskId, null), cancellationToken);
+        if (!asked.Ok || TaskId != taskId)
+        {
+            return false;
+        }
+        var people = await _core.CallAsync(Commands.AssigneeOptions(taskId), cancellationToken);
+        if (!people.Ok || TaskId != taskId || people.Read<AssigneeChoices>() is not { } choices
+            || Assignees.SequenceEqual(choices.Options))
+        {
+            return false;
+        }
+        Assignees.Clear();
+        foreach (var option in choices.Options)
+        {
+            Assignees.Add(option);
+        }
+        return true;
+    }
+
     /// <summary>Forget the open task. Called when the popover closes.</summary>
     public void Close()
     {

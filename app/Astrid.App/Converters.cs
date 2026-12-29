@@ -719,6 +719,8 @@ public sealed partial class PickTitleConverter : IValueConverter
     {
         FilterPick { Title: { } title } pick => Strings.Get(pick.TitleKey, title),
         FilterPick pick => Strings.Get(pick.TitleKey),
+        // Why a personal agent cannot be given work: a key with whose it is (task 72241d08).
+        UserAgentWords { Key: { } key } words => Strings.Get(key, words.Arguments),
         string key => Strings.Get(key),
         _ => value ?? string.Empty,
     };
@@ -825,14 +827,16 @@ public sealed partial class RemoteImageConverter : IValueConverter
 {
     public object? Convert(object value, Type targetType, object parameter, string language)
     {
-        if (value is not string address || string.IsNullOrWhiteSpace(address)
-            || !Uri.TryCreate(address, UriKind.Absolute, out var uri))
+        if (RemotePicture.Address(value as string, App.ServerOrigin) is not { } uri)
         {
             return null;
         }
         try
         {
-            return new BitmapImage(uri);
+            // An agent's icon is an SVG, which a BitmapImage cannot decode (task 72241d08).
+            return RemotePicture.IsAgentIcon(uri, App.ServerOrigin)
+                ? AgentIconSource.For(uri)
+                : new BitmapImage(uri);
         }
         catch (Exception)
         {

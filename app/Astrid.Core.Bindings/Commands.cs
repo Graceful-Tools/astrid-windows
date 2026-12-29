@@ -254,6 +254,21 @@ public static class Commands
     public static object RegisterCustomAgent(string name, IReadOnlyList<string>? listIds = null) =>
         new RegisterAgentRequest("registerCustomAgent", name, listIds);
 
+    /// <summary>
+    /// Register an agent of your own, "Jon's Claude" (task 72241d08): only which tool it is. The
+    /// server makes its address and the core's rule its name.
+    /// </summary>
+    public static object RegisterPersonalAgent(string agentKind) =>
+        new RegisterAgentRequest("registerCustomAgent", string.Empty, null, agentKind);
+
+    /// <summary>
+    /// Say who may give your own agent work on one list: <c>onlyMe</c> or <c>everyoneOnList</c>
+    /// (task 72241d08). The other lists it is on are left alone.
+    /// </summary>
+    public static object SetAgentWorkFrom(string agentId, string listId, string workFrom) =>
+        new UpdateAgentRequest("updateCustomAgent", agentId,
+            new Dictionary<string, string> { [listId] = workFrom });
+
     public static object DeleteCustomAgent(string agentId) =>
         new AgentIdRequest("deleteCustomAgent", agentId);
 
@@ -1310,7 +1325,14 @@ public static class Commands
 
     public static object RefreshComments(string taskId) => new WithTaskId("refreshComments", taskId);
 
-    public static object SearchUsers(string query) => new SearchRequest("searchUsers", query);
+    /// <summary>
+    /// Ask the server who a task, or a task on a list, can be given to (task 72241d08). It alone
+    /// knows whose an agent is and whether this person may give it work. The core keeps the answer,
+    /// so <see cref="AssigneeOptions(string)"/> and <see cref="QuickAddDefaults"/> say it next.
+    /// </summary>
+    public static object SearchAssignable(string? taskId, string? listId) =>
+        new SearchRequest("searchUsers", string.Empty, taskId,
+            string.IsNullOrEmpty(listId) ? [] : [listId], true);
 
     public static object RefreshCapabilities() => new KindOnly("refreshCapabilities");
 
@@ -1604,7 +1626,15 @@ public static class Commands
         // an empty array would mean none of them.
         [property: JsonPropertyName("listIds"),
                    JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        IReadOnlyList<string>? ListIds);
+        IReadOnlyList<string>? ListIds,
+        [property: JsonPropertyName("agentKind"),
+                   JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? AgentKind = null);
+
+    private sealed record UpdateAgentRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("agentId")] string AgentId,
+        [property: JsonPropertyName("workFrom")] IReadOnlyDictionary<string, string> WorkFrom);
 
     private sealed record AgentIdRequest(
         [property: JsonPropertyName("kind")] string Kind,
@@ -1890,7 +1920,10 @@ public static class Commands
 
     private sealed record SearchRequest(
         [property: JsonPropertyName("kind")] string Kind,
-        [property: JsonPropertyName("query")] string Query);
+        [property: JsonPropertyName("query")] string Query,
+        [property: JsonPropertyName("taskId")] string? TaskId,
+        [property: JsonPropertyName("listIds")] IReadOnlyList<string> ListIds,
+        [property: JsonPropertyName("includeAgents")] bool IncludeAgents);
 
     /// <summary>
     /// The read and the write of a project board's rows (task f8b844dd), which answer alike.

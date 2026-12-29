@@ -730,6 +730,27 @@ public sealed partial class ListSettingsFlyout : UserControl
         }
     }
 
+    /// <summary>Put one of the reader's own agents on this list (task 72241d08).</summary>
+    private async void OnAddOwnAgent(object sender, RoutedEventArgs args)
+    {
+        if ((sender as FrameworkElement)?.Tag is string agentId)
+        {
+            await Shell.ListSettings.AddOwnAgentAsync(agentId);
+        }
+    }
+
+    /// <summary>
+    /// Who may give an agent work moved (task 72241d08). The one already showing is the binding's own
+    /// selection, not the reader's, so it sends nothing.
+    /// </summary>
+    private async void OnWorkFromChosen(object sender, SelectionChangedEventArgs args)
+    {
+        if (sender is ComboBox { SelectedItem: WorkFromChoice { IsSelected: false } choice })
+        {
+            await Shell.ListSettings.ChooseWorkFromAsync(choice);
+        }
+    }
+
     private async void OnLeaveList(object sender, RoutedEventArgs args)
     {
         await Shell.LeaveListAsync();

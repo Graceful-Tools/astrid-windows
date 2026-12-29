@@ -246,6 +246,7 @@ public sealed partial class TaskRowsView : UserControl
         {
             await Shell.Tasks.LoadQuickAddDuePicksAsync();
         }
+        await Shell.Tasks.RefreshQuickAddAssigneesAsync();
     }
 
     /// <summary>The date the task about to be made is born with, or none if chosen again.</summary>

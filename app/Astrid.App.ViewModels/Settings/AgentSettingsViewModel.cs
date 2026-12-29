@@ -706,6 +706,44 @@ public sealed class AgentSettingsViewModel : ObservableObject
     /// <summary>The agents this account has registered of its own.</summary>
     public ObservableCollection<CustomAgent> CustomAgents { get; } = [];
 
+    private bool _knowsCustomAgents;
+
+    /// <summary>
+    /// Whether "I run it" may be an agent of the user's own (task 72241d08): the core has a name for
+    /// that kind, and the server said which ones they have. When it could not, the steps are shown as
+    /// for the shared one rather than offering to make a second.
+    /// </summary>
+    public bool OffersOwnAgent(string mailbox) =>
+        _knowsCustomAgents && AstridClient.IsPersonalAgentKind(mailbox);
+
+    /// <summary>The user's own agent of this kind, when they have one.</summary>
+    public CustomAgent? OwnAgent(string kind) => CustomAgents.FirstOrDefault(agent => agent.Kind == kind);
+
+    /// <summary>
+    /// "Just mine": register an agent of this kind. Its secret is not shown, because the steps sign
+    /// the tool in as the user. Null on a failure, which is <see cref="ErrorMessage"/>.
+    /// </summary>
+    public async Task<CustomAgent?> CreateOwnAgentAsync(string kind, CancellationToken cancellationToken = default)
+    {
+        var response = await _session.Core.CallAsync(Commands.RegisterPersonalAgent(kind), cancellationToken);
+        if (!response.Ok)
+        {
+            _session.ErrorMessage = response.IsStillPending
+                ? Messages.NeedsConnection
+                : response.Error?.Words;
+            return null;
+        }
+        _session.ErrorMessage = null;
+        var made = response.Value.TryGetProperty("agent", out var agent)
+            ? System.Text.Json.JsonSerializer.Deserialize<CustomAgent>(agent)
+            : null;
+        await LoadWebhookAsync(cancellationToken);
+        return made;
+    }
+
+    /// <summary>What the last change failed with, for a dialog that covers the page's own line.</summary>
+    public string? ErrorMessage => _session.ErrorMessage;
+
     /// <summary>Load the webhook settings and the registered agents.</summary>
     /// <remarks>
     /// Both are things a deployment can be without, so a failure here leaves the rest of the hub
@@ -721,6 +759,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
         }
 
         var agents = await _session.Core.CallAsync(Commands.CustomAgents(), cancellationToken);
+        _knowsCustomAgents = agents.Ok;
         if (agents.Ok)
         {
             CustomAgents.Clear();

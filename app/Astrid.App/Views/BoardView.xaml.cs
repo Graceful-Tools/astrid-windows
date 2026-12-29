@@ -411,12 +411,13 @@ public sealed partial class BoardView : UserControl
     }
 
     /// <summary>Remember whose pickers these are, and which flyout a pick should close.</summary>
-    private void OnColumnAddSettingsOpened(object sender, RoutedEventArgs args)
+    private async void OnColumnAddSettingsOpened(object sender, RoutedEventArgs args)
     {
         if (sender is Button { DataContext: BoardColumnView column } button)
         {
             _openColumn = column;
             _openColumnFlyout = button.Flyout;
+            await column.RefreshQuickAddAssigneesAsync();
         }
     }
 

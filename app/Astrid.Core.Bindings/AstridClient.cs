@@ -101,6 +101,52 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// Whether a mailbox is a tool somebody can have one of their own of, "Jon's Claude" (task
+    /// 72241d08). The core's <c>personalAgentName</c> names the product for a kind it knows, and for
+    /// nothing else, so the shell keeps no list of tools.
+    /// </summary>
+    public static bool IsPersonalAgentKind(string mailbox)
+    {
+        var request = JsonSerializer.Serialize(new
+        {
+            kind = "personalAgentName",
+            agent = new { id = mailbox, ownerId = string.Empty, kind = mailbox },
+        });
+        return AstridResponse.Parse(Rule(request)).ValueAs<UserAgentWords>()?.Agent is not null;
+    }
+
+    /// <summary>The rows of "Who can give it work" — the core's <c>personalAgentWorkFrom</c> rule.</summary>
+    public static WorkFromSetting PersonalAgentWorkFrom(string? chosen)
+    {
+        var request = JsonSerializer.Serialize(new { kind = "personalAgentWorkFrom", chosen });
+        return AstridResponse.Parse(Rule(request)).ValueAs<WorkFromSetting>() ?? new WorkFromSetting();
+    }
+
+    /// <summary>
+    /// Whether the reader may put this agent on the list whose settings these are — the core's
+    /// <c>mayAddAgent</c> rule: their own, where they can edit tasks. The server asks it again.
+    /// </summary>
+    public static bool MayAddAgent(CustomAgent agent, ListSettings list)
+    {
+        var request = JsonSerializer.Serialize(new
+        {
+            kind = "mayAddAgent",
+            // The server lists only the reader's own agents; an older one does not say whose.
+            agent = new { id = agent.Id, ownerId = agent.OwnerId ?? list.CurrentUserId ?? string.Empty },
+            list = new
+            {
+                ownerId = list.OwnerId ?? string.Empty,
+                privacy = list.Privacy ?? "PRIVATE",
+                listMembers = list.Members.Select(member => new { userId = member.UserId, role = member.Role }),
+            },
+            actorId = list.CurrentUserId,
+        });
+        var answer = AstridResponse.Parse(Rule(request));
+        return answer.Ok && answer.Value.TryGetProperty("allowed", out var allowed)
+            && allowed.ValueKind == JsonValueKind.True;
+    }
+
+    /// <summary>
     /// Which state symbol leads a board column's header — the rules door's
     /// <c>boardColumnSymbol</c> (astrid-core ADEV-512, register DS41; task e7aa0a0c).
     /// </summary>

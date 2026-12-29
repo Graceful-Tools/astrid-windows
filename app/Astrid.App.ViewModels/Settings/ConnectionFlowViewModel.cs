@@ -8,6 +8,8 @@ public enum ConnectionFlowStage
 {
     /// <summary>Connect an agent: "I run it" or "Astrid runs it".</summary>
     Choose,
+    /// <summary>Connect an agent, I run it: just mine, or the one everyone shares (task 72241d08).</summary>
+    Whose,
     /// <summary>Add: the flat, searchable list.</summary>
     Pick,
     /// <summary>Add, for a tool that can work as the user or an agent: which.</summary>
@@ -47,6 +49,7 @@ public sealed class ConnectionFlowViewModel : ObservableObject
     private string? _worksAs;
     private string? _keyServiceId;
     private string? _chosenMode;
+    private string? _ownAgentName;
 
     private ConnectionFlowViewModel(IReadOnlyList<ConnectionCatalogEntry> catalog, string origin, string domain,
         string wordmark, string? direction, ConnectionFlowStage firstStage)
@@ -64,14 +67,19 @@ public sealed class ConnectionFlowViewModel : ObservableObject
     /// <param name="pollMailbox">The identity its queue answers to: the one "I run it" connects.</param>
     /// <param name="serviceId">The provider whose key backs "Astrid runs it"; null for a GitHub sign-in.</param>
     /// <param name="astridCanRun">False for a harness only the user runs: "Astrid runs it" is not offered.</param>
+    /// <param name="offersOwn">Whether "I run it" may be the user's own agent (task 72241d08).</param>
+    /// <param name="ownAgentName">Their own agent of this kind, when they have one: nothing is asked.</param>
     public static ConnectionFlowViewModel ForAgent(IReadOnlyList<ConnectionCatalogEntry> catalog, string label,
-        string pollMailbox, string? serviceId, bool astridCanRun, string origin, string domain, string wordmark) =>
+        string pollMailbox, string? serviceId, bool astridCanRun, string origin, string domain, string wordmark,
+        bool offersOwn = false, string? ownAgentName = null) =>
         new(catalog, origin, domain, wordmark, null, ConnectionFlowStage.Choose)
         {
             AgentLabel = label,
             AgentMailbox = pollMailbox,
             AgentServiceId = serviceId,
             AstridCanRun = astridCanRun,
+            OffersOwn = offersOwn,
+            _ownAgentName = ownAgentName,
         };
 
     /// <summary>Add a connection under "Can access" (<c>inbound</c>) or "can access" (<c>outbound</c>).</summary>
@@ -91,6 +99,7 @@ public sealed class ConnectionFlowViewModel : ObservableObject
             if (Set(ref _stage, value))
             {
                 Raise(nameof(IsChoose));
+                Raise(nameof(IsWhose));
                 Raise(nameof(IsPick));
                 Raise(nameof(IsWorksAs));
                 Raise(nameof(IsSteps));
@@ -101,6 +110,7 @@ public sealed class ConnectionFlowViewModel : ObservableObject
     }
 
     public bool IsChoose => Stage == ConnectionFlowStage.Choose;
+    public bool IsWhose => Stage == ConnectionFlowStage.Whose;
     public bool IsPick => Stage == ConnectionFlowStage.Pick;
     public bool IsWorksAs => Stage == ConnectionFlowStage.WorksAs;
     public bool IsSteps => Stage == ConnectionFlowStage.Steps;
@@ -118,6 +128,10 @@ public sealed class ConnectionFlowViewModel : ObservableObject
     public string AgentAddress => $"{AgentMailbox}@{_domain}";
     public string? AgentServiceId { get; private init; }
     public bool AstridCanRun { get; private init; }
+    public bool OffersOwn { get; private init; }
+
+    /// <summary>The user's own agent was made in this flow, so it is on no list yet.</summary>
+    public bool IsNewOwnAgent { get; private set; }
 
     /// <summary>The mode the choice stores on the agent's row: <c>polling</c> or <c>api</c>; null until chosen.</summary>
     public string? ChosenMode
@@ -221,10 +235,37 @@ public sealed class ConnectionFlowViewModel : ObservableObject
 
     // ── Choose ────────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>"I run it": the sign-in entry that works as this agent, and its steps.</summary>
+    /// <summary>
+    /// "I run it": whose agent it is when that is still open, else the steps. One set of steps serves
+    /// both, as on web: a tool that asks as <c>claude</c> gets its owner's own Claude's work first.
+    /// </summary>
     public void ChooseSelf()
     {
         ChosenMode = "polling";
+        if (OffersOwn && _ownAgentName is null)
+        {
+            Stage = ConnectionFlowStage.Whose;
+        }
+        else
+        {
+            ShowSelfSteps();
+        }
+    }
+
+    /// <summary>"Just mine", once the agent is registered: the steps, working as it (task 72241d08).</summary>
+    public void ChooseMine(string agentName)
+    {
+        _ownAgentName = agentName;
+        IsNewOwnAgent = true;
+        ShowSelfSteps();
+    }
+
+    /// <summary>The agent everyone shares: the steps, working as its address.</summary>
+    public void ChooseShared() => ShowSelfSteps();
+
+    /// <summary>The sign-in entry that works as this agent, and its steps.</summary>
+    private void ShowSelfSteps()
+    {
         var entry = _catalog.FirstOrDefault(candidate =>
             candidate.Direction == "inbound"
             && candidate.Method == "sign-in"
@@ -285,8 +326,11 @@ public sealed class ConnectionFlowViewModel : ObservableObject
 
     public IReadOnlyList<ConnectionStepView> Steps { get; private set; } = [];
 
-    /// <summary>The address the connection works as, or null when it works as the user.</summary>
-    public string? WorksAsAddress => _worksAs is null ? null : AddressOf(_worksAs);
+    /// <summary>
+    /// The address the connection works as, or the name of the user's own agent; null when it works
+    /// as the user.
+    /// </summary>
+    public string? WorksAsAddress => _worksAs is null ? null : _ownAgentName ?? AddressOf(_worksAs);
 
     /// <summary>The text to paste on the tool's side, or null when there is none to give here.</summary>
     public string? Snippet { get; private set; }

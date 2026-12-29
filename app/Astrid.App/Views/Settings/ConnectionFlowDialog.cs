@@ -81,6 +81,9 @@ internal sealed class ConnectionFlowDialog
                         () => Choose(_flow.ChooseAstrid)));
                 }
                 break;
+            case ConnectionFlowStage.Whose:
+                RenderWhose();
+                break;
             case ConnectionFlowStage.Pick:
                 RenderPick();
                 break;
@@ -128,6 +131,31 @@ internal sealed class ConnectionFlowDialog
         {
             await _onChoose(mode);
         }
+    }
+
+    /// <summary>"Just mine", or the agent everyone shares (task 72241d08), in web's order.</summary>
+    private void RenderWhose()
+    {
+        var failed = Muted(string.Empty);
+        Button? mine = null;
+        mine = Choice(Strings.Get("agents.personal.setup.mine"), Strings.Get("agents.personal.setup.mine_hint"), async () =>
+        {
+            // One press, one agent.
+            mine!.IsEnabled = false;
+            var made = await _agents.CreateOwnAgentAsync(_flow.AgentMailbox);
+            if (made is not null)
+            {
+                _flow.ChooseMine(made.ToString());
+                return;
+            }
+            mine.IsEnabled = true;
+            failed.Text = _agents.ErrorMessage ?? string.Empty;
+            failed.Visibility = Visibility.Visible;
+        });
+        Add(mine);
+        Add(Choice(Strings.Get("agents.personal.setup.shared", _flow.AgentLabel),
+            Strings.Get("agents.personal.setup.shared_hint", _flow.AgentLabel, _flow.AgentAddress), _flow.ChooseShared));
+        Add(failed);
     }
 
     private void RenderPick()
@@ -203,6 +231,10 @@ internal sealed class ConnectionFlowDialog
         if (_flow.Snippet is { } snippet)
         {
             Add(Copyable(Strings.Get("flows.snippet"), snippet));
+        }
+        if (_flow.IsNewOwnAgent && _flow.IsSteps)
+        {
+            Add(Muted(Strings.Get("agents.personal.setup.add_to_list")));
         }
         if (_flow.TakesKey)
         {

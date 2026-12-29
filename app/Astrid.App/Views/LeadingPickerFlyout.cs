@@ -2,6 +2,7 @@ using Astrid.App.ViewModels;
 using Astrid.Core.Bindings;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace Astrid.App.Views;
@@ -49,11 +50,9 @@ internal static class LeadingPickerFlyout
         var body = new StackPanel { Spacing = 10, MinWidth = 240 };
         body.Children.Add(PriorityRow(picker));
         body.Children.Add(Heading("picker.assignee"));
-        body.Children.Add(AssigneeList(picker, () =>
-        {
-            flyout.Hide();
-            connectAgent();
-        }));
+        var people = new StackPanel { Spacing = 2 };
+        FillAssignees(people, picker, Connect);
+        body.Children.Add(people);
         if (picker.ShowsProjectState && picker.StatusChoices.Count > 0)
         {
             body.Children.Add(Heading("picker.status"));
@@ -73,10 +72,32 @@ internal static class LeadingPickerFlyout
             body, Strings.Get("picker.options_for", picker.Title));
         flyout.ShowAt(anchor);
 
-        void Close() => flyout.Hide();
-        foreach (var button in Buttons(body))
+        CloseOnClick(body);
+        AskWhoMayBeAssigned();
+
+        void Connect()
         {
-            button.Click += (_, _) => Close();
+            flyout.Hide();
+            connectAgent();
+        }
+
+        void CloseOnClick(DependencyObject root)
+        {
+            foreach (var button in Buttons(root))
+            {
+                button.Click += (_, _) => flyout.Hide();
+            }
+        }
+
+        // The rows are the cache's until the server says who may be given work (task 72241d08).
+        async void AskWhoMayBeAssigned()
+        {
+            if (await picker.RefreshAssigneesAsync())
+            {
+                people.Children.Clear();
+                FillAssignees(people, picker, Connect);
+                CloseOnClick(people);
+            }
         }
     }
 
@@ -109,9 +130,8 @@ internal static class LeadingPickerFlyout
         return row;
     }
 
-    private static UIElement AssigneeList(LeadingPickerViewModel picker, Action connectAgent)
+    private static void FillAssignees(StackPanel people, LeadingPickerViewModel picker, Action connectAgent)
     {
-        var people = new StackPanel { Spacing = 2 };
         foreach (var option in picker.Assignees)
         {
             var name = option.Name is { Length: > 0 } written
@@ -119,7 +139,7 @@ internal static class LeadingPickerFlyout
                 : Strings.Get("assignee.unassigned");
             var choice = new Button
             {
-                Content = name,
+                Content = option.AgentImage is null ? name : WithIcon(name, option.AgentImage),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 IsEnabled = option.IsAssignable,
@@ -128,7 +148,15 @@ internal static class LeadingPickerFlyout
             var userId = option.UserId;
             choice.Click += async (_, _) => await picker.PickAssigneeAsync(userId);
             people.Children.Add(choice);
-            if (!option.IsAssignable)
+            if (option.Refusal is { Key: { } reason } refusal)
+            {
+                people.Children.Add(new TextBlock
+                {
+                    Text = Strings.Get(reason, refusal.Arguments),
+                    Style = (Style)Application.Current.Resources["AssigneeRefusalStyle"],
+                });
+            }
+            if (option.NeedsConnection)
             {
                 // Under the row rather than in it: nothing inside a disabled button can be pressed.
                 var connect = new HyperlinkButton
@@ -140,7 +168,23 @@ internal static class LeadingPickerFlyout
                 people.Children.Add(connect);
             }
         }
-        return people;
+    }
+
+    /// <summary>An agent's icon before its name, as the other pickers draw it (task 72241d08).</summary>
+    private static StackPanel WithIcon(string name, string image)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        row.Children.Add(new Border
+        {
+            Style = (Style)Application.Current.Resources["AssigneeIconStyle"],
+            Child = new Image
+            {
+                Source = new RemoteImageConverter().Convert(image, typeof(ImageSource), null!, string.Empty) as ImageSource,
+                Stretch = Stretch.UniformToFill,
+            },
+        });
+        row.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
+        return row;
     }
 
     private static UIElement StatusList(LeadingPickerViewModel picker)

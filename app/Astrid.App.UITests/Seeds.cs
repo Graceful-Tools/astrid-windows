@@ -312,7 +312,7 @@ internal static class Seeds
         "High errand",
     ];
 
-    private const string OwnerId = "u-smoke";
+    internal const string OwnerId = "u-smoke";
 
     /// <summary>
     /// A list with one task at each of the four priorities, in a chosen appearance (task 82e4ad32).

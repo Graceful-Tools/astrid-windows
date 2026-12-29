@@ -57,6 +57,8 @@ public sealed class ThemedBrushReadsTests
         ["AstridListDefaultColor"] = "App.xaml's root dictionary: a list palette colour, the same in every appearance (c4174b14)",
         ["AccentButtonStyle"] = "a WinUI Style, not a brush; its own setters resolve per theme",
         ["AssigneeConnectStyle"] = "ShellResources.xaml's root: a Style that sets a size and a padding; its colours are WinUI's own link's (dc2985af)",
+        ["AssigneeRefusalStyle"] = "ShellResources.xaml: a Style whose one colour is a ThemeResource, which the TextBlock it is set on resolves for itself (72241d08)",
+        ["AssigneeIconStyle"] = "ShellResources.xaml: a Style of sizes and a corner, with no colour (72241d08)",
         ["LeadingControlSize"] = "ShellResources.xaml's root: a size, not a brush, one value in every appearance (fd2cb71f)",
         ["SuggestionTemplate"] = "ShellResources.xaml's root: a DataTemplate; the brushes in it are ThemeResources each row resolves for itself (dd6a4d23)",
     };

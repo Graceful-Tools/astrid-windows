@@ -58,7 +58,8 @@ public sealed class UnconnectedAgentAssigneeTests
 
         Assert.Equal("{x:Bind UnassignableKey, Converter={StaticResource PickTitle}}",
             (string?)link.Attribute("Content"));
-        Assert.Equal("{x:Bind IsAssignable, Converter={StaticResource NotVisible}}",
+        // Not simply "cannot be picked": a personal agent's owner may have said no (task 72241d08).
+        Assert.Equal("{x:Bind NeedsConnection, Converter={StaticResource Visible}}",
             (string?)link.Attribute("Visibility"));
         Assert.Equal("OnConnectAgent", (string?)link.Attribute("Click"));
 

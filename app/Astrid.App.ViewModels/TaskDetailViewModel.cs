@@ -1453,10 +1453,24 @@ public sealed class TaskDetailViewModel : ObservableObject
         {
             return;
         }
-        var choices = response.Read<AssigneeChoices>();
-        if (choices is not null)
+        if (response.Read<AssigneeChoices>() is { } choices)
         {
             Replace(Assignees, choices.Options);
+        }
+
+        // Then who the server says may be given it (task 72241d08). With no connection the cached
+        // rows stand, and the server still checks what is picked.
+        var taskId = TaskId;
+        var asked = await _core.CallAsync(Commands.SearchAssignable(taskId, null), cancellationToken);
+        if (!asked.Ok || TaskId != taskId)
+        {
+            return;
+        }
+        var fresh = await _core.CallAsync(Commands.AssigneeOptions(taskId), cancellationToken);
+        if (fresh.Ok && TaskId == taskId
+            && fresh.Read<AssigneeChoices>() is { } answered && !Assignees.SequenceEqual(answered.Options))
+        {
+            Replace(Assignees, answered.Options);
         }
     }
 

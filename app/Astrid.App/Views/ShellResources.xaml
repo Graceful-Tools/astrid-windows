@@ -297,6 +297,25 @@
     <Style x:Key="AssigneeConnectUnderNameStyle" TargetType="HyperlinkButton" BasedOn="{StaticResource AssigneeConnectStyle}">
         <Setter Property="Margin" Value="32,0,0,0" />
     </Style>
+    <!-- Why a personal agent cannot be picked, where the link above would be (task 72241d08). -->
+    <Style x:Key="AssigneeRefusalStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource AstridTypeCompactLabelSize}" />
+        <Setter Property="Foreground" Value="{ThemeResource AstridTextMuted}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="MaxWidth" Value="280" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Margin" Value="11,2,11,4" />
+    </Style>
+    <Style x:Key="AssigneeRefusalUnderNameStyle" TargetType="TextBlock" BasedOn="{StaticResource AssigneeRefusalStyle}">
+        <Setter Property="Margin" Value="43,2,11,4" />
+    </Style>
+    <!-- An agent's icon over its letters, in the pickers. The name is beside it, so a reader skips it. -->
+    <Style x:Key="AssigneeIconStyle" TargetType="Border">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+    </Style>
 
     <!--
         How wide a selection outline is (astrid-core DS5, task 787c7aa5).

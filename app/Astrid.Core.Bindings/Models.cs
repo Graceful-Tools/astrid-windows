@@ -422,6 +422,12 @@ public sealed record UserSummary
     [JsonPropertyName("updatedAt")] public string? UpdatedAt { get; init; }
 
     /// <summary>
+    /// Whose agent this is and whether the reader may give it work (task 72241d08). Null for a
+    /// person, for a shared agent, and until the server was asked.
+    /// </summary>
+    [JsonPropertyName("agent")] public UserAgent? Agent { get; init; }
+
+    /// <summary>
     /// What to show where a name goes. Never empty: somebody we hold only an id for still has to
     /// render as something.
     /// </summary>
@@ -429,6 +435,29 @@ public sealed record UserSummary
         !string.IsNullOrWhiteSpace(Name) ? Name!
         : !string.IsNullOrWhiteSpace(Email) ? Email!
         : Id;
+}
+
+/// <summary>A personal agent as the server describes it to one reader (task 72241d08).</summary>
+public sealed record UserAgent
+{
+    [JsonPropertyName("canAssign")] public bool? CanAssign { get; init; }
+
+    /// <summary>Why it cannot be given work, when it cannot.</summary>
+    [JsonPropertyName("reason")] public UserAgentWords? Reason { get; init; }
+}
+
+/// <summary>A key and its arguments, for the shell to say (task 72241d08).</summary>
+public sealed record UserAgentWords
+{
+    [JsonPropertyName("key")] public string? Key { get; init; }
+
+    [JsonPropertyName("owner")] public string? Owner { get; init; }
+
+    [JsonPropertyName("agent")] public string? Agent { get; init; }
+
+    /// <summary>What the pattern takes, in the core's order: the owner, then the agent.</summary>
+    [JsonIgnore]
+    public object[] Arguments => new[] { Owner, Agent }.OfType<string>().ToArray<object>();
 }
 
 /// <summary>A window of rows, with the total behind it.</summary>
@@ -1255,7 +1284,43 @@ public sealed record CustomAgent
 
     [JsonPropertyName("email")] public string Email { get; init; } = string.Empty;
 
+    [JsonPropertyName("image")] public string? Image { get; init; }
+
+    /// <summary>Which tool it is: <c>claude</c>, <c>copilot</c>… or <c>custom</c> (task 72241d08).</summary>
+    [JsonPropertyName("kind")] public string? Kind { get; init; }
+
+    [JsonPropertyName("ownerId")] public string? OwnerId { get; init; }
+
+    /// <summary>The lists it is on, and who may give it work on each (task 72241d08).</summary>
+    [JsonPropertyName("lists")] public IReadOnlyList<CustomAgentList> Lists { get; init; } = [];
+
     public override string ToString() => Name.Length > 0 ? Name : Email;
+}
+
+/// <summary>One list an agent of your own is on.</summary>
+public sealed record CustomAgentList
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    /// <summary><c>onlyMe</c> or <c>everyoneOnList</c>.</summary>
+    [JsonPropertyName("workFrom")] public string? WorkFrom { get; init; }
+}
+
+/// <summary>"Who can give it work", as the core's <c>personalAgentWorkFrom</c> rule draws it.</summary>
+public sealed record WorkFromSetting
+{
+    [JsonPropertyName("titleKey")] public string TitleKey { get; init; } = string.Empty;
+
+    [JsonPropertyName("choices")] public IReadOnlyList<WorkFromOption> Choices { get; init; } = [];
+}
+
+public sealed record WorkFromOption
+{
+    [JsonPropertyName("value")] public string Value { get; init; } = string.Empty;
+
+    [JsonPropertyName("titleKey")] public string TitleKey { get; init; } = string.Empty;
+
+    [JsonPropertyName("isSelected")] public bool IsSelected { get; init; }
 }
 
 /// <summary>Whether the account's Copilot integration is connected.</summary>
@@ -2671,13 +2736,32 @@ public sealed record AssigneeOption
     [JsonPropertyName("isAgent")] public bool IsAgent { get; init; }
 
     /// <summary>
-    /// False only for an agent with no connection: the row is drawn and cannot be picked (task
-    /// 576681f3). True when the answer does not say.
+    /// False for an agent with no connection, or a personal agent whose owner takes no work for it
+    /// from this person: the row is drawn and cannot be picked (tasks 576681f3, 72241d08). True when
+    /// the answer does not say.
     /// </summary>
     [JsonPropertyName("isAssignable")] public bool IsAssignable { get; init; } = true;
 
+    /// <summary>The person's own record, which is where a personal agent's answer is.</summary>
+    [JsonPropertyName("user")] public UserSummary? User { get; init; }
+
+    /// <summary>Why this personal agent cannot be given work, or null (task 72241d08).</summary>
+    [JsonIgnore]
+    public UserAgentWords? Refusal => !IsAssignable && User?.Agent is { CanAssign: false } agent
+        ? agent.Reason is { Key: not null } reason ? reason : new UserAgentWords { Key = "agents.personal.only_owner_no_name" }
+        : null;
+
     /// <summary>
-    /// What a row that is not <see cref="IsAssignable"/> says, in web's words: the link to the page
+    /// The row cannot be picked for want of a connection, so it offers one. A refused agent does
+    /// not: connecting it is its owner's business.
+    /// </summary>
+    [JsonIgnore] public bool NeedsConnection => !IsAssignable && Refusal is null;
+
+    /// <summary>The kind's icon, for an agent.</summary>
+    [JsonIgnore] public string? AgentImage => IsAgent ? Image : null;
+
+    /// <summary>
+    /// What a row that <see cref="NeedsConnection"/> says, in web's words: the link to the page
     /// where the agent gets a connection (task dc2985af).
     /// </summary>
     [JsonIgnore] public string UnassignableKey => "tasks.agent_connect_to_use";

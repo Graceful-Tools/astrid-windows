@@ -151,7 +151,8 @@ public sealed partial class AgentsSection : UserControl
         var flow = ConnectionFlowViewModel.ForAgent(
             AstridClient.ConnectionCatalog(BrandCopy.AppName, BrandDefaults.Domain),
             row.Label, row.PollMailbox, row.ServiceId, row.AstridCanRun,
-            BrandDefaults.ServerOrigin, BrandDefaults.Domain, BrandDefaults.Wordmark);
+            BrandDefaults.ServerOrigin, BrandDefaults.Domain, BrandDefaults.Wordmark,
+            agents.OffersOwnAgent(row.PollMailbox), agents.OwnAgent(row.PollMailbox)?.ToString());
         await ConnectionFlowDialog.ShowAsync(Content.XamlRoot, flow, agents,
             mode => agents.StoreConnectChoiceAsync(row, mode));
         await agents.LoadAgentsAsync();
