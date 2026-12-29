@@ -70,42 +70,8 @@
                         Visibility="{x:Bind Shell.Settings.Agents.HasComputerCredentials, Mode=OneWay, Converter={StaticResource Visible}}">
                 <TextBlock x:Uid="copy_the_secret_now_it_is" Text="Copy the secret now - it is not shown again."
                            Style="{StaticResource MutedNote}" />
-                <Grid ColumnSpacing="{StaticResource AstridSpace8}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBox x:Uid="client_id" x:Name="ComputerClientId"
-                             AutomationProperties.Name="Client id"
-                             Header="Client id"
-                             IsReadOnly="True"
-                             TextWrapping="Wrap"
-                             FontFamily="Consolas"
-                             Text="{x:Bind Shell.Settings.Agents.ComputerCredentials.ClientId, Mode=OneWay}" />
-                    <Button x:Name="CopyComputerClientId" Grid.Column="1"
-                            VerticalAlignment="Bottom"
-                            Content="{x:Bind settings:AgentsSection.Say('flows.copy')}"
-                            AutomationProperties.Name="{x:Bind settings:AgentsSection.CopyNamed(ComputerClientId.Header)}"
-                            Click="OnCopyComputerClientId" />
-                </Grid>
-                <Grid ColumnSpacing="{StaticResource AstridSpace8}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBox x:Uid="client_secret" x:Name="ComputerClientSecret"
-                             AutomationProperties.Name="Client secret"
-                             Header="Client secret"
-                             IsReadOnly="True"
-                             TextWrapping="Wrap"
-                             FontFamily="Consolas"
-                             Text="{x:Bind Shell.Settings.Agents.ComputerCredentials.ClientSecret, Mode=OneWay}" />
-                    <Button x:Name="CopyComputerClientSecret" Grid.Column="1"
-                            VerticalAlignment="Bottom"
-                            Content="{x:Bind settings:AgentsSection.Say('flows.copy')}"
-                            AutomationProperties.Name="{x:Bind settings:AgentsSection.CopyNamed(ComputerClientSecret.Header)}"
-                            Click="OnCopyComputerClientSecret" />
-                </Grid>
+                <settings:ClientCredentialsPair x:Name="ComputerPair" Surface="Computer"
+                                                Credentials="{x:Bind Shell.Settings.Agents.ComputerCredentials, Mode=OneWay}" />
             </StackPanel>
             <TextBox x:Name="ComputerCommandBox"
                      IsReadOnly="True"
@@ -295,7 +261,7 @@
                      AutomationProperties.Name="New agent name"
                      PlaceholderText="a name, lowercase"
                      Width="180" />
-            <Button x:Uid="register" Content="Register" Click="OnRegisterCustomAgent" />
+            <Button x:Uid="register" x:Name="RegisterAgentButton" Content="Register" Click="OnRegisterCustomAgent" />
         </StackPanel>
     </StackPanel>
 </UserControl>

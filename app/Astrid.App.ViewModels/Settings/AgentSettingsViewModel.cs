@@ -819,8 +819,11 @@ public sealed class AgentSettingsViewModel : ObservableObject
             : response.Error?.Words ?? Messages.WebhookNotSent;
     }
 
-    /// <summary>Register an agent of this account's own.</summary>
-    public async Task<string?> RegisterAgentAsync(string name,
+    /// <summary>
+    /// Register an agent of this account's own, and hand back the pair it signs in with. Null on a
+    /// failure, which is <see cref="ErrorMessage"/>.
+    /// </summary>
+    public async Task<MintedClient?> RegisterAgentAsync(string name,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -835,10 +838,10 @@ public sealed class AgentSettingsViewModel : ObservableObject
             return null;
         }
         await LoadWebhookAsync(cancellationToken);
-        // The credentials come back once. Handing them straight back is the only chance anything
-        // has to show them.
-        return response.Value.TryGetProperty("clientSecret", out var secret)
-            ? secret.GetString()
+        // The credentials come back once, under `oauth` (task 2f501aa8). Handing them straight back
+        // is the only chance anything has to show them.
+        return response.Value.TryGetProperty("oauth", out var oauth)
+            ? System.Text.Json.JsonSerializer.Deserialize<MintedClient>(oauth)
             : null;
     }
 

@@ -101,6 +101,40 @@ public sealed class PersonalAgentUiTests
         Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
     }
 
+    /// <summary>The server sends the pair once, so the dialog is the only place it can be read (ADEV-1429).</summary>
+    [Fact]
+    public void Registering_by_name_shows_the_id_and_secret_once_task_2f501aa8()
+    {
+        using var server = StubServer.Start()
+            .Route(AgentsPath, """{"agents":[]}""")
+            .Route("/api/v1/custom-agents/register", """
+                {"agent":{"id":"a-builder","name":"builder (Custom Agent)","email":"builder.oc@example.com","kind":"custom"},
+                 "oauth":{"clientId":"astrid_client_builder","clientSecret":"a-secret-shown-once","scopes":["tasks:read"]},
+                 "config":{"apiBase":"https://example.com/api/v1"}}
+                """);
+        using var app = AstridApp.Launch(signedIn: true, server: server);
+        app.Invoke("Account");
+        app.Select("Agents & Connections");
+        Thread.Sleep(1000);
+
+        app.TypeById("NewAgentNameBox", "builder");
+        app.InvokeById("RegisterAgentButton");
+
+        Assert.Equal("astrid_client_builder", Value(app, "RegisteredClientId"));
+        Assert.Equal("a-secret-shown-once", Value(app, "RegisteredClientSecret"));
+        Assert.Equal("Copy, Client id", app.FindById("CopyRegisteredClientId")?.Current.Name);
+        Assert.Equal("Copy, Client secret", app.FindById("CopyRegisteredClientSecret")?.Current.Name);
+        Save(app, "registered-credentials");
+        Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
+    }
+
+    private static string Value(AstridApp app, string id)
+    {
+        var box = app.FindById(id) ?? throw new InvalidOperationException(
+            $"no {id}; saw: {string.Join(", ", app.Names())}");
+        return ((ValuePattern)box.GetCurrentPattern(ValuePattern.Pattern)).Current.Value;
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

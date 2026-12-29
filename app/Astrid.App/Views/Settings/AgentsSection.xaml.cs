@@ -81,23 +81,14 @@ public sealed partial class AgentsSection : UserControl
         await Shell.Settings.Agents.ChooseMessagesRunnerAsync(ReferenceEquals(sender, MessagesSelfRuns));
     }
 
-    /// <summary>A Copy button's name for a screen reader, which would otherwise hear "Copy" for each.</summary>
-    internal static string CopyNamed(object header) => $"{Strings.Get("flows.copy")}, {header}";
-
     /// <summary>Make the pair the command asks for (task 0d73634d). The button goes, so the focus moves to the pair.</summary>
     private async void OnCreateComputerCredentials(object sender, RoutedEventArgs args)
     {
         if (await Shell.Settings.Agents.MintComputerCredentialsAsync())
         {
-            ComputerClientId.Focus(FocusState.Programmatic);
+            ComputerPair.FocusFirst();
         }
     }
-
-    private void OnCopyComputerClientId(object sender, RoutedEventArgs args) =>
-        ClipboardText.Copy(ComputerClientId.Text);
-
-    private void OnCopyComputerClientSecret(object sender, RoutedEventArgs args) =>
-        ClipboardText.Copy(ComputerClientSecret.Text);
 
     private void OnCopyComputerCommand(object sender, RoutedEventArgs args) =>
         ClipboardText.Copy(Shell.Settings.Agents.ComputerCommand);
@@ -108,9 +99,9 @@ public sealed partial class AgentsSection : UserControl
     /// <summary>Register an agent, and show the credentials the server returns once.</summary>
     private async void OnRegisterCustomAgent(object sender, RoutedEventArgs args)
     {
-        var secret = await Shell.Settings.Agents.RegisterAgentAsync(NewAgentNameBox.Text);
+        var made = await Shell.Settings.Agents.RegisterAgentAsync(NewAgentNameBox.Text);
         NewAgentNameBox.Text = string.Empty;
-        if (string.IsNullOrEmpty(secret))
+        if (made is null)
         {
             return;
         }
@@ -118,7 +109,7 @@ public sealed partial class AgentsSection : UserControl
         {
             XamlRoot = Content.XamlRoot,
             Title = Strings.Get("agents.secret_title"),
-            Content = secret,
+            Content = new ClientCredentialsPair { Surface = "Registered", Credentials = made },
             CloseButtonText = Strings.Get("dialog.close"),
         }.ShowAsync();
     }
