@@ -422,8 +422,10 @@ public static class Commands
     /// <remarks>
     /// Not an <c>updateList</c> from here: where a filter is written depends on what is being
     /// filtered — a list's go on the list, My Tasks' go on the account — and that is a decision.
+    /// A null <paramref name="value"/> clears the filter, and is sent as an explicit <c>null</c>:
+    /// the core refuses a value that is left out (task d5c40949).
     /// </remarks>
-    public static object SetFilter(string listId, string field, string value) =>
+    public static object SetFilter(string listId, string field, string? value) =>
         new FilterRequest("setFilter", listId, field, value);
 
     /// <summary>How Google lists get linked, and what a list made here is called.</summary>
@@ -1734,7 +1736,7 @@ public static class Commands
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("listId")] string ListId,
         [property: JsonPropertyName("field")] string Field,
-        [property: JsonPropertyName("value")] string Value);
+        [property: JsonPropertyName("value"), JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? Value);
 
     private sealed record SyncModeRequest(
         [property: JsonPropertyName("kind")] string Kind,

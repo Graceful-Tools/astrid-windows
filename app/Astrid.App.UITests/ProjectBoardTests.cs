@@ -151,6 +151,111 @@ public sealed class ProjectBoardTests
         Shoot(app, $"project-done-all-time-{board}");
     }
 
+    /// <summary>
+    /// "Board state" in Sort &amp; Filters is a check box per state, on a list and on its project:
+    /// clearing one hides its tasks, and "Show all states" brings them back (task d5c40949).
+    /// </summary>
+    [Theory]
+    [InlineData("list")]
+    [InlineData("project")]
+    public void Board_state_hides_a_state_and_shows_all_again_task_d5c40949(string surface)
+    {
+        const string rows = "/api/v1/projects/p1/board-rows";
+        using var server = StubServer.Start().Route(rows, """{"listIds":["lios","lweb"]}""");
+        using var app = AstridApp.Launch(
+            signedIn: true, seed: Seeds.ProjectWithTwoLists, server: server);
+        Thread.Sleep(1200);
+        SelectAProjectList(app);
+        if (surface == "project")
+        {
+            app.Toggle("Project board");
+            Thread.Sleep(2000);
+        }
+        Assert.False(Bounds(app, Seeds.FirstRowCardTitle).IsEmpty, "the task is drawn to begin with");
+
+        app.Invoke("Filters");
+        app.Expand("All filters");
+        Assert.True(app.Sees("Board state filter"), "the group is not on the sheet");
+        Assert.False(app.Sees("Show all states", 300), "nothing is hidden, so there is nothing to show again");
+        Assert.Equal(ToggleState.On, State(app, "Doing"));
+
+        // What the server answers the project's save with; a list's goes through the Outbox.
+        server.Route(rows, """{"listIds":["lios","lweb"],"view":{"filterHiddenStatuses":"doing"}}""");
+        Press(app, "Doing");
+        Assert.Equal(ToggleState.Off, State(app, "Doing"));
+        Shoot(app, $"board-state-one-off-{surface}");
+
+        server.Route(rows, """{"listIds":["lios","lweb"],"view":{"filterHiddenStatuses":"doing,__inbox__"}}""");
+        Press(app, "Ideas/Inbox");
+        Assert.Equal(ToggleState.Off, State(app, "Ideas/Inbox"));
+        Assert.True(app.Sees("Show all states"), "there is no way back to everything");
+        Shoot(app, $"board-state-hidden-{surface}");
+        Assert.True(Bounds(app, Seeds.FirstRowCardTitle).IsEmpty, "a task in the hidden state is still drawn");
+
+        server.Route(rows, """{"listIds":["lios","lweb"]}""");
+        app.Invoke("Show all states");
+        Thread.Sleep(1200);
+        Assert.Equal(ToggleState.On, State(app, "Doing"));
+        Assert.Equal(ToggleState.On, State(app, "Ideas/Inbox"));
+        Assert.False(Bounds(app, Seeds.FirstRowCardTitle).IsEmpty, "the task did not come back");
+        Assert.False(File.Exists(app.CrashLogPath), "the app crashed");
+    }
+
+    /// <summary>The filter sheet's check box, not the board column of the same name.</summary>
+    private static AutomationElement Box(AstridApp app, string name) =>
+        app.Window.FindFirst(TreeScope.Descendants, new AndCondition(
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.CheckBox),
+                new PropertyCondition(AutomationElement.NameProperty, name)))
+            ?? throw new InvalidOperationException(
+                $"no check box named '{name}'. Saw: {string.Join(", ", app.Names())}");
+
+    private static TogglePattern Toggling(AstridApp app, string name) =>
+        (TogglePattern)Box(app, name).GetCurrentPattern(TogglePattern.Pattern);
+
+    private static ToggleState State(AstridApp app, string name) => Toggling(app, name).Current.ToggleState;
+
+    /// <summary>
+    /// Press a box where a person would see it. It has to be there still when the sheet has
+    /// redrawn, or the next one cannot be pressed.
+    /// </summary>
+    private static void Press(AstridApp app, string name)
+    {
+        ScrollTo(app, name);
+        Box(app, name).SetFocus();
+        Thread.Sleep(300);
+        var before = Box(app, name).Current.BoundingRectangle;
+        var focused = Box(app, name).Current.HasKeyboardFocus;
+        Toggling(app, name).Toggle();
+        Thread.Sleep(1200);
+        Assert.Equal(before, Box(app, name).Current.BoundingRectangle);
+        Assert.Equal(focused, Box(app, name).Current.HasKeyboardFocus);
+    }
+
+    /// <summary>Scroll the sheet until this box is drawn whole.</summary>
+    private static void ScrollTo(AstridApp app, string name)
+    {
+        var sheet = Box(app, name);
+        object? pattern = null;
+        while (sheet is not null && !(sheet.TryGetCurrentPattern(ScrollPattern.Pattern, out pattern)
+            && ((ScrollPattern)pattern).Current.VerticallyScrollable))
+        {
+            sheet = TreeWalker.RawViewWalker.GetParent(sheet);
+        }
+        Assert.NotNull(sheet);
+        for (var percent = 0; percent <= 100; percent += 5)
+        {
+            ((ScrollPattern)pattern!).SetScrollPercent(ScrollPattern.NoScroll, percent);
+            Thread.Sleep(120);
+            var box = Box(app, name).Current;
+            if (!box.IsOffscreen && box.BoundingRectangle.Height >= 30
+                && box.BoundingRectangle.Bottom < sheet!.Current.BoundingRectangle.Bottom - 60)
+            {
+                return;
+            }
+        }
+        Assert.Fail($"{name} could not be scrolled into view");
+    }
+
     private static bool HeaderHas(AstridApp app, string automationId) =>
         app.FindById(automationId, 500) is { } found && !found.Current.IsOffscreen;
 

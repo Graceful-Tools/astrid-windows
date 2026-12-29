@@ -721,7 +721,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         CanSetDefaultView = options.CanSetDefaultView;
         CanReturnToDefaultView = !options.FollowsDefaultView && options.IsFiltered;
         FilterGroups.Clear();
-        foreach (var group in options.Groups)
+        foreach (var group in FilterTiers.Drawable(options.Groups))
         {
             FilterGroups.Add(group);
         }
@@ -730,10 +730,10 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     }
 
     /// <summary>The popover's first tier: sort, show tasks, assignee, when the core sent them.</summary>
-    public ObservableCollection<FilterGroup> FrequentFilterGroups { get; } = [];
+    public ObservableCollection<FilterGroupView> FrequentFilterGroups { get; } = [];
 
     /// <summary>Everything else the core sent, in its order, behind "All filters".</summary>
-    public ObservableCollection<FilterGroup> OtherFilterGroups { get; } = [];
+    public ObservableCollection<FilterGroupView> OtherFilterGroups { get; } = [];
 
     /// <summary>
     /// Whether the rows can be dragged into an order of their own (task 7883f710).
@@ -789,7 +789,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     }
 
     /// <summary>Set one filter, and redraw the list it changes.</summary>
-    public async Task<bool> SetFilterAsync(string field, string value,
+    public async Task<bool> SetFilterAsync(string field, string? value,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(ListId))

@@ -18,10 +18,10 @@ namespace Astrid.App.ViewModels;
 public interface IFilterSheet : INotifyPropertyChanged
 {
     /// <summary>The popover's first tier: sort, show tasks, assignee, when the core sent them.</summary>
-    ObservableCollection<FilterGroup> FrequentFilterGroups { get; }
+    ObservableCollection<FilterGroupView> FrequentFilterGroups { get; }
 
     /// <summary>Everything else the core sent, in its order, behind "All filters".</summary>
-    ObservableCollection<FilterGroup> OtherFilterGroups { get; }
+    ObservableCollection<FilterGroupView> OtherFilterGroups { get; }
 
     /// <summary>Whether anything narrows what is shown.</summary>
     bool IsFiltered { get; }
@@ -35,8 +35,8 @@ public interface IFilterSheet : INotifyPropertyChanged
     /// <summary>Fetch the groups, as the flyout opens.</summary>
     Task LoadFiltersAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Save one pick, then redraw.</summary>
-    Task<bool> SetFilterAsync(string field, string value, CancellationToken cancellationToken = default);
+    /// <summary>Save one choice, then redraw. A null <paramref name="value"/> clears the filter.</summary>
+    Task<bool> SetFilterAsync(string field, string? value, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -55,22 +55,44 @@ public static class FilterTiers
     /// </remarks>
     private static readonly string[] FrequentFields = ["sortBy", "filterCompletion", "filterAssignee"];
 
-    /// <summary>Put <paramref name="groups"/> into the two tiers, replacing what they held.</summary>
+    /// <summary>
+    /// The groups this build can draw. A kind it does not know is left out, never drawn as a radio
+    /// group (core CONTRACTS D81; task d5c40949).
+    /// </summary>
+    public static IReadOnlyList<FilterGroup> Drawable(IReadOnlyList<FilterGroup> groups) =>
+        groups.Where(group => group.IsKnown).ToList();
+
+    /// <summary>
+    /// Put <paramref name="groups"/> into the two tiers. A group already on the sheet is updated
+    /// where it is, so the control somebody just pressed stays (task d5c40949).
+    /// </summary>
     public static void Split(IReadOnlyList<FilterGroup> groups,
-        ObservableCollection<FilterGroup> frequent, ObservableCollection<FilterGroup> other)
+        ObservableCollection<FilterGroupView> frequent, ObservableCollection<FilterGroupView> other)
     {
-        frequent.Clear();
-        other.Clear();
-        foreach (var field in FrequentFields)
+        groups = Drawable(groups);
+        Draw(frequent, FrequentFields
+            .Select(field => groups.FirstOrDefault(group => group.Field == field))
+            .OfType<FilterGroup>()
+            .ToList());
+        Draw(other, groups.Where(group => !FrequentFields.Contains(group.Field)).ToList());
+    }
+
+    private static void Draw(ObservableCollection<FilterGroupView> drawn, IReadOnlyList<FilterGroup> groups)
+    {
+        for (var at = 0; at < groups.Count; at++)
         {
-            if (groups.FirstOrDefault(group => group.Field == field) is { } lead)
+            if (at == drawn.Count)
             {
-                frequent.Add(lead);
+                drawn.Add(new FilterGroupView(groups[at]));
+            }
+            else if (!drawn[at].TryUpdate(groups[at]))
+            {
+                drawn[at] = new FilterGroupView(groups[at]);
             }
         }
-        foreach (var group in groups.Where(group => !FrequentFields.Contains(group.Field)))
+        while (drawn.Count > groups.Count)
         {
-            other.Add(group);
+            drawn.RemoveAt(drawn.Count - 1);
         }
     }
 }

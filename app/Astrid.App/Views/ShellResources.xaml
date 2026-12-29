@@ -28,6 +28,8 @@
     <x:Double x:Key="AstridTypeCompactDetailBodySize">13</x:Double>
     <!-- The one step of the Thickness space scale a style here pads with (task 2bd2ea4f). -->
     <Thickness x:Key="AstridInset12">12</Thickness>
+    <!-- Below each group of the Sort & Filters sheet. -->
+    <Thickness x:Key="FilterGroupInset">0,0,0,12</Thickness>
     <!--
         The leading control's click target, and so the column every row, card, field icon and the
         list header line up on (DS39, DS40). 32, not the shared leading-control token (34

@@ -98,6 +98,30 @@ public sealed partial class ListHeaderView : UserControl
         await Shell.Filters.SetFilterAsync(pick.Field, pick.Value);
     }
 
+    /// <summary>One queue for the sheet's check boxes, so quick taps do not undo each other.</summary>
+    private readonly FilterSwitches _filterSwitches = new();
+
+    /// <summary>A multi-select filter's check box was pressed (task d5c40949).</summary>
+    private async void OnFilterSwitched(object sender, RoutedEventArgs args)
+    {
+        if (sender is CheckBox { DataContext: FilterSwitch row } box)
+        {
+            await _filterSwitches.SetAsync(Shell.Filters, row.Field, row.Id, box.IsChecked == true);
+        }
+    }
+
+    private async void OnFilterShowAll(object sender, RoutedEventArgs args)
+    {
+        if ((sender as FrameworkElement)?.DataContext is FilterGroupView group)
+        {
+            // This button goes away once everything is shown. Leave the focus on the switch above
+            // it, or the sheet scrolls to wherever the focus lands.
+            FocusManager.TryMoveFocus(FocusNavigationDirection.Previous,
+                new FindNextElementOptions { SearchRoot = XamlRoot.Content });
+            await _filterSwitches.ShowAllAsync(Shell.Filters, group.Field);
+        }
+    }
+
     private async void OnSetDefaultView(object sender, RoutedEventArgs args)
     {
         await Shell.Tasks.SetAsDefaultViewAsync();

@@ -332,6 +332,45 @@ public sealed class ProjectViewTests
         },
     };
 
+    /// <summary>
+    /// The lanes follow the project's saved filters. Each lane is drawn from its list's own board,
+    /// which knows nothing of them, so a filtered project showed every card (task d5c40949).
+    /// </summary>
+    [Fact]
+    public async Task A_filtered_lane_board_draws_only_what_the_view_keeps_task_d5c40949()
+    {
+        static object Lane(params string[] ids) => new
+        {
+            projectId = "p1",
+            columns = new[]
+            {
+                new { id = "inbox", name = "Inbox", kind = "inbox", total = ids.Length, cards = ids.Select(id => Row(id, id)).ToArray() },
+            },
+        };
+        var core = Core(new
+            {
+                viewMode = "board",
+                sortBy = "list",
+                grouped = true,
+                groups = new[]
+                {
+                    Group("web", ["a"], [Column("inbox", "Inbox", "inbox", "a")], new() { ["a"] = [] }),
+                    Group("ios", [], [Column("inbox", "Inbox", "inbox")], []),
+                },
+                rows = AllRows(),
+                isFiltered = true,
+            })
+            .AnswerOk("projectBoardRow", Lane("a", "b"))
+            .AnswerOk("projectBoardRow", Lane("b", "c"));
+        var view = new ProjectBoardViewModel(core);
+
+        await view.LoadAsync("p1");
+
+        Assert.Equal(["web", "ios"], view.Rows.Select(row => row.ListId));
+        Assert.Equal(["a"], view.Rows[0].Columns[0].Cards.Select(card => card.Id));
+        Assert.Empty(view.Rows[1].Columns[0].Cards);
+    }
+
     [Fact]
     public async Task The_project_views_sort_and_filters_come_from_the_core_task_4519f4a6()
     {

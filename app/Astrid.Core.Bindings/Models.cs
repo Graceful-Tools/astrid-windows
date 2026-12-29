@@ -1787,7 +1787,59 @@ public sealed record FilterGroup
 
     [JsonPropertyName("titleKey")] public string TitleKey { get; init; } = string.Empty;
 
+    /// <summary>
+    /// How it is chosen: <c>single</c>, one of <see cref="Picks"/>, or <c>multi</c>, any number of
+    /// <see cref="Multi"/>'s switches (core ADEV-1448). A kind not known here is not drawn.
+    /// </summary>
+    [JsonPropertyName("kind")] public string Kind { get; init; } = "single";
+
+    /// <summary>The choices of a <c>single</c> group; empty for a <c>multi</c> one.</summary>
     [JsonPropertyName("picks")] public IReadOnlyList<FilterPick> Picks { get; init; } = [];
+
+    /// <summary>The choices of a <c>multi</c> group, and only of one.</summary>
+    [JsonPropertyName("multi")] public FilterToggles? Multi { get; init; }
+
+    /// <summary>Whether this is drawn as switches.</summary>
+    [JsonIgnore] public bool IsMulti => Kind == "multi" && Multi is not null;
+
+    /// <summary>Whether this build can draw it at all.</summary>
+    [JsonIgnore] public bool IsKnown => Kind == "single" || IsMulti;
+}
+
+/// <summary>A multi-select filter's switches, and its way back to everything.</summary>
+/// <remarks>
+/// The core also answers a <c>summary</c>, the words of a closed control. This sheet draws every
+/// group open, so it has no closed control to word (task d5c40949).
+/// </remarks>
+public sealed record FilterToggles
+{
+    [JsonPropertyName("toggles")] public IReadOnlyList<FilterToggle> Toggles { get; init; } = [];
+
+    /// <summary>Null while nothing is hidden.</summary>
+    [JsonPropertyName("showAll")] public FilterShowAll? ShowAll { get; init; }
+}
+
+/// <summary>One switch of a multi-select filter.</summary>
+public sealed record FilterToggle
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    /// <summary>The words themselves, not a key: a board column's own name.</summary>
+    [JsonPropertyName("title")] public string Title { get; init; } = string.Empty;
+
+    [JsonPropertyName("isShown")] public bool IsShown { get; init; }
+
+    /// <summary>What a tap writes: the filter's whole new value, null to show everything.</summary>
+    [JsonPropertyName("value")] public string? Value { get; init; }
+}
+
+/// <summary>The row that clears a multi-select filter.</summary>
+public sealed record FilterShowAll
+{
+    [JsonPropertyName("titleKey")] public string TitleKey { get; init; } = string.Empty;
+
+    /// <summary>What it writes, always null.</summary>
+    [JsonPropertyName("value")] public string? Value { get; init; }
 }
 
 /// <summary>What a list is filtered and sorted by.</summary>

@@ -577,6 +577,10 @@ const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("DoneSincePick", "DoneSincePick"),
     ("FilterGroup", "FilterGroup"),
     ("FilterPick", "FilterPick"),
+    // A multi-select filter, "Board state" the first, astrid-core ADEV-1448 (task d5c40949).
+    ("FilterShowAll", "ShowAll"),
+    ("FilterToggle", "FilterToggle"),
+    ("FilterToggles", "FilterToggles"),
     ("Goal", "Goal"),
     ("Guardrail", "Guardrail"),
     // What each layer of a list's policy falls back to, astrid-core ADEV-599 (task 52979461).

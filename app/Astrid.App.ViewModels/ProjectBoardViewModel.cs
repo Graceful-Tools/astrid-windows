@@ -150,10 +150,10 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
     // ── Sort & Filters (task 4519f4a6, spec rules 4, 5, 8) ──────────────────────────────────────
 
     /// <summary>The header popover's first tier, from the project view's own sheet.</summary>
-    public ObservableCollection<FilterGroup> FrequentFilterGroups { get; } = [];
+    public ObservableCollection<FilterGroupView> FrequentFilterGroups { get; } = [];
 
     /// <summary>Everything else the project view's sheet holds, behind "All filters".</summary>
-    public ObservableCollection<FilterGroup> OtherFilterGroups { get; } = [];
+    public ObservableCollection<FilterGroupView> OtherFilterGroups { get; } = [];
 
     /// <summary>A project view is one person's; it has no default for everyone to set.</summary>
     public bool CanSetDefaultView => false;
@@ -188,7 +188,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
     /// of the view stays as saved. Online only, like every project-view save: a refusal is said and
     /// nothing is redrawn, because the view on screen is still the one that was saved.
     /// </remarks>
-    public async Task<bool> SetFilterAsync(string field, string value,
+    public async Task<bool> SetFilterAsync(string field, string? value,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(_projectId))
@@ -671,8 +671,9 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
         _newTaskListId = _view is null ? null : await NewTaskListIdAsync(null, cancellationToken);
         if (_view is null || (_view.Grouped && IsBoardMode))
         {
-            // Board view sorted by List is the lane board — the core proves the two equal — so the
-            // lanes are drawn as they always were, a row each with its head.
+            // Board view sorted by List is the lane board, so the lanes are drawn as they always
+            // were, a row each with its head. The core proves the two equal until a filter is set:
+            // a lane's own board knows nothing of the project's filters, so `InView` applies them.
             Sections.Clear();
             await AdoptAsync(answer, cancellationToken);
             return;
@@ -796,7 +797,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             // answer said to draw it, and a swimlane that silently disappears reads as a list
             // somebody removed.
             var columns = response.Ok ? response.Read<Board>()?.Columns ?? [] : [];
-            drawn.Add(new ProjectBoardRowView(this, listId, columns));
+            drawn.Add(new ProjectBoardRowView(this, listId, InView(listId, columns)));
         }
 
         Rows.Clear();
@@ -812,6 +813,33 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
         Raise(nameof(IsEmptiedOnPurpose));
         Raise(nameof(ShowsNoRowsNotice));
         Raise(nameof(ShowsEmptiedNotice));
+    }
+
+    /// <summary>
+    /// A lane's columns with only the cards the project's saved filters keep (task d5c40949).
+    /// </summary>
+    /// <remarks>
+    /// Which cards those are is the core's <c>projectView</c> answer, never decided here. With no
+    /// filter set, or a lane the answer does not name, the columns are as the lane's board gave them.
+    /// </remarks>
+    private IReadOnlyList<BoardColumn> InView(string listId, IReadOnlyList<BoardColumn> columns)
+    {
+        if (_view is not { IsFiltered: true, Grouped: true } view
+            || view.Groups.FirstOrDefault(group => group.ListId == listId) is not { } lane)
+        {
+            return columns;
+        }
+        return columns
+            .Select(column =>
+            {
+                var kept = lane.Columns.FirstOrDefault(other => other.Id == column.Id)?.TaskIds ?? [];
+                return column with
+                {
+                    Cards = column.Cards.Where(card => kept.Contains(card.Id)).ToList(),
+                    Total = kept.Count,
+                };
+            })
+            .ToList();
     }
 
     /// <summary>
@@ -835,6 +863,12 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             return false;
         }
         ErrorMessage = null;
+        if (IsFiltered)
+        {
+            // The filters' answer was for the rows before this write, so ask for the view again.
+            await ReloadRowsAsync(cancellationToken);
+            return true;
+        }
         await AdoptAsync(answer, cancellationToken);
         return true;
     }

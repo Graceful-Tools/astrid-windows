@@ -19,12 +19,12 @@
 
     <UserControl.Resources>
         <!-- One filter group and its picks, for both tiers of the filter popover (task fdd8ef7f). -->
-        <DataTemplate x:Key="FilterGroupTemplate" x:DataType="bindings:FilterGroup">
-            <StackPanel Margin="0,0,0,12">
+        <DataTemplate x:Key="FilterGroupTemplate" x:DataType="viewmodels:FilterGroupView">
+            <StackPanel Margin="{StaticResource FilterGroupInset}">
                 <TextBlock Text="{x:Bind TitleKey, Converter={StaticResource PickTitle}}"
                            Style="{ThemeResource CaptionTextBlockStyle}"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <ItemsControl ItemsSource="{x:Bind Picks}">
+                <ItemsControl ItemsSource="{x:Bind Picks, Mode=OneWay}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="bindings:FilterPick">
                             <RadioButton Content="{x:Bind Converter={StaticResource PickTitle}}"
@@ -36,6 +36,32 @@
                 </ItemsControl>
             </StackPanel>
         </DataTemplate>
+        <!--
+            A multi-select group, "Board state" the first (task d5c40949). The names are the board
+            columns' own words, not keys.
+        -->
+        <DataTemplate x:Key="FilterSwitchesTemplate" x:DataType="viewmodels:FilterGroupView">
+            <StackPanel Margin="{StaticResource FilterGroupInset}">
+                <TextBlock Text="{x:Bind TitleKey, Converter={StaticResource PickTitle}}"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <ItemsControl ItemsSource="{x:Bind Switches, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodels:FilterSwitch">
+                            <CheckBox Content="{x:Bind Title}"
+                                      IsChecked="{x:Bind IsShown, Mode=OneWay}"
+                                      Click="OnFilterSwitched" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <HyperlinkButton Content="{x:Bind ShowAllKey, Mode=OneWay, Converter={StaticResource PickTitle}}"
+                                 Visibility="{x:Bind CanShowAll, Mode=OneWay, Converter={StaticResource Visible}}"
+                                 Click="OnFilterShowAll" />
+            </StackPanel>
+        </DataTemplate>
+        <local:FilterGroupTemplates x:Key="FilterGroupTemplates"
+                                    Single="{StaticResource FilterGroupTemplate}"
+                                    Multi="{StaticResource FilterSwitchesTemplate}" />
     </UserControl.Resources>
     <!--
         Framed like a row card, so the list name starts in the rows' text column (DS39, task
@@ -179,12 +205,12 @@
                         <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
                             <StackPanel MinWidth="240">
                                 <ItemsControl ItemsSource="{x:Bind Shell.Filters.FrequentFilterGroups, Mode=OneWay}"
-                                              ItemTemplate="{StaticResource FilterGroupTemplate}" />
+                                              ItemTemplateSelector="{StaticResource FilterGroupTemplates}" />
                                 <Expander x:Uid="all_filters" Header="All filters"
                                           HorizontalAlignment="Stretch"
                                           HorizontalContentAlignment="Stretch">
                                     <ItemsControl ItemsSource="{x:Bind Shell.Filters.OtherFilterGroups, Mode=OneWay}"
-                                                  ItemTemplate="{StaticResource FilterGroupTemplate}" />
+                                                  ItemTemplateSelector="{StaticResource FilterGroupTemplates}" />
                                 </Expander>
                                 <!--
                                     The list's default view (task a10dcdfb, ADEV-694). Whether each one
