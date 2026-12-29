@@ -74,6 +74,41 @@ public sealed class MessagesOwnComputerTests
         Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
     }
 
+    /// <summary>Another agent, and everything below the picker that names one names it.</summary>
+    [Fact]
+    public void Choosing_an_agent_names_it_in_the_steps_task_fca90c96()
+    {
+        const string command = "npx --yes --package=@gracefultools/astrid-sdk@1.5 astrid-agent chat --install --harness ";
+        using var server = StubServer.Start()
+            .Route("/api/v1/users/me/agent-modes", """{"agents":[],"modes":{"astrid":"polling"}}""")
+            .Route("/api/v1/chat/computer", Computer(true, string.Empty));
+        using var app = AstridApp.Launch(signedIn: true, server: server);
+        app.Invoke("Account");
+        app.Select("Agents & Connections");
+        Assert.True(app.Sees("1. On your computer, install Claude Code and sign in to it with your own plan."),
+            $"no first step; saw: {string.Join(", ", app.Names())}");
+        Assert.True(app.Sees("Uses Claude Opus. To use another model, add --model sonnet to the end of the command."),
+            "the line about Claude's model is not drawn");
+        Assert.Equal(command + "claude", Value(app, "ComputerCommandBox"));
+        Save(app, "settings-agent-claude");
+
+        var picker = app.FindById("MessagesAgentBox") ?? throw new InvalidOperationException("no agent picker");
+        Assert.Equal("Which agent", picker.Current.Name);
+        ((ExpandCollapsePattern)picker.GetCurrentPattern(ExpandCollapsePattern.Pattern)).Expand();
+        Assert.True(app.Sees("GitHub Copilot"), "Copilot is not offered");
+        Save(app, "settings-agent-choices");
+        app.Select("GitHub Copilot");
+
+        Assert.True(app.Sees("1. On your computer, install GitHub's command line (gh). Then run gh auth login and sign in with the account that has Copilot."),
+            $"the first step did not follow; saw: {string.Join(", ", app.Names())}");
+        Assert.True(app.Sees("Replies take longer, and only while your computer is on. Uses your own GitHub Copilot plan."),
+            "the note did not follow");
+        Assert.Equal(command + "copilot", Value(app, "ComputerCommandBox"));
+        Save(app, "settings-agent-copilot");
+        Assert.DoesNotContain(app.Names(), name => name.Contains("Claude Opus") || name.Contains("Claude plan"));
+        Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
+    }
+
     /// <summary>The command asks for a client ID and secret, and step 2 makes them (ADEV-1318).</summary>
     [Fact]
     public void Step_two_creates_the_pair_and_shows_it_once_task_0d73634d()

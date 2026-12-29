@@ -3295,11 +3295,23 @@
   <data name="chat_agent_working" xml:space="preserve">
     <value>{0} is working…</value>
   </data>
+  <data name="chat_computer_agent_note" xml:space="preserve">
+    <value>Replies take longer, and only while your computer is on. Uses your own {0} plan.</value>
+  </data>
   <data name="chat_computer_choice" xml:space="preserve">
     <value>Who answers Messages</value>
   </data>
   <data name="chat_computer_connected" xml:space="preserve">
     <value>Connected. Your computer answers Messages.</value>
+  </data>
+  <data name="chat_computer_install_agent" xml:space="preserve">
+    <value>On your computer, install {0} and sign in to it with your own plan.</value>
+  </data>
+  <data name="chat_computer_install_copilot" xml:space="preserve">
+    <value>On your computer, install GitHub's command line (gh). Then run gh auth login and sign in with the account that has Copilot.</value>
+  </data>
+  <data name="chat_computer_model_note" xml:space="preserve">
+    <value>Uses Claude Opus. To use another model, add --model sonnet to the end of the command.</value>
   </data>
   <data name="chat_computer_not_seen" xml:space="preserve">
     <value>Your computer hasn't checked in. Make sure the command is running, then test again.</value>
@@ -3307,14 +3319,8 @@
   <data name="chat_computer_offline" xml:space="preserve">
     <value>Your computer looks offline. I'll answer when it's back.</value>
   </data>
-  <data name="chat_computer_own_note" xml:space="preserve">
-    <value>Replies take longer, and only while your computer is on. Uses your own Claude plan.</value>
-  </data>
   <data name="chat_computer_server_note" xml:space="preserve">
     <value>Replies in seconds. Uses your API key.</value>
-  </data>
-  <data name="chat_computer_step_install" xml:space="preserve">
-    <value>On your computer, install Claude Code and sign in to it with your own plan.</value>
   </data>
   <data name="chat_computer_step_run" xml:space="preserve">
     <value>Create credentials, then run this command on that computer and paste them when it asks.</value>
@@ -3324,5 +3330,8 @@
   </data>
   <data name="chat_computer_waiting" xml:space="preserve">
     <value>Waiting for your computer…</value>
+  </data>
+  <data name="chat_computer_which_agent" xml:space="preserve">
+    <value>Which agent</value>
   </data>
 </root>

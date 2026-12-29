@@ -325,7 +325,7 @@ public sealed class MessagesOwnComputerTests
 
         Assert.True(agents.ComputerAnswers);
         Assert.False(agents.AstridAnswers);
-        Assert.Equal("chat.computer.own_note", agents.MessagesNoteKey);
+        Assert.Equal("chat.computer.agent_note", agents.MessagesNoteKey);
         Assert.Equal("2026-12-27T00:00:00.000Z", agents.ComputerLastSeen);
         Assert.Null(agents.ComputerTestKey);
     }
@@ -352,13 +352,93 @@ public sealed class MessagesOwnComputerTests
 
     /// <summary>
     /// The whole command, as web's <c>MessagesRunner.tsx</c> has it: web's copy once lost a space
-    /// and could not run. 1.2 is the first version that starts at sign-in on Windows.
+    /// and could not run. 1.5 is the first version that can answer with Copilot.
+    /// </summary>
+    [Theory]
+    [InlineData("claude")]
+    [InlineData("copilot")]
+    public void The_setup_command_is_webs_word_for_word_task_7800b5ad(string harness)
+    {
+        var agents = new SettingsViewModel(new FakeCore()).Agents;
+        agents.MessagesAgent = agents.MessagesAgents.Single(agent => agent.Harness == harness);
+
+        Assert.Equal(
+            $"npx --yes --package=@gracefultools/astrid-sdk@1.5 astrid-agent chat --install --harness {harness}",
+            agents.ComputerCommand);
+    }
+
+    /// <summary>Those web's <c>CHAT_HARNESSES</c> accepts and no other, Claude Code first and chosen.</summary>
+    [Fact]
+    public void It_asks_which_agent_and_Claude_Code_is_chosen_task_fca90c96()
+    {
+        var agents = new SettingsViewModel(new FakeCore()).Agents;
+
+        Assert.Equal(["Claude Code", "GitHub Copilot"], agents.MessagesAgents.Select(agent => agent.Name));
+        Assert.Same(agents.MessagesAgents[0], agents.MessagesAgent);
+        Assert.Equal("chat.computer.install_agent", agents.MessagesAgent.InstallKey);
+        Assert.Equal("Claude", agents.MessagesAgent.Plan);
+        Assert.Equal("chat.computer.model_note", agents.MessagesAgent.ModelNoteKey);
+    }
+
+    /// <summary>
+    /// Copilot's helper reads the sign-in of GitHub's command line, so its first step is its own,
+    /// and the line about Claude's models is not said of it.
     /// </summary>
     [Fact]
-    public void The_setup_command_is_webs_word_for_word_task_7800b5ad() =>
-        Assert.Equal(
-            "npx --yes --package=@gracefultools/astrid-sdk@1.2 astrid-agent chat --install",
-            new SettingsViewModel(new FakeCore()).Agents.ComputerCommand);
+    public void Another_agent_changes_every_step_that_names_one_task_fca90c96()
+    {
+        var agents = new SettingsViewModel(new FakeCore()).Agents;
+        var raised = new List<string?>();
+        agents.PropertyChanged += (_, change) => raised.Add(change.PropertyName);
+
+        agents.MessagesAgent = agents.MessagesAgents[1];
+
+        Assert.Equal("chat.computer.install_copilot", agents.MessagesAgent.InstallKey);
+        Assert.Equal("GitHub Copilot", agents.MessagesAgent.Plan);
+        Assert.Null(agents.MessagesAgent.ModelNoteKey);
+        Assert.Contains(nameof(agents.MessagesAgent), raised);
+        Assert.Contains(nameof(agents.ComputerCommand), raised);
+
+        // A picker with nothing selected for a moment does not clear the choice.
+        agents.MessagesAgent = null!;
+        Assert.Equal("copilot", agents.MessagesAgent.Harness);
+    }
+
+    /// <summary>The pair is the chosen agent's, so one made for another agent does not stay on screen.</summary>
+    [Fact]
+    public async Task The_pair_is_made_for_the_chosen_agent_task_fca90c96()
+    {
+        var core = new FakeCore()
+            .AnswerOk("mintTransportCredentials", new { clientId = "astrid_client_mine", clientSecret = "shh", name = "" })
+            .AnswerOk("mintTransportCredentials", new { clientId = "astrid_client_mine", clientSecret = "shh", name = "" });
+        var agents = new SettingsViewModel(core).Agents;
+        Assert.True(await agents.MintComputerCredentialsAsync());
+
+        agents.MessagesAgent = agents.MessagesAgents[1];
+        Assert.True(agents.OffersComputerCredentials);
+
+        Assert.True(await agents.MintComputerCredentialsAsync());
+        Assert.Contains("\"agent\":\"copilot\"",
+            core.Sent.Last(command => command.Contains("mintTransportCredentials")));
+    }
+
+    /// <summary>A pair the server was still making when the agent changed belongs to the other agent.</summary>
+    [Fact]
+    public async Task A_pair_that_arrives_after_the_agent_changed_is_not_shown_task_fca90c96()
+    {
+        var core = new FakeCore()
+            .AnswerOk("mintTransportCredentials", new { clientId = "astrid_client_mine", clientSecret = "shh", name = "" });
+        var agents = new SettingsViewModel(core).Agents;
+        core.Hold("mintTransportCredentials");
+        var minting = agents.MintComputerCredentialsAsync();
+
+        agents.MessagesAgent = agents.MessagesAgents[1];
+        core.Release("mintTransportCredentials");
+
+        Assert.False(await minting);
+        Assert.True(agents.OffersComputerCredentials);
+        Assert.True(agents.CanCreateComputerCredentials);
+    }
 
     /// <summary>
     /// The command asks for a client ID and secret, so the step above it makes them: web's

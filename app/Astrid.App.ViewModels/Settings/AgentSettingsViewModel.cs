@@ -271,12 +271,35 @@ public sealed class AgentSettingsViewModel : ObservableObject
     /// <summary>Astrid's own mailbox, which her Messages mode is stored under.</summary>
     private const string MessagesMailbox = "astrid";
 
+    private MessagesAgent _messagesAgent = MessagesAgent.All[0];
+
+    /// <summary>The agents "I run it" can be answered with (task fca90c96).</summary>
+    public IReadOnlyList<MessagesAgent> MessagesAgents => MessagesAgent.All;
+
+    /// <summary>
+    /// The one the setup steps are for. Not saved: the command carries it, and that computer
+    /// remembers it. A key on screen was made for the last one, so it goes.
+    /// </summary>
+    public MessagesAgent MessagesAgent
+    {
+        get => _messagesAgent;
+        set
+        {
+            if (value is not null && Set(ref _messagesAgent, value))
+            {
+                ForgetComputerCredentials();
+                Raise(nameof(ComputerCommand));
+            }
+        }
+    }
+
     /// <summary>What the person runs on their computer, as web shows it.</summary>
     /// <remarks>
-    /// 1.2 is the first version that starts at sign-in on Windows; a plain <c>@1</c> could run an
-    /// older copy already on the computer (task 7800b5ad).
+    /// 1.5 is the first version that can answer with Copilot; a plain <c>@1</c> could run an older
+    /// copy already on the computer (task 7800b5ad).
     /// </remarks>
-    public string ComputerCommand => "npx --yes --package=@gracefultools/astrid-sdk@1.2 astrid-agent chat --install";
+    public string ComputerCommand =>
+        $"npx --yes --package=@gracefultools/astrid-sdk@1.5 astrid-agent chat --install --harness {MessagesAgent.Harness}";
 
     private MintedClient? _computerCredentials;
     private bool _isCreatingComputerCredentials;
@@ -306,13 +329,15 @@ public sealed class AgentSettingsViewModel : ObservableObject
     public bool CanCreateComputerCredentials => !_isCreatingComputerCredentials;
 
     /// <summary>
-    /// Make the pair, from web's preset for a person's own computer. Claude is the agent because
-    /// Claude Code is what the setup installs.
+    /// Make the pair, from web's preset for a person's own computer, for the chosen agent.
     /// </summary>
     public async Task<bool> MintComputerCredentialsAsync(CancellationToken cancellationToken = default)
     {
         SetCreatingComputerCredentials(true);
-        ComputerCredentials = await MintCredentialsAsync("ownComputer", "claude", cancellationToken);
+        var agent = MessagesAgent;
+        var made = await MintCredentialsAsync("ownComputer", agent.Harness, cancellationToken);
+        // Another agent chosen while the server was making it: this pair is not that agent's.
+        ComputerCredentials = agent == MessagesAgent ? made : null;
         SetCreatingComputerCredentials(false);
         return HasComputerCredentials;
     }
@@ -338,7 +363,7 @@ public sealed class AgentSettingsViewModel : ObservableObject
     public bool AstridAnswers => !ComputerAnswers;
 
     /// <summary>How fast each choice answers, and whose plan it uses.</summary>
-    public string MessagesNoteKey => ComputerAnswers ? "chat.computer.own_note" : "chat.computer.server_note";
+    public string MessagesNoteKey => ComputerAnswers ? "chat.computer.agent_note" : "chat.computer.server_note";
 
     /// <summary>When a computer last checked in, ISO; null when none has.</summary>
     public string? ComputerLastSeen => _computer?.LastSeenAt;

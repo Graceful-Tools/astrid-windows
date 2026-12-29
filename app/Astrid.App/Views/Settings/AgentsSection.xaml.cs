@@ -67,6 +67,12 @@ public sealed partial class AgentsSection : UserControl
 
     internal static string Step(int number, string key) => $"{number}. {Strings.Get(key)}";
 
+    /// <summary>The first setup step, naming the program the chosen agent needs (task fca90c96).</summary>
+    internal static string InstallStep(MessagesAgent agent) => $"1. {Strings.Get(agent.InstallKey, agent.Name)}";
+
+    /// <summary>How fast the choice answers, and whose plan it uses.</summary>
+    internal static string RunnerNote(string key, MessagesAgent agent) => Strings.Get(key, agent.Plan);
+
     /// <summary>
     /// Who answers Messages (task b3ac35c9). On Checked rather than Click, which a screen reader's
     /// Select does not raise. The pair is also set from what was loaded, and choosing what is

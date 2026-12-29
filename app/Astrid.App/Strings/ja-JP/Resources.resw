@@ -3292,11 +3292,23 @@
   <data name="chat_agent_working" xml:space="preserve">
     <value>{0}が作業中…</value>
   </data>
+  <data name="chat_computer_agent_note" xml:space="preserve">
+    <value>返信には時間がかかり、コンピュータの電源が入っている間だけ届きます。あなた自身の{0}プランを使います。</value>
+  </data>
   <data name="chat_computer_choice" xml:space="preserve">
     <value>メッセージに答えるのは</value>
   </data>
   <data name="chat_computer_connected" xml:space="preserve">
     <value>接続済みです。あなたのコンピュータがメッセージに答えます。</value>
+  </data>
+  <data name="chat_computer_install_agent" xml:space="preserve">
+    <value>コンピュータに{0}をインストールし、自分のプランでサインインします。</value>
+  </data>
+  <data name="chat_computer_install_copilot" xml:space="preserve">
+    <value>コンピュータにGitHubのコマンドライン (gh) をインストールします。次に gh auth login を実行し、Copilotを利用できるアカウントでサインインします。</value>
+  </data>
+  <data name="chat_computer_model_note" xml:space="preserve">
+    <value>Claude Opusを使います。別のモデルを使うには、コマンドの末尾に --model sonnet を追加します。</value>
   </data>
   <data name="chat_computer_not_seen" xml:space="preserve">
     <value>コンピュータからの応答がありません。コマンドが動いていることを確かめて、もう一度テストしてください。</value>
@@ -3304,14 +3316,8 @@
   <data name="chat_computer_offline" xml:space="preserve">
     <value>あなたのコンピュータはオフラインのようです。復帰したらお答えします。</value>
   </data>
-  <data name="chat_computer_own_note" xml:space="preserve">
-    <value>返信には時間がかかり、コンピュータの電源が入っている間だけ届きます。あなた自身のClaudeプランを使います。</value>
-  </data>
   <data name="chat_computer_server_note" xml:space="preserve">
     <value>数秒で返信します。あなたのAPIキーを使います。</value>
-  </data>
-  <data name="chat_computer_step_install" xml:space="preserve">
-    <value>コンピュータにClaude Codeをインストールし、自分のプランでサインインします。</value>
   </data>
   <data name="chat_computer_step_run" xml:space="preserve">
     <value>認証情報を作成し、そのコンピュータでこのコマンドを実行して、求められたら貼り付けます。</value>
@@ -3321,5 +3327,8 @@
   </data>
   <data name="chat_computer_waiting" xml:space="preserve">
     <value>あなたのコンピュータを待っています…</value>
+  </data>
+  <data name="chat_computer_which_agent" xml:space="preserve">
+    <value>使用するエージェント</value>
   </data>
 </root>

@@ -50,12 +50,20 @@
                              Checked="OnMessagesRunnerChosen" />
             </StackPanel>
             <TextBlock x:Name="MessagesNote"
-                       Text="{x:Bind Shell.Settings.Agents.MessagesNoteKey, Mode=OneWay, Converter={StaticResource Words}}"
+                       Text="{x:Bind settings:AgentsSection.RunnerNote(Shell.Settings.Agents.MessagesNoteKey, Shell.Settings.Agents.MessagesAgent), Mode=OneWay}"
                        Style="{StaticResource MutedNote}" />
         </StackPanel>
         <StackPanel Spacing="{StaticResource AstridSpace8}"
                     Visibility="{x:Bind Shell.Settings.Agents.ComputerAnswers, Mode=OneWay, Converter={StaticResource Visible}}">
-            <TextBlock TextWrapping="Wrap" Text="{x:Bind settings:AgentsSection.Step(1, 'chat.computer.step_install')}" />
+            <!-- Which agent, before the steps that name it (task fca90c96), as the Mac's picker has it. -->
+            <ComboBox x:Name="MessagesAgentBox"
+                      Header="{x:Bind settings:AgentsSection.Say('chat.computer.which_agent')}"
+                      AutomationProperties.Name="{x:Bind settings:AgentsSection.Say('chat.computer.which_agent')}"
+                      MinWidth="200" DisplayMemberPath="Name"
+                      ItemsSource="{x:Bind Shell.Settings.Agents.MessagesAgents}"
+                      SelectedItem="{x:Bind Shell.Settings.Agents.MessagesAgent, Mode=TwoWay}" />
+            <TextBlock x:Name="MessagesInstallStep" TextWrapping="Wrap"
+                       Text="{x:Bind settings:AgentsSection.InstallStep(Shell.Settings.Agents.MessagesAgent), Mode=OneWay}" />
             <TextBlock TextWrapping="Wrap" Text="{x:Bind settings:AgentsSection.Step(2, 'chat.computer.step_run')}" />
             <!--
                 The command asks for a client ID and secret (task 0d73634d). They are made here and
@@ -78,8 +86,12 @@
                      TextWrapping="Wrap"
                      FontFamily="Consolas"
                      AutomationProperties.Name="{x:Bind settings:AgentsSection.Say('flows.snippet')}"
-                     Text="{x:Bind Shell.Settings.Agents.ComputerCommand}" />
+                     Text="{x:Bind Shell.Settings.Agents.ComputerCommand, Mode=OneWay}" />
             <Button Content="{x:Bind settings:AgentsSection.Say('flows.copy')}" Click="OnCopyComputerCommand" />
+            <TextBlock x:Name="MessagesModelNote"
+                       Text="{x:Bind Shell.Settings.Agents.MessagesAgent.ModelNoteKey, Mode=OneWay, Converter={StaticResource Words}}"
+                       Style="{StaticResource MutedNote}"
+                       Visibility="{x:Bind Shell.Settings.Agents.MessagesAgent.ModelNoteKey, Mode=OneWay, Converter={StaticResource Visible}}" />
             <TextBlock TextWrapping="Wrap" Text="{x:Bind settings:AgentsSection.Step(3, 'chat.computer.step_test')}" />
             <Button x:Name="TestComputerButton"
                     Content="{x:Bind settings:AgentsSection.Say('flows.test')}"
