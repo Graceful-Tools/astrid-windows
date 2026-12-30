@@ -3172,6 +3172,9 @@
   <data name="empty_project" xml:space="preserve">
     <value>Nothing in this project yet! Add a task to get it going.</value>
   </data>
+  <data name="empty_read_only" xml:space="preserve">
+    <value>No tasks here yet! When someone adds one, it will show up here.</value>
+  </data>
   <data name="empty_public" xml:space="preserve">
     <value>Share your ideas with the world! Add tasks - anyone can see this public list.</value>
   </data>

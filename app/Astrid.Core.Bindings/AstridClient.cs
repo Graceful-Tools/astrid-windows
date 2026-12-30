@@ -189,7 +189,8 @@ public sealed class AstridClient : IAstridCore, IDisposable
     /// Through the stateless door: which words fit which list is the core's, and the shell only
     /// says what it knows about the list. <paramref name="system"/> is the rule's own name for a
     /// system list (<c>myTasks</c>, <c>today</c>, …) or null; <paramref name="memberCount"/> counts
-    /// the owner. <paramref name="filtered"/> means there ARE tasks here and a filter or a search
+    /// the owner. <paramref name="canAdd"/> false is a reader who may not add a task, and is never
+    /// asked for one (task 17b42e24, core ADEV-1533). <paramref name="filtered"/> means there ARE tasks here and a filter or a search
     /// hides every one (task e0bf2e65, core ADEV-1518), not that a filter is on: a list with no
     /// tasks sends false either way. An answer that does not decode is the nameless default, never
     /// null.

@@ -3169,6 +3169,9 @@
   <data name="empty_project" xml:space="preserve">
     <value>¡Aún no hay nada en este proyecto! Agrega una tarea para ponerlo en marcha.</value>
   </data>
+  <data name="empty_read_only" xml:space="preserve">
+    <value>¡Aún no hay tareas aquí! Cuando alguien agregue una, aparecerá aquí.</value>
+  </data>
   <data name="empty_public" xml:space="preserve">
     <value>¡Comparte tus ideas con el mundo! Agrega tareas - todos pueden ver esta lista pública.</value>
   </data>

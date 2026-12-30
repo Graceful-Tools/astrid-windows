@@ -91,6 +91,77 @@ public sealed class EmptyStateTests
         Assert.Equal("Garden", view.EmptyState.ListName);
     }
 
+    // ── A reader who may not add a task (task 17b42e24, ADEV-1536; core ADEV-1533) ──────────────
+
+    /// <summary>Sam's shared list, read by "me" in the given seat.</summary>
+    private static object Seat(string role, string privacy = "SHARED") => new
+    {
+        listId = "l1",
+        name = "Garden",
+        ownerId = "sam",
+        privacy,
+        currentUserId = "me",
+        members = new[] { new { userId = "me", role } },
+    };
+
+    [Theory]
+    [InlineData("SHARED", "viewer", "empty.read_only")]
+    [InlineData("SHARED", "member", "empty.shared")]
+    [InlineData("PUBLIC", "viewer", "empty.read_only")]
+    [InlineData("PUBLIC", "member", "empty.public")]
+    public async Task Only_someone_who_may_add_a_task_is_asked_for_one_task_17b42e24(
+        string privacy, string role, string words)
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", NoRows())
+            .AnswerOk("listMembers", Seat(role, privacy));
+
+        var view = await Open(core, "l1", "Garden");
+
+        Assert.Equal(words, view.EmptyState.MessageKey);
+        // One answer decides both: the words never ask for a task without a box to add it in.
+        Assert.Equal(words != "empty.read_only", view.ComposerCanAdd);
+    }
+
+    [Fact]
+    public async Task A_read_only_list_keeps_its_words_when_it_is_read_again_task_17b42e24()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", NoRows())
+            .AnswerOk("listMembers", Seat("viewer"))
+            .AnswerOk("rowsForList", NoRows());
+        var view = await Open(core, "l1", "Garden");
+
+        await view.RefreshAsync();
+
+        Assert.Equal("empty.read_only", view.EmptyState.MessageKey);
+    }
+
+    /// <summary>The last list's answer about who may add is not this list's.</summary>
+    [Fact]
+    public async Task Leaving_a_read_only_list_does_not_take_its_words_along_task_17b42e24()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", NoRows())
+            .AnswerOk("listMembers", Seat("viewer"))
+            .AnswerOk("rowsForList", NoRows())
+            .AnswerOk("listMembers", Seat("member"));
+        var view = await Open(core, "l1", "Garden");
+        var said = new List<string>();
+        view.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(TaskListViewModel.EmptyState))
+            {
+                said.Add(view.EmptyState.MessageKey);
+            }
+        };
+
+        await view.OpenAsync("l2", "Shed");
+
+        Assert.Equal("empty.shared", view.EmptyState.MessageKey);
+        Assert.DoesNotContain("empty.read_only", said);
+    }
+
     // ── Tasks a filter or a search hides (task e0bf2e65, ADEV-1522; core ADEV-1518) ─────────────
 
     private static object Filtered(int total = 0) =>

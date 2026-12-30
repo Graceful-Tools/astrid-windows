@@ -3169,6 +3169,9 @@
   <data name="empty_project" xml:space="preserve">
     <value>このプロジェクトにはまだ何もありません！タスクを追加して始めましょう。</value>
   </data>
+  <data name="empty_read_only" xml:space="preserve">
+    <value>ここにはまだタスクがありません！誰かが追加すると、ここに表示されます。</value>
+  </data>
   <data name="empty_public" xml:space="preserve">
     <value>アイデアを世界と共有しましょう！タスクを追加 - 誰でもこの公開リストを見ることができます。</value>
   </data>

@@ -261,6 +261,7 @@ internal static class Strings
         ["empty.default_no_name"] = "Time to get organized! Add your first task to get started.",
         ["empty.no_lists"] = "No lists yet. Create your first list to get started!",
         ["empty.project"] = "Nothing in this project yet! Add a task to get it going.",
+        ["empty.read_only"] = "No tasks here yet! When someone adds one, it will show up here.",
         // The settings hub's line under each card, and under each page's title (task 3f5834ed).
         ["settings.account_line"] = "Profile, email verification, and access settings",
         ["settings.reminders_line"] = "Reminders, push notifications, and calendar sync",

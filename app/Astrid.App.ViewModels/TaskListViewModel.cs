@@ -349,8 +349,6 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             CanManage: settings.CanManageList,
             IsMember: settings.Members.Any(member => member.UserId == settings.CurrentUserId),
             IsPublic: IsPublicList(settings));
-        _emptyStateList = settings;
-        AskEmptyState();
         if (!string.IsNullOrEmpty(settings?.CurrentUserId))
         {
             _viewerId = settings.CurrentUserId;
@@ -358,6 +356,9 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         _composerList = settings is null ? null : ComposerLists.From(settings);
         _composerProjects = projects;
         AskComposer();
+        // After the box: the words ask for a task only where the box is there to add it.
+        _emptyStateList = settings;
+        AskEmptyState();
     }
 
     private ListAccess _access = new();
@@ -381,7 +382,9 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     /// <remarks>
     /// The owner is counted with the members, as the rule's <c>memberCount</c> asks, and counted
     /// once whether the roster lists them or not. A list the cache cannot describe still asks: by
-    /// its name alone it is the rule's default.
+    /// its name alone it is the rule's default. Whether the reader may add is the add-task box's own
+    /// answer (task 17b42e24, core ADEV-1533), so the words never ask for a task with no box to add
+    /// it in. Until this list has been read, that answer is still the last list's and is not sent.
     /// </remarks>
     private void AskEmptyState()
     {
@@ -396,7 +399,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
                 .Count();
         EmptyState = AstridClient.EmptyState(
             ListId == MyTasksListId ? "myTasks" : null, IsPublicList(list), memberCount, ListName,
-            filtered: _tasksAreHidden);
+            canAdd: list is null || ComposerCanAdd, filtered: _tasksAreHidden);
     }
 
     /// <summary>The open list as the cache described it, kept so the rule can be asked again.</summary>

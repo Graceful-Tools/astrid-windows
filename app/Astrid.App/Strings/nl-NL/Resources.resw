@@ -3169,6 +3169,9 @@
   <data name="empty_project" xml:space="preserve">
     <value>Nog niets in dit project! Voeg een taak toe om te beginnen.</value>
   </data>
+  <data name="empty_read_only" xml:space="preserve">
+    <value>Hier zijn nog geen taken! Zodra iemand er een toevoegt, verschijnt die hier.</value>
+  </data>
   <data name="empty_public" xml:space="preserve">
     <value>Deel je ideeën met de wereld! Voeg taken toe - iedereen kan deze openbare lijst zien.</value>
   </data>

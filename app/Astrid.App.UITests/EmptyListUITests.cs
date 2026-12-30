@@ -20,6 +20,8 @@ public sealed class EmptyListUITests
     private const string NoMatches = "No matching tasks! Try changing your filters or search.";
     private const string Personal = "Ready to capture your thoughts? Tap add a task to create your first task!";
 
+    private const string ReadOnly = "No tasks here yet! When someone adds one, it will show up here.";
+
     private readonly Xunit.Abstractions.ITestOutputHelper _output;
 
     public EmptyListUITests(Xunit.Abstractions.ITestOutputHelper output) => _output = output;
@@ -64,6 +66,29 @@ public sealed class EmptyListUITests
         Open(app, Seeds.UnfilteredListName);
         Picture(app, "filters-tint-unfiltered-6facfcbf.png");
         Assert.Equal(0, AccentPixels(app));
+
+        Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
+    }
+
+    /// <summary>
+    /// An empty list the reader may only read does not ask them for a task, and one they may add to
+    /// still does (task 17b42e24, core ADEV-1533).
+    /// </summary>
+    [Fact]
+    public void A_read_only_list_does_not_ask_for_a_task_task_17b42e24()
+    {
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.ListsThroughAProject);
+
+        Open(app, Seeds.ReadOnlySeatListName);
+        Assert.True(app.Find(ReadOnly) is not null,
+            $"the read-only list did not say so. Saw: {string.Join(", ", app.Names())}");
+        Assert.Null(app.FindById("QuickAddBox", 500));
+        Picture(app, "empty-read-only-17b42e24.png");
+
+        Open(app, Seeds.ProjectMemberListName);
+        Assert.NotNull(app.FindById("QuickAddBox"));
+        Assert.Null(app.Find(ReadOnly, 500));
+        Picture(app, "empty-may-add-17b42e24.png");
 
         Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
     }
