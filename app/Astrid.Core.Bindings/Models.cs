@@ -1946,7 +1946,17 @@ public sealed record ChatPanel
     [JsonPropertyName("messages")] public IReadOnlyList<MessageRow> Messages { get; init; } = [];
 }
 
-/// <summary>Who answers a chat message as Astrid — the core's <c>astridReply</c> rule.</summary>
+/// <summary>What <c>sendChatMessage</c> answers, as far as this shell reads it (task 5cfd0ede).</summary>
+public sealed record SentChatMessage
+{
+    /// <summary>
+    /// The decision the core queued Astrid's question by. The <c>astridReply</c> rule is not asked
+    /// again from here: the core looks up accounts this shell does not hold (astrid-core ADEV-1562).
+    /// </summary>
+    [JsonPropertyName("astridReply")] public AstridReply? AstridReply { get; init; }
+}
+
+/// <summary>Who answers a chat message as Astrid.</summary>
 public sealed record AstridReply
 {
     /// <summary><c>server</c>, <c>nobody</c>, or <c>onDevice</c>, which this shell never offers.</summary>

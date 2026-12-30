@@ -69,54 +69,62 @@ public sealed class MessagesOwnComputerTests
         return (core, chat, clock);
     }
 
+    /// <summary>What a send answers, with the core's decision on who replies (task 5cfd0ede).</summary>
+    private static object Sent(string responder) => new
+    {
+        id = "temp_1",
+        astridReply = new { responder, prompt = "what is due?" },
+    };
+
     [Fact]
-    public async Task Working_shows_before_the_send_has_answered_task_b3ac35c9()
+    public async Task Working_shows_before_the_transcript_is_read_again_task_b3ac35c9()
     {
         var (core, chat, _) = await Open();
         Assert.False(chat.ReplyStatus.IsShown);
-        core.AnswerOk("sendChatMessage").AnswerOk("chat", Panel(("m0", true), ("temp_1", true)));
-        core.Hold("sendChatMessage");
+        core.AnswerOk("sendChatMessage", Sent("server")).AnswerOk("chat", Panel(("m0", true), ("temp_1", true)));
+        core.Hold("chat");
 
         var sending = chat.SendAsync("what is due?");
 
         Assert.Equal(Working, chat.ReplyStatus.WordsKey);
         Assert.Equal(BrandDefaults.AgentName, chat.ReplyStatus.AgentName);
-        core.Release("sendChatMessage");
+        core.Release("chat");
         Assert.True(await sending);
         // The person's own message coming back is not the answer.
         Assert.True(chat.ReplyStatus.IsWorking);
     }
 
+    /// <summary>The decision is the core's, so the shell goes by it and asks nothing else.</summary>
     [Theory]
-    [InlineData("hello all", false)]
-    [InlineData("@[Astrid](u-astrid) what is due?", true)]
-    public async Task In_a_list_only_a_message_to_Astrid_shows_working_task_b3ac35c9(string content, bool shown)
+    [InlineData("nobody", false)]
+    [InlineData("onDevice", false)]
+    [InlineData("server", true)]
+    public async Task Working_shows_when_the_send_says_the_server_answers_task_5cfd0ede(string responder, bool shown)
     {
         var (core, chat, _) = await Open("l1");
-        core.AnswerOk("sendChatMessage").AnswerOk("chat", Panel(("m0", true)));
+        core.AnswerOk("sendChatMessage", Sent(responder)).AnswerOk("chat", Panel(("m0", true)));
+        var before = core.Sent.Count;
 
-        await chat.SendAsync(content);
+        await chat.SendAsync("what is due?");
 
         Assert.Equal(shown, chat.ReplyStatus.IsShown);
+        Assert.Equal(["sendChatMessage", "chat"], core.SentKinds().Skip(before));
     }
 
-    /// <summary>
-    /// Who answers is read from the cache before the send. A list chosen meanwhile must not get the
-    /// message, or the line.
-    /// </summary>
+    /// <summary>A list chosen while a message is being sent must not get the message, or the line.</summary>
     [Fact]
     public async Task A_message_goes_to_the_conversation_it_was_typed_in_task_9a89d113()
     {
         var (core, chat, _) = await Open();
-        core.AnswerOk("list", new { id = "l1", ownerId = "me" }).Hold("list");
-        core.AnswerOk("sendChatMessage")
+        core.Hold("sendChatMessage")
+            .AnswerOk("sendChatMessage", Sent("server"))
             .AnswerOk("chat", new { channelId = "c8", messages = Array.Empty<object>() })
             .AnswerOk("refreshChat", new { channelId = "c8", messages = Array.Empty<object>() })
             .AnswerOk("chatComputer", Computer(null));
 
         var sending = chat.SendAsync("what is due?");
         await chat.OpenAsync("l2");
-        core.Release("list");
+        core.Release("sendChatMessage");
         Assert.True(await sending);
 
         var sent = Assert.Single(core.Sent, one => one.Contains("sendChatMessage"));
@@ -128,7 +136,7 @@ public sealed class MessagesOwnComputerTests
     public async Task Nothing_is_working_on_a_message_that_has_not_left_task_b3ac35c9()
     {
         var (core, chat, _) = await Open(offline: true);
-        core.AnswerOk("sendChatMessage").AnswerOk("chat", Panel(("m0", true)));
+        core.AnswerOk("sendChatMessage", Sent("server")).AnswerOk("chat", Panel(("m0", true)));
 
         await chat.SendAsync("what is due?");
 
@@ -136,7 +144,7 @@ public sealed class MessagesOwnComputerTests
     }
 
     [Fact]
-    public async Task A_refused_send_ends_the_line_task_b3ac35c9()
+    public async Task A_refused_send_shows_no_line_task_b3ac35c9()
     {
         var (core, chat, _) = await Open();
         core.AnswerFailure("sendChatMessage", AstridFailureKind.BadRequest);
@@ -221,8 +229,9 @@ public sealed class MessagesOwnComputerTests
     public async Task The_computers_state_takes_over_from_working_task_b3ac35c9()
     {
         var (core, chat, _) = await Open();
-        core.AnswerOk("sendChatMessage").AnswerOk("chat", Panel(("m0", true)));
+        core.AnswerOk("sendChatMessage", Sent("server")).AnswerOk("chat", Panel(("m0", true)));
         await chat.SendAsync("what is due?");
+        Assert.True(chat.ReplyStatus.IsWorking);
         core.AnswerOk("chatComputer", Computer("waiting", "Astrid"));
 
         await chat.ReadComputerAsync();

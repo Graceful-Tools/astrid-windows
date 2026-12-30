@@ -632,18 +632,12 @@ public static class Commands
     /// </remarks>
     public static object RefreshChat(string listId) => new WithListId("refreshChat", listId);
 
-    /// <summary>
-    /// A conversation's cached messages in their wire shape, oldest first, to hand to a rule (task
-    /// 9a89d113). What is drawn is <see cref="Chat"/>.
-    /// </summary>
-    public static object ChatMessages(string channelId) =>
-        new ChannelIdRequest("chatMessages", channelId);
-
     /// <summary>Say something. In the transcript before this returns.</summary>
     /// <remarks>
     /// Always with <c>askAstrid</c> (task a5044a6d): the core decides whether Astrid is the one to
     /// answer, and its Outbox asks her once the message is delivered, on a later launch if need be.
     /// Left out, the core asks nobody. Empty, because Windows has no on-device model to offer.
+    /// Answers a <see cref="SentChatMessage"/>, which says what it decided.
     /// </remarks>
     public static object SendChatMessage(string channelId, string content, string? replyToId = null) =>
         new SendMessageRequest("sendChatMessage", channelId, content, replyToId, new AskAstrid());
@@ -1830,10 +1824,6 @@ public static class Commands
         [property: JsonPropertyName("taskId")] string TaskId,
         [property: JsonPropertyName("path")] string Path,
         [property: JsonPropertyName("content")] string? Content);
-
-    private sealed record ChannelIdRequest(
-        [property: JsonPropertyName("kind")] string Kind,
-        [property: JsonPropertyName("channelId")] string ChannelId);
 
     private sealed record ChatComputerRequestBody(
         [property: JsonPropertyName("kind")] string Kind,

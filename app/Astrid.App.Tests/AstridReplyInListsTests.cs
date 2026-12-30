@@ -10,12 +10,15 @@ namespace Astrid.App.Tests;
 /// </summary>
 /// <remarks>
 /// Over the real core, because two halves have to agree: the core decides whether the server is
-/// asked, and this shell asks the same rule whether to say "Astrid is working…". A line that
-/// disagrees either promises an answer that never comes or hides one that is on its way.
+/// asked, and this shell says "Astrid is working…" by the decision the send brings back (task
+/// 5cfd0ede, ADEV-1570). A line that disagrees either promises an answer that never comes or hides
+/// one that is on its way.
 /// </remarks>
 public sealed class AstridReplyInListsTests
 {
     private const string Agent = """{"userId":"ai-agent-claude","user":{"id":"ai-agent-claude","isAIAgent":true}}""";
+    /// <summary>The same agent, on a list whose own copy does not say what kind of account it is.</summary>
+    private const string AgentUnsaid = """{"userId":"ai-agent-claude"}""";
     private const string Ann = """{"userId":"ann","user":{"id":"ann","name":"Ann","isAIAgent":false}}""";
 
     private const string HerQuestion = """
@@ -31,6 +34,7 @@ public sealed class AstridReplyInListsTests
 
     [Theory]
     [InlineData("a list of one", Agent, "", "what is due?", true)]
+    [InlineData("a list of one, by the cached users alone (task 5cfd0ede)", AgentUnsaid, "", "what is due?", true)]
     [InlineData("a list of one, said to another agent", Agent, "", "@[Claude](ai-agent-claude) hi", false)]
     [InlineData("a shared list", Ann, "", "morning all", false)]
     [InlineData("her question in a shared list", Ann, HerQuestion, "Yes", true)]
@@ -44,7 +48,9 @@ public sealed class AstridReplyInListsTests
         await ChatServer.SignInAsync(client);
         var list = System.Text.Json.JsonDocument.Parse(
             $$"""{"id":"l1","name":"Health","ownerId":"me","listMembers":[{{members}}]}""").RootElement;
-        var seeded = await client.CallAsync(new { kind = "seedCache", lists = new[] { list } });
+        var agent = new { id = "ai-agent-claude", name = "Claude", isAIAgent = true };
+        var seeded = await client.CallAsync(
+            new { kind = "seedCache", lists = new[] { list }, users = new[] { agent } });
         Assert.True(seeded.Ok, seeded.Error?.Message);
         // The clock never runs out, so the line is only ever ended by an answer.
         var chat = new ChatViewModel(client, _ => new TaskCompletionSource().Task);

@@ -140,6 +140,12 @@ const NOT_BOUND: &[(&str, &str)] = &[
         "For a shell whose isolation guard caught another account's rows. This shell has no such \
          guard; signing out already clears the cache in the core.",
     ),
+    // ── This shell draws the core's projections; these answer in the wire shape ───────────────
+    (
+        "chatMessages",
+        "A channel's messages in the wire shape, for a shell drawing its own transcript. This one \
+         sends `chat`, the projected transcript, and draws that.",
+    ),
     // ── The Apple shells' move onto this core; one-offs by construction ───────────────────────
     (
         "seedCache",
