@@ -604,6 +604,8 @@ const SCHEMA_BACKED_MODELS: &[(&str, &str)] = &[
     ("ProjectConnectors", "ProjectConnectors"),
     ("ProjectGoals", "ProjectGoals"),
     ("ProjectOrchestrationPolicy", "ProjectPolicy"),
+    // Somebody in a project, for the composer rule (task d93e8509).
+    ("ProjectPerson", "ProjectMember"),
     // One board from `projects`, for list settings' project section (task 1b37ff8d).
     ("ProjectSummary", "Project"),
     ("PublicListOwner", "User"),

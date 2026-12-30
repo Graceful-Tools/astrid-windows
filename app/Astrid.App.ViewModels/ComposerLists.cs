@@ -9,7 +9,8 @@ namespace Astrid.App.ViewModels;
 /// <remarks>
 /// One place, because the list, the board column and the project view all ask the same question
 /// about the same lists, and a field one of them forgot would gate that surface differently.
-/// <c>listMembers</c> answers from the cache, so building this never waits on the network.
+/// <c>listMembers</c> and <c>projects</c> answer from the cache, so building this never waits on
+/// the network.
 /// </remarks>
 internal static class ComposerLists
 {
@@ -22,6 +23,7 @@ internal static class ComposerLists
         id = settings.ListId,
         name = settings.Name,
         ownerId = settings.OwnerId,
+        projectId = settings.ProjectId,
         privacy = settings.Privacy?.ToUpperInvariant() is "PRIVATE" or "SHARED" or "PUBLIC"
             ? settings.Privacy.ToUpperInvariant()
             : null,
@@ -38,5 +40,36 @@ internal static class ComposerLists
     {
         var response = await core.CallAsync(Commands.ListMembers(listId), cancellationToken);
         return response.Ok ? response.Read<ListSettings>() : null;
+    }
+
+    /// <summary>
+    /// The projects <paramref name="lists"/> are in, with their people, in the core's wire shape
+    /// (task d93e8509). Empty when none of them is in one, or the cache cannot say.
+    /// </summary>
+    /// <remarks>
+    /// A project's owner and members may add to its lists with no seat on them, and the rule can
+    /// only know that from here: with no project it answers from the list's own seats alone.
+    /// </remarks>
+    public static async Task<IReadOnlyList<object>> ReadProjectsAsync(IAstridCore core,
+        IEnumerable<ListSettings> lists, CancellationToken cancellationToken)
+    {
+        var ids = lists.Select(list => list.ProjectId).Where(id => !string.IsNullOrEmpty(id))
+            .ToHashSet(StringComparer.Ordinal);
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+        var response = await core.CallAsync(Commands.Projects(), cancellationToken);
+        return (response.Ok ? response.ReadArray<ProjectSummary>() : [])
+            .Where(project => ids.Contains(project.Id))
+            .Select(project => (object)new
+            {
+                id = project.Id,
+                ownerId = project.OwnerId,
+                members = project.Members?
+                    .Select(member => new { userId = member.UserId, role = member.Role })
+                    .ToArray(),
+            })
+            .ToList();
     }
 }

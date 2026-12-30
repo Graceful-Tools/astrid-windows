@@ -327,6 +327,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     private async Task LoadListRulesAsync(int generation, CancellationToken cancellationToken)
     {
         ListSettings? settings = null;
+        IReadOnlyList<object> projects = [];
         if (!IsSynthesisedView)
         {
             var response = await _core.CallAsync(Commands.ListMembers(ListId), cancellationToken);
@@ -335,6 +336,14 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
                 return;
             }
             settings = response.Ok ? response.Read<ListSettings>() : null;
+            if (settings is not null)
+            {
+                projects = await ComposerLists.ReadProjectsAsync(_core, [settings], cancellationToken);
+                if (generation != _generation)
+                {
+                    return;
+                }
+            }
         }
         Access = settings is null ? new ListAccess() : new ListAccess(
             CanManage: settings.CanManageList,
@@ -347,6 +356,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             _viewerId = settings.CurrentUserId;
         }
         _composerList = settings is null ? null : ComposerLists.From(settings);
+        _composerProjects = projects;
         AskComposer();
     }
 
@@ -457,6 +467,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
 
     private Composer _composer = new();
     private object? _composerList;
+    private IReadOnlyList<object> _composerProjects = [];
     private string? _viewerId;
     private string _widthClass = "regular";
 
@@ -533,7 +544,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             Composer = new Composer();
             return;
         }
-        Composer = AstridClient.Composer(_composerList, _viewerId, _widthClass);
+        Composer = AstridClient.Composer(_composerList, _composerProjects, _viewerId, _widthClass);
     }
 
     /// <summary>

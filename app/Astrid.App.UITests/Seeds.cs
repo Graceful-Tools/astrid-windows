@@ -474,6 +474,42 @@ internal static class Seeds
             ("$json", """{"filterPriority":[3]}"""));
     }
 
+    internal const string ProjectMemberListName = "Mine through the project";
+    internal const string ReadOnlySeatListName = "Read only";
+
+    /// <summary>
+    /// Two lists of Sam's (task d93e8509): one the reader has no seat on, in a project they are a
+    /// member of; and one they may only read, in a project they are not in.
+    /// </summary>
+    internal static void ListsThroughAProject(string cachePath)
+    {
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        foreach (var (id, person) in new[] { ("p1", OwnerId), ("p2", "dana") })
+        {
+            Execute(connection,
+                "INSERT OR REPLACE INTO projects (id, name, json) VALUES ($id, $id, $json)",
+                ("$id", id),
+                ("$json", $$"""{"id":"{{id}}","name":"{{id}}","ownerId":"sam","members":[{"userId":"{{person}}","role":"member"}]}"""));
+        }
+        foreach (var (id, name, project, seats) in new[]
+        {
+            ("l1", ProjectMemberListName, "p1", ""),
+            ("l2", ReadOnlySeatListName, "p2", $$"""{"userId":"{{OwnerId}}","role":"viewer"}"""),
+        })
+        {
+            Execute(connection,
+                "INSERT OR REPLACE INTO lists (id, name, project_id, json) VALUES ($id, $name, $project, $json)",
+                ("$id", id),
+                ("$name", name),
+                ("$project", project),
+                ("$json", $$"""{"id":"{{id}}","name":"{{name}}","projectId":"{{project}}","ownerId":"sam","privacy":"SHARED","listMembers":[{{seats}}]}"""));
+        }
+        Execute(connection,
+            "INSERT OR REPLACE INTO metadata (key, value) VALUES ('account.current-user', $json)",
+            ("$json", $$"""{"id":"{{OwnerId}}","name":"Smoke Tester","email":"smoke@example.com"}"""));
+    }
+
     /// <summary>What the reader said, and what somebody else said — the two bubble grounds.</summary>
     internal const string MineSaid = "Mine reads on both";
 

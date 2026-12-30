@@ -286,7 +286,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
     /// </remarks>
     private async Task LoadComposerAsync(string projectId, CancellationToken cancellationToken)
     {
-        var lists = new List<object>();
+        var lists = new List<ListSettings>();
         string? viewer = null;
         foreach (var listId in _answer?.RowListIds ?? [])
         {
@@ -303,12 +303,17 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             {
                 viewer = settings.CurrentUserId;
             }
-            lists.Add(ComposerLists.From(settings));
+            lists.Add(settings);
+        }
+        var projects = await ComposerLists.ReadProjectsAsync(_core, lists, cancellationToken);
+        if (projectId != _projectId)
+        {
+            return;
         }
         _composer = viewer is null || lists.Count == 0
             ? null
-            : AstridClient.Composer(IsListMode ? "project" : "projectBoardColumn", null, lists,
-                viewer, "regular");
+            : AstridClient.Composer(IsListMode ? "project" : "projectBoardColumn", null,
+                lists.Select(ComposerLists.From).ToList(), projects, viewer, "regular");
         RaiseComposer();
     }
 

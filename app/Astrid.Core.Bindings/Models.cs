@@ -587,7 +587,8 @@ public sealed record SidebarProject
 
 /// <summary>
 /// One board as <c>projects</c> answers it — the core's <c>model::Project</c>, cut to what list
-/// settings' project section reads (task 1b37ff8d).
+/// settings' project section reads (task 1b37ff8d) and what the <c>composer</c> rule is told about
+/// a list's project (task d93e8509).
 /// </summary>
 public sealed record ProjectSummary
 {
@@ -597,6 +598,22 @@ public sealed record ProjectSummary
 
     /// <summary>The prefix its task ids carry (<c>AWTD</c> in <c>AWTD-1007</c>); null before ids existed.</summary>
     [JsonPropertyName("key")] public string? Key { get; init; }
+
+    [JsonPropertyName("ownerId")] public string? OwnerId { get; init; }
+
+    /// <summary>
+    /// Who is in the project; null when the cache does not say. The core reads these, never the
+    /// shell: a project's people may add to its lists with no seat on them (astrid-core ADEV-1514).
+    /// </summary>
+    [JsonPropertyName("members")] public IReadOnlyList<ProjectPerson>? Members { get; init; }
+}
+
+/// <summary>One person in a project, and their role in it (task d93e8509).</summary>
+public sealed record ProjectPerson
+{
+    [JsonPropertyName("userId")] public string UserId { get; init; } = string.Empty;
+
+    [JsonPropertyName("role")] public string Role { get; init; } = string.Empty;
 }
 
 /// <summary>

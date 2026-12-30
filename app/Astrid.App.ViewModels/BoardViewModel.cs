@@ -353,12 +353,15 @@ public sealed class BoardViewModel : ObservableObject
     private async Task LoadComposerAsync(string listId, CancellationToken cancellationToken)
     {
         var settings = await ComposerLists.ReadAsync(_core, listId, cancellationToken);
+        var projects = settings is null
+            ? []
+            : await ComposerLists.ReadProjectsAsync(_core, [settings], cancellationToken);
         if (listId != _listId)
         {
             return;
         }
         Composer = settings is { CurrentUserId: { Length: > 0 } viewer }
-            ? AstridClient.Composer("boardColumn", ComposerLists.From(settings), null, viewer, "regular")
+            ? AstridClient.Composer("boardColumn", ComposerLists.From(settings), null, projects, viewer, "regular")
             : new Composer();
     }
 
