@@ -177,19 +177,23 @@ public sealed class ChatViewModel : ObservableObject
     /// <summary>Say something.</summary>
     public async Task<bool> SendAsync(string content, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(content) || _channelId is null)
+        // Held from here: another list can be chosen while the cache is read below.
+        var listId = _listId;
+        if (string.IsNullOrWhiteSpace(content) || _channelId is not { } channelId)
         {
             return false;
         }
         // Asked before sending, so the line shows at once. Not while offline: nobody is working on
         // a message that has not left this machine.
-        var forAstrid = !_isOffline() && AstridClient.AstridReply(content.Trim(), _listId).Responder == "server";
+        var forAstrid = !_isOffline()
+            && await IsForAstridAsync(content.Trim(), listId, channelId, cancellationToken)
+            && listId == _listId;
         if (forAstrid)
         {
             _ = ReplyStatus.StartedAsync(BrandDefaults.AgentName);
         }
         var response = await _core.CallAsync(
-            Commands.SendChatMessage(_channelId, content.Trim()), cancellationToken);
+            Commands.SendChatMessage(channelId, content.Trim()), cancellationToken);
         if (!response.Ok && !response.IsStillPending)
         {
             if (forAstrid)
@@ -202,6 +206,24 @@ public sealed class ChatViewModel : ObservableObject
         // Straight back to the cache: the message is already in it, at the moment it was typed.
         await ReadAsync(Commands.Chat(_listId), cancellationToken);
         return true;
+    }
+
+    /// <summary>
+    /// Whether the server will be asked to answer this as Astrid. The rule is the core's; this
+    /// hands it who is in the list and what was said last, as the core does for the asking itself.
+    /// </summary>
+    /// <remarks>Both are cache reads. One that fails is left out, and she is then not promised.</remarks>
+    private async Task<bool> IsForAstridAsync(
+        string content, string listId, string channelId, CancellationToken cancellationToken)
+    {
+        var list = await _core.CallAsync(Commands.List(listId), cancellationToken);
+        var said = (await _core.CallAsync(Commands.ChatMessages(channelId), cancellationToken))
+            .Read<List<JsonElement>>();
+        return AstridClient.AstridReply(
+            content,
+            listId,
+            list.Ok ? list.Value : null,
+            said is { Count: > 0 } ? said[^1] : null).Responder == "server";
     }
 
     /// <summary>What the open picker chooses from, or null while none is open.</summary>

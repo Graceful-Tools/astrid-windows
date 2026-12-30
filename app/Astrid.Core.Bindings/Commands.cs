@@ -632,6 +632,13 @@ public static class Commands
     /// </remarks>
     public static object RefreshChat(string listId) => new WithListId("refreshChat", listId);
 
+    /// <summary>
+    /// A conversation's cached messages in their wire shape, oldest first, to hand to a rule (task
+    /// 9a89d113). What is drawn is <see cref="Chat"/>.
+    /// </summary>
+    public static object ChatMessages(string channelId) =>
+        new ChannelIdRequest("chatMessages", channelId);
+
     /// <summary>Say something. In the transcript before this returns.</summary>
     /// <remarks>
     /// Always with <c>askAstrid</c> (task a5044a6d): the core decides whether Astrid is the one to
@@ -1823,6 +1830,10 @@ public static class Commands
         [property: JsonPropertyName("taskId")] string TaskId,
         [property: JsonPropertyName("path")] string Path,
         [property: JsonPropertyName("content")] string? Content);
+
+    private sealed record ChannelIdRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("channelId")] string ChannelId);
 
     private sealed record ChatComputerRequestBody(
         [property: JsonPropertyName("kind")] string Kind,

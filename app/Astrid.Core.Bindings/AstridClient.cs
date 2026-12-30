@@ -301,9 +301,18 @@ public sealed class AstridClient : IAstridCore, IDisposable
     /// Only so "Astrid is working…" can show at once. Asking her is the core's, through
     /// <c>askAstrid</c>. An answer that does not decode is nobody.
     /// </remarks>
-    public static AstridReply AstridReply(string content, string listId)
+    /// <param name="list">
+    /// The list as <c>list</c> answered it: with one person in it, every message is hers (task
+    /// 9a89d113, astrid-core ADEV-1557). Null when it is not held, which is never a list of one.
+    /// </param>
+    /// <param name="previous">
+    /// The message just before this one, as <c>chatMessages</c> answered it. After a question of
+    /// hers, this one is the answer.
+    /// </param>
+    public static AstridReply AstridReply(
+        string content, string listId, JsonElement? list = null, JsonElement? previous = null)
     {
-        var request = JsonSerializer.Serialize(new { kind = "astridReply", content, listId });
+        var request = JsonSerializer.Serialize(new { kind = "astridReply", content, listId, list, previous });
         return AstridResponse.Parse(Rule(request)).ValueAs<AstridReply>() ?? new AstridReply();
     }
 

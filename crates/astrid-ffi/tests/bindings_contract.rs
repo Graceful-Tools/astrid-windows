@@ -140,11 +140,6 @@ const NOT_BOUND: &[(&str, &str)] = &[
         "For a shell whose isolation guard caught another account's rows. This shell has no such \
          guard; signing out already clears the cache in the core.",
     ),
-    // ── This shell draws the core's projections; these answer in the wire shape ───────────────
-    (
-        "chatMessages",
-        "A channel's messages in the wire shape, for a shell drawing its own transcript. This one          sends `chat`, the projected transcript, and draws that.",
-    ),
     // ── The Apple shells' move onto this core; one-offs by construction ───────────────────────
     (
         "seedCache",
@@ -234,6 +229,15 @@ const NOT_BOUND: &[(&str, &str)] = &[
         "Asks the server to answer a delivered message as Astrid. This shell sends `askAstrid` with \
          `sendChatMessage` instead, and the core's Outbox asks once the message is delivered. \
          Sending this too would ask twice.",
+    ),
+    (
+        "registerPushToken",
+        "Gives the server the token Firebase issued an Android install (core ADEV-1553). This \
+         shell takes no push from Firebase, so it has no token to register.",
+    ),
+    (
+        "unregisterPushToken",
+        "Takes that token back before signing out. None was ever registered from here.",
     ),
     // ── Another platform's wake-up model ──────────────────────────────────────────────────────
     (

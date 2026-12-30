@@ -100,6 +100,30 @@ public sealed class MessagesOwnComputerTests
         Assert.Equal(shown, chat.ReplyStatus.IsShown);
     }
 
+    /// <summary>
+    /// Who answers is read from the cache before the send. A list chosen meanwhile must not get the
+    /// message, or the line.
+    /// </summary>
+    [Fact]
+    public async Task A_message_goes_to_the_conversation_it_was_typed_in_task_9a89d113()
+    {
+        var (core, chat, _) = await Open();
+        core.AnswerOk("list", new { id = "l1", ownerId = "me" }).Hold("list");
+        core.AnswerOk("sendChatMessage")
+            .AnswerOk("chat", new { channelId = "c8", messages = Array.Empty<object>() })
+            .AnswerOk("refreshChat", new { channelId = "c8", messages = Array.Empty<object>() })
+            .AnswerOk("chatComputer", Computer(null));
+
+        var sending = chat.SendAsync("what is due?");
+        await chat.OpenAsync("l2");
+        core.Release("list");
+        Assert.True(await sending);
+
+        var sent = Assert.Single(core.Sent, one => one.Contains("sendChatMessage"));
+        Assert.Contains("\"channelId\":\"c7\"", sent);
+        Assert.False(chat.ReplyStatus.IsShown);
+    }
+
     [Fact]
     public async Task Nothing_is_working_on_a_message_that_has_not_left_task_b3ac35c9()
     {
