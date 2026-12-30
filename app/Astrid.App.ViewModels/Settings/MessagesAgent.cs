@@ -21,5 +21,6 @@ public sealed record MessagesAgent(
         new("claude", "Claude Code", "Claude", "chat.computer.install_agent", "chat.computer.model_note"),
         // Its helper reads the sign-in of GitHub's command line, not Copilot's own.
         new("copilot", "GitHub Copilot", "GitHub Copilot", "chat.computer.install_copilot"),
+        new("codex", "Codex", "ChatGPT", "chat.computer.install_agent"),
     ];
 }

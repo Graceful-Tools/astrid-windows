@@ -78,7 +78,7 @@ public sealed class MessagesOwnComputerTests
     [Fact]
     public void Choosing_an_agent_names_it_in_the_steps_task_fca90c96()
     {
-        const string command = "npx --yes --package=@gracefultools/astrid-sdk@1.5 astrid-agent chat --install --harness ";
+        const string command = "npx --yes --package=@gracefultools/astrid-sdk@1.6 astrid-agent chat --install --harness ";
         using var server = StubServer.Start()
             .Route("/api/v1/users/me/agent-modes", """{"agents":[],"modes":{"astrid":"polling"}}""")
             .Route("/api/v1/chat/computer", Computer(true, string.Empty));
@@ -106,6 +106,17 @@ public sealed class MessagesOwnComputerTests
         Assert.Equal(command + "copilot", Value(app, "ComputerCommandBox"));
         Save(app, "settings-agent-copilot");
         Assert.DoesNotContain(app.Names(), name => name.Contains("Claude Opus") || name.Contains("Claude plan"));
+
+        // Task 65c53d9a: Codex, on the person's ChatGPT plan.
+        ((ExpandCollapsePattern)picker.GetCurrentPattern(ExpandCollapsePattern.Pattern)).Expand();
+        app.Select("Codex");
+        Assert.True(app.Sees("1. On your computer, install Codex and sign in to it with your own plan."),
+            $"the first step did not follow to Codex; saw: {string.Join(", ", app.Names())}");
+        Assert.True(app.Sees("Replies take longer, and only while your computer is on. Uses your own ChatGPT plan."),
+            "the note did not follow to Codex");
+        Assert.Equal(command + "codex", Value(app, "ComputerCommandBox"));
+        Assert.DoesNotContain(app.Names(), name => name.Contains("Claude Opus"));
+        Save(app, "settings-agent-codex");
         Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
     }
 

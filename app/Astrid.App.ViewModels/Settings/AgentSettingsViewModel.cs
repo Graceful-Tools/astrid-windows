@@ -295,11 +295,11 @@ public sealed class AgentSettingsViewModel : ObservableObject
 
     /// <summary>What the person runs on their computer, as web shows it.</summary>
     /// <remarks>
-    /// 1.5 is the first version that can answer with Copilot; a plain <c>@1</c> could run an older
-    /// copy already on the computer (task 7800b5ad).
+    /// 1.6 is the first version that can answer with Codex; a plain <c>@1</c> could run an older
+    /// copy already on the computer (tasks 7800b5ad, 65c53d9a).
     /// </remarks>
     public string ComputerCommand =>
-        $"npx --yes --package=@gracefultools/astrid-sdk@1.5 astrid-agent chat --install --harness {MessagesAgent.Harness}";
+        $"npx --yes --package=@gracefultools/astrid-sdk@1.6 astrid-agent chat --install --harness {MessagesAgent.Harness}";
 
     private MintedClient? _computerCredentials;
     private bool _isCreatingComputerCredentials;

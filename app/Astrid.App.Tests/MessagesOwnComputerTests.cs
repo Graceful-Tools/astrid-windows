@@ -376,18 +376,19 @@ public sealed class MessagesOwnComputerTests
 
     /// <summary>
     /// The whole command, as web's <c>MessagesRunner.tsx</c> has it: web's copy once lost a space
-    /// and could not run. 1.5 is the first version that can answer with Copilot.
+    /// and could not run. 1.6 is the first version that can answer with Codex.
     /// </summary>
     [Theory]
     [InlineData("claude")]
     [InlineData("copilot")]
+    [InlineData("codex")]
     public void The_setup_command_is_webs_word_for_word_task_7800b5ad(string harness)
     {
         var agents = new SettingsViewModel(new FakeCore()).Agents;
         agents.MessagesAgent = agents.MessagesAgents.Single(agent => agent.Harness == harness);
 
         Assert.Equal(
-            $"npx --yes --package=@gracefultools/astrid-sdk@1.5 astrid-agent chat --install --harness {harness}",
+            $"npx --yes --package=@gracefultools/astrid-sdk@1.6 astrid-agent chat --install --harness {harness}",
             agents.ComputerCommand);
     }
 
@@ -397,7 +398,7 @@ public sealed class MessagesOwnComputerTests
     {
         var agents = new SettingsViewModel(new FakeCore()).Agents;
 
-        Assert.Equal(["Claude Code", "GitHub Copilot"], agents.MessagesAgents.Select(agent => agent.Name));
+        Assert.Equal(["Claude Code", "GitHub Copilot", "Codex"], agents.MessagesAgents.Select(agent => agent.Name));
         Assert.Same(agents.MessagesAgents[0], agents.MessagesAgent);
         Assert.Equal("chat.computer.install_agent", agents.MessagesAgent.InstallKey);
         Assert.Equal("Claude", agents.MessagesAgent.Plan);
@@ -426,6 +427,20 @@ public sealed class MessagesOwnComputerTests
         // A picker with nothing selected for a moment does not clear the choice.
         agents.MessagesAgent = null!;
         Assert.Equal("copilot", agents.MessagesAgent.Harness);
+    }
+
+    /// <summary>
+    /// Codex takes the shared first step and the plan it is paid from, and says nothing of Claude's models.
+    /// </summary>
+    [Fact]
+    public void Codex_is_installed_like_Claude_Code_and_paid_by_ChatGPT_task_65c53d9a()
+    {
+        var codex = MessagesAgent.All.Single(agent => agent.Harness == "codex");
+
+        Assert.Equal("Codex", codex.Name);
+        Assert.Equal("ChatGPT", codex.Plan);
+        Assert.Equal("chat.computer.install_agent", codex.InstallKey);
+        Assert.Null(codex.ModelNoteKey);
     }
 
     /// <summary>The pair is the chosen agent's, so one made for another agent does not stay on screen.</summary>
