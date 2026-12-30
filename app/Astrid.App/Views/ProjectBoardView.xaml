@@ -250,7 +250,7 @@
                       AutomationProperties.AutomationId="ProjectListSurface"
                       Style="{StaticResource BoardSurfaceStyle}"
                       VerticalScrollBarVisibility="Auto"
-                      Visibility="{x:Bind Shell.ProjectBoard.IsListMode, Mode=OneWay, Converter={StaticResource Visible}}">
+                      Visibility="{x:Bind Shell.ProjectBoard.ShowsSections, Mode=OneWay, Converter={StaticResource Visible}}">
             <ItemsControl ItemsSource="{x:Bind Shell.ProjectBoard.Sections, Mode=OneWay}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="viewmodels:ProjectViewSection">
@@ -281,6 +281,11 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+
+        <!-- With no task in any section, the core's words for an empty project (task 2a34590c). -->
+        <views:EmptyStateView Grid.Row="1"
+                              Answer="{x:Bind Shell.ProjectBoard.EmptyState, Mode=OneWay}"
+                              Visibility="{x:Bind Shell.ProjectBoard.ShowsEmptyState, Mode=OneWay, Converter={StaticResource Visible}}" />
 
         <ScrollViewer x:Name="BoardScroller" Grid.Row="1"
                       Visibility="{x:Bind Shell.ProjectBoard.IsBoardMode, Mode=OneWay, Converter={StaticResource Visible}}"

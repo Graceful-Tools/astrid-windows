@@ -214,6 +214,28 @@ public sealed class AstridClient : IAstridCore, IDisposable
     }
 
     /// <summary>
+    /// What a project with no tasks says — the same rule's <c>project</c> surface (task 2a34590c):
+    /// tasks a filter hides, then no lists yet, then nothing in it, which asks for a task only
+    /// where <paramref name="canAdd"/> says this reader may add one.
+    /// </summary>
+    /// <remarks>
+    /// <paramref name="listCount"/> is how many lists the project holds. <paramref name="filtered"/>
+    /// means what it means for a list: there are tasks here and a filter hides every one.
+    /// </remarks>
+    public static EmptyState ProjectEmptyState(int listCount, bool canAdd, bool filtered)
+    {
+        var request = JsonSerializer.Serialize(new
+        {
+            kind = "emptyState",
+            surface = "project",
+            listCount,
+            canAdd,
+            filtered,
+        });
+        return AstridResponse.Parse(Rule(request)).ValueAs<EmptyState>() ?? new EmptyState();
+    }
+
+    /// <summary>
     /// The <c>@</c>, <c>#</c> or <c>!</c> the caret is still inside, or null for none — the core's
     /// <c>mentionTrigger</c> rule (task dd6a4d23). Positions are UTF-16 units, as a text box counts.
     /// </summary>

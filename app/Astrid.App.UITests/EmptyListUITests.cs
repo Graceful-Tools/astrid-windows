@@ -20,6 +20,8 @@ public sealed class EmptyListUITests
     private const string NoMatches = "No matching tasks! Try changing your filters or search.";
     private const string Personal = "Ready to capture your thoughts? Tap add a task to create your first task!";
 
+    private const string EmptyProject = "Nothing in this project yet! Add a task to get it going.";
+
     private const string ReadOnly = "No tasks here yet! When someone adds one, it will show up here.";
 
     private readonly Xunit.Abstractions.ITestOutputHelper _output;
@@ -92,6 +94,46 @@ public sealed class EmptyListUITests
 
         Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
     }
+
+    /// <summary>
+    /// A project's list view with no tasks says what the core says (task 2a34590c): it asks for one
+    /// where the reader may add it, says its tasks are hidden when a filter hides them, and asks
+    /// nothing of somebody who may only read.
+    /// </summary>
+    [Fact]
+    public void An_empty_project_says_what_the_core_says_task_2a34590c()
+    {
+        using var server = StubServer.Start()
+            .Route("/api/v1/projects/p1/board-rows", """{"listIds":["l1"],"view":{"viewMode":"list"}}""")
+            .Route("/api/v1/projects/p2/board-rows", """{"listIds":["l2"],"view":{"viewMode":"list","filterDueDate":"today"}}""")
+            .Route("/api/v1/projects/p3/board-rows", """{"listIds":["l3"],"view":{"viewMode":"list"}}""");
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.EmptyProjects, server: server);
+        Thread.Sleep(1200);
+
+        foreach (var (list, words, mayAdd) in new[]
+        {
+            (Seeds.EmptyProjectListName, EmptyProject, true),
+            (Seeds.HiddenProjectListName, NoMatches, true),
+            (Seeds.ReadOnlyProjectListName, ReadOnly, false),
+        })
+        {
+            Open(app, list);
+            ToggleProjectView(app);
+            Thread.Sleep(1500);
+            Picture(app, $"empty-project-{list.Replace(" ", "-").Replace("'", string.Empty)}-2a34590c.png");
+            Assert.True(app.Find(words) is { Current.IsOffscreen: false },
+                $"the project of '{list}' did not say '{words}'. Saw: {string.Join(", ", app.Names())}");
+            Assert.Equal(mayAdd, app.FindById("ProjectComposer", 500) is not null);
+            // The switch stays on from one list to the next, so it goes back off for the next project.
+            ToggleProjectView(app);
+        }
+
+        Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
+    }
+
+    /// <summary>Press the header switch, found by its id: once pressed, its tooltip shares its name.</summary>
+    private static void ToggleProjectView(AstridApp app) =>
+        ((TogglePattern)app.FindById("ProjectBoardToggle")!.GetCurrentPattern(TogglePattern.Pattern)).Toggle();
 
     /// <summary>How much of the Filters button is drawn in the accent.</summary>
     /// <remarks>Near the accent rather than equal to it: the icon is thin, so its edges are blended.</remarks>

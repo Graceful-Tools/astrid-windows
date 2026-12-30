@@ -52,31 +52,14 @@ public sealed partial class TaskRowsView : UserControl
                 {
                     ShowSelectionNotice();
                 }
-                else if (change.PropertyName == nameof(TaskListViewModel.EmptyState))
-                {
-                    SayEmptyState();
-                }
                 else if (change.PropertyName == nameof(TaskListViewModel.Composer))
                 {
                     SayComposerPrompt();
                 }
             };
             MirrorSelection();
-            SayEmptyState();
             SayComposerPrompt();
         };
-    }
-
-    /// <summary>
-    /// Say the core's <c>emptyState</c> answer for the open list (task 414a5c4c): its key, with the
-    /// list's name where the key is the one that names it.
-    /// </summary>
-    private void SayEmptyState()
-    {
-        var answer = Shell.Tasks.EmptyState;
-        EmptyMessage.Text = answer.ListName is { Length: > 0 } name
-            ? Strings.Get(answer.MessageKey, name)
-            : Strings.Get(answer.MessageKey);
     }
 
     private bool _watching;

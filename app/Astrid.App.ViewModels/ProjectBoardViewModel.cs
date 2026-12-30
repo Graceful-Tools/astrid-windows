@@ -147,6 +147,93 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
     /// <summary>Whether the saved filters narrow the project view.</summary>
     public bool IsFiltered => _view?.IsFiltered == true;
 
+    // ── The empty project (task 2a34590c, core ADEV-945) ────────────────────────────────────────
+
+    private EmptyState _emptyState = new();
+
+    /// <summary>Whether the composer rule has been asked for the project on screen.</summary>
+    private bool _composerAsked;
+
+    /// <summary>Whether there are tasks here and the saved filters hide every one.</summary>
+    private bool _tasksAreHidden;
+
+    /// <summary>
+    /// What the list view says when the project has no tasks: the core's <c>emptyState</c> answer
+    /// for the <c>project</c> surface. Never null.
+    /// </summary>
+    public EmptyState EmptyState
+    {
+        get => _emptyState;
+        private set => Set(ref _emptyState, value);
+    }
+
+    /// <summary>
+    /// Whether the list view says <see cref="EmptyState"/>. The board has notices of its own.
+    /// </summary>
+    /// <remarks>
+    /// Not before the composer rule has been asked for this project: until then nobody knows
+    /// whether this reader may add, and the words could ask for a task they may not add.
+    /// </remarks>
+    public bool ShowsEmptyState => IsListMode && _composerAsked && !HasSectionRows;
+
+    /// <summary>Whether the list view draws its sections. With no task in any, the words take their place.</summary>
+    public bool ShowsSections => IsListMode && HasSectionRows;
+
+    private bool HasSectionRows => Sections.Any(section => section.Rows.Count > 0);
+
+    /// <summary>
+    /// Ask the core what this project says when it is empty, then say whether it is.
+    /// </summary>
+    /// <remarks>
+    /// Whether the reader may add is the composer rule's own answer, so the words and the box agree;
+    /// with nobody known to ask about, the box is there and so is the question. The lists counted
+    /// are the project's own and any drawn as rows: a board emptied on purpose has no rows, and its
+    /// project still has its lists.
+    /// </remarks>
+    private void AskEmptyState()
+    {
+        if (IsListMode && !HasSectionRows)
+        {
+            var listCount = _lists.Values
+                .Where(list => list.ProjectId == _projectId)
+                .Select(list => list.Id)
+                .Union(_answer?.RowListIds ?? [], StringComparer.Ordinal)
+                .Count();
+            EmptyState = AstridClient.ProjectEmptyState(
+                listCount, canAdd: _composer?.CanAdd != false, filtered: _tasksAreHidden);
+        }
+        Raise(nameof(ShowsEmptyState));
+        Raise(nameof(ShowsSections));
+    }
+
+    /// <summary>
+    /// Whether the saved filters are why the list view has no rows: they are on, and one of the
+    /// project's lists has a task with nothing narrowing it.
+    /// </summary>
+    /// <remarks>
+    /// The count a list asks for the same reason (task e0bf2e65). A filter being on is not enough:
+    /// a project with no tasks keeps its own words. A list the core cannot answer for counts as none.
+    /// </remarks>
+    private async Task<bool> FiltersHideEveryTaskAsync(ProjectViewAnswer view,
+        IReadOnlyList<string> listIds, CancellationToken cancellationToken)
+    {
+        if (view is not { ViewMode: "list", IsFiltered: true }
+            || view.Groups.Any(group => group.TaskIds.Count > 0))
+        {
+            return false;
+        }
+        foreach (var listId in listIds)
+        {
+            var response = await _core.CallAsync(
+                Commands.UnfilteredRowCount(listId, isMyTasks: false), cancellationToken);
+            if (response.Ok && response.Read<RowWindow>() is { Total: > 0 })
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // ── Sort & Filters (task 4519f4a6, spec rules 4, 5, 8) ──────────────────────────────────────
 
     /// <summary>The header popover's first tier, from the project view's own sheet.</summary>
@@ -314,6 +401,8 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             ? null
             : AstridClient.Composer(IsListMode ? "project" : "projectBoardColumn", null,
                 lists.Select(ComposerLists.From).ToList(), projects, viewer, "regular");
+        _composerAsked = true;
+        AskEmptyState();
         RaiseComposer();
     }
 
@@ -472,6 +561,8 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             _viewModeAsked = null;
             _newTaskListPicked = null;
             _composer = null;
+            _composerAsked = false;
+            Raise(nameof(ShowsEmptyState));
         }
         _projectId = projectId;
         IsLoading = true;
@@ -479,8 +570,10 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
         {
             await LoadListNamesAsync(cancellationToken);
             await ReloadRowsAsync(cancellationToken);
-            await Goals.LoadForProjectAsync(projectId, cancellationToken);
+            // Before the goals, which may wait on the network: this answers from the cache, and an
+            // empty project says nothing until it has.
             await LoadComposerAsync(projectId, cancellationToken);
+            await Goals.LoadForProjectAsync(projectId, cancellationToken);
         }
         finally
         {
@@ -689,7 +782,15 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
                 ? list
                 : new ListSummary { Id = id, Name = id })
             .ToList();
-        DrawView(_view);
+        // Asked before the sections are drawn, so the wrong words are never drawn first.
+        var (drawing, projectId) = (_view, _projectId);
+        var hidden = await FiltersHideEveryTaskAsync(drawing, answer.RowListIds, cancellationToken);
+        if (projectId != _projectId)
+        {
+            return;
+        }
+        _tasksAreHidden = hidden;
+        DrawView(drawing);
     }
 
     /// <summary>Raise everything that follows the project view's mode.</summary>
@@ -745,6 +846,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             Rows.Add(new ProjectBoardRowView(this, string.Empty, columns));
             SetColumns(columns);
         }
+        AskEmptyState();
         RaiseComposer();
         Raise(nameof(CanAddRow));
         Raise(nameof(AddListCandidates));
@@ -811,6 +913,7 @@ public sealed class ProjectBoardViewModel : ObservableObject, IFilterSheet
             Rows.Add(row);
         }
         SetColumns(drawn.Count > 0 ? drawn[0].Source : []);
+        AskEmptyState();
         RaiseComposer();
         Raise(nameof(CanAddRow));
         Raise(nameof(AddListCandidates));

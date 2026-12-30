@@ -614,6 +614,49 @@ internal static class Seeds
         transaction.Commit();
     }
 
+    internal const string EmptyProjectListName = "Launch plan";
+    internal const string HiddenProjectListName = "Launch tasks";
+    internal const string ReadOnlyProjectListName = "Sam's plan";
+
+    /// <summary>
+    /// Three projects for the empty project's words (task 2a34590c): one of the reader's with no
+    /// task, one of theirs with a task, and one of Sam's they may only read, with none.
+    /// </summary>
+    internal static void EmptyProjects(string cachePath)
+    {
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        Execute(connection,
+            "INSERT OR REPLACE INTO metadata (key, value) VALUES ('account.features', $json)",
+            ("$json", """{"project_mode":true}"""));
+        Execute(connection,
+            "INSERT OR REPLACE INTO metadata (key, value) VALUES ('account.current-user', $json)",
+            ("$json", $$"""{"id":"{{OwnerId}}","name":"Smoke Tester","email":"smoke@example.com"}"""));
+        foreach (var (id, name, owner, seats) in new[]
+        {
+            ("1", EmptyProjectListName, OwnerId, ""),
+            ("2", HiddenProjectListName, OwnerId, ""),
+            ("3", ReadOnlyProjectListName, "sam", $$"""{"userId":"{{OwnerId}}","role":"viewer"}"""),
+        })
+        {
+            Execute(connection,
+                "INSERT OR REPLACE INTO projects (id, name, json) VALUES ($id, $id, $json)",
+                ("$id", $"p{id}"),
+                ("$json", $$"""{"id":"p{{id}}","name":"p{{id}}","ownerId":"{{owner}}"}"""));
+            Execute(connection,
+                "INSERT OR REPLACE INTO lists (id, name, project_id, json) VALUES ($id, $name, $project, $json)",
+                ("$id", $"l{id}"),
+                ("$name", name),
+                ("$project", $"p{id}"),
+                ("$json", $$"""{"id":"l{{id}}","name":"{{name}}","projectId":"p{{id}}","ownerId":"{{owner}}","privacy":"SHARED","listMembers":[{{seats}}]}"""));
+        }
+        Execute(connection,
+            "INSERT OR REPLACE INTO tasks (id, title, json) VALUES ('t2', 'Book the venue', $json)",
+            ("$json", """{"id":"t2","title":"Book the venue","lists":[{"id":"l2","name":"Launch tasks"}]}"""));
+        Execute(connection,
+            "INSERT OR REPLACE INTO task_lists_membership (task_id, list_id) VALUES ('t2', 'l2')");
+    }
+
     internal const string SharedPublicFirst = "Smoke shared one";
     internal const string SharedPublicSecond = "Smoke shared two";
     internal const string SharedPublicThird = "Smoke shared three";

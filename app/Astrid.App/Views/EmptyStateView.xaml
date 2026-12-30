@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Astrid.App.Views.EmptyStateView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Astrid.App"
+    xmlns:views="using:Astrid.App.Views">
+
+    <!--
+        Nothing here, as astrid-web's AstridEmptyState draws it: the character, and a speech bubble
+        with the core's words. A list and a project's list view both draw this one (task 2a34590c).
+    -->
+    <Grid MaxWidth="560"
+          Margin="32,40,32,0"
+          ColumnSpacing="{StaticResource AstridSpace16}"
+          VerticalAlignment="Top"
+          HorizontalAlignment="Center">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Image x:Uid="title_mark" Grid.Column="0"
+               Source="{x:Bind local:Brand.Mark}"
+               Width="150" Height="150"
+               VerticalAlignment="Top"
+               AutomationProperties.Name="{x:Bind local:BrandCopy.AppName}" />
+        <Grid Grid.Column="1" VerticalAlignment="Top" Margin="0,10,0,0">
+            <Border CornerRadius="{StaticResource AstridRadiusXLarge}"
+                    Padding="{StaticResource AstridInset16}"
+                    BorderThickness="2"
+                    BorderBrush="{ThemeResource AstridBorderHover}"
+                    Background="{ThemeResource AstridSurfaceHover}">
+                <TextBlock Text="{x:Bind views:EmptyStateView.Words(Answer), Mode=OneWay}"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap"
+                           Foreground="{ThemeResource AstridTextPrimary}" />
+            </Border>
+            <!-- The bubble's pointer, toward the character: the border, then the fill over it. -->
+            <Polygon Points="0,22 18,6 18,38"
+                     Fill="{ThemeResource AstridBorderHover}"
+                     HorizontalAlignment="Left" VerticalAlignment="Top"
+                     Margin="-16,0,0,0" />
+            <Polygon Points="4,22 18,10 18,34"
+                     Fill="{ThemeResource AstridSurfaceHover}"
+                     HorizontalAlignment="Left" VerticalAlignment="Top"
+                     Margin="-16,0,0,0" />
+        </Grid>
+    </Grid>
+</UserControl>
