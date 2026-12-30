@@ -437,6 +437,9 @@ internal static class Seeds
 
     internal const string EmptyFilteredListName = "Nothing filed";
 
+    /// <summary>A list with no filter, beside the filtered ones (task 6facfcbf).</summary>
+    internal const string UnfilteredListName = "Nothing narrowed";
+
     /// <summary>
     /// Filters that match nothing (task e0bf2e65): the priorities list holds tasks and shows only
     /// what is due today, a second list has the same filter and no tasks, and My Tasks shows only
@@ -462,6 +465,10 @@ internal static class Seeds
                 ("$name", name),
                 ("$json", $$"""{"id":"{{id}}","name":"{{name}}","ownerId":"{{OwnerId}}","filterDueDate":"today"}"""));
         }
+        Execute(connection,
+            "INSERT OR REPLACE INTO lists (id, name, json) VALUES ('l5', $name, $json)",
+            ("$name", UnfilteredListName),
+            ("$json", $$"""{"id":"l5","name":"{{UnfilteredListName}}","ownerId":"{{OwnerId}}"}"""));
         Execute(connection,
             "INSERT OR REPLACE INTO metadata (key, value) VALUES ('account.myTasksPreferences', $json)",
             ("$json", """{"filterPriority":[3]}"""));

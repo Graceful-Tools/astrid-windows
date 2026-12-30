@@ -401,13 +401,9 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A search that finds nothing is always the second. For a list, the core is asked how many rows
-    /// the same list has with nothing narrowing it: a filter being on is not enough, since a list
-    /// with no tasks keeps its own words whatever its filters say.
-    /// </para>
-    /// <para>
-    /// My Tasks is asked whatever its window says. Its priorities are an account preference, which
-    /// the window's <c>isFiltered</c> does not count.
+    /// A search that finds nothing is always the second. For a filtered list, My Tasks included, the
+    /// core is asked how many rows the same list has with nothing narrowing it: a filter being on is
+    /// not enough, since a list with no tasks keeps its own words whatever its filters say.
     /// </para>
     /// <para>
     /// Called before <see cref="IsEmpty"/> is raised, so the wrong words are never drawn first. An
@@ -423,12 +419,11 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             return;
         }
         var hidden = _isSearching;
-        var isMyTasks = ListId == MyTasksListId;
-        if (!hidden && (IsFiltered || isMyTasks))
+        if (!hidden && IsFiltered)
         {
             var listId = ListId;
             var answer = await _core.CallAsync(
-                Commands.UnfilteredRowCount(listId, isMyTasks), cancellationToken);
+                Commands.UnfilteredRowCount(listId, listId == MyTasksListId), cancellationToken);
             if (ListId != listId || _isSearching)
             {
                 return;

@@ -1691,15 +1691,11 @@ public sealed class ShellViewModelTests
 
         core.AnswerOk("rowsForList", EmptyWindow())
             .AnswerOk("outboxStats", new { hasUnsentWork = false });
-        // The reloads alone: an empty My Tasks also asks, for no rows, whether a filter is hiding
-        // its tasks (task e0bf2e65).
-        int Reloads() => core.Sent.Count(json =>
-            json.Contains("\"kind\":\"rowsForList\"") && !json.Contains("\"idsOnly\":true"));
-        var rowsBefore = Reloads();
+        var rowsBefore = core.SentKinds().Count(kind => kind == "rowsForList");
 
         core.NotifyTask("t9", "l2");
 
-        Assert.Equal(rowsBefore + 1, Reloads());
+        Assert.Equal(rowsBefore + 1, core.SentKinds().Count(kind => kind == "rowsForList"));
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows.Automation;
 using Xunit;
@@ -44,6 +45,44 @@ public sealed class EmptyListUITests
         Picture(app, "empty-filtered-list-e0bf2e65.png");
 
         Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
+    }
+
+    /// <summary>
+    /// My Tasks opens with its Filters button tinted when only a priority filter is on, and a list
+    /// with no filter leaves it plain (task 6facfcbf, core ADEV-1523).
+    /// </summary>
+    /// <remarks>The sheet is never opened: opening it is what used to correct the tint.</remarks>
+    [Fact]
+    public void My_tasks_tints_its_filters_button_for_a_priority_filter_alone_task_6facfcbf()
+    {
+        using var app = AstridApp.Launch(signedIn: true, seed: Seeds.FiltersThatMatchNothing);
+
+        app.Require(NoMatches);
+        Picture(app, "filters-tint-my-tasks-6facfcbf.png");
+        Assert.True(AccentPixels(app) > 0, "My Tasks has a priority filter and its Filters button is plain");
+
+        Open(app, Seeds.UnfilteredListName);
+        Picture(app, "filters-tint-unfiltered-6facfcbf.png");
+        Assert.Equal(0, AccentPixels(app));
+
+        Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
+    }
+
+    /// <summary>How much of the Filters button is drawn in the accent.</summary>
+    /// <remarks>Near the accent rather than equal to it: the icon is thin, so its edges are blended.</remarks>
+    private static int AccentPixels(AstridApp app)
+    {
+        var button = app.FindById("FilterButton")
+            ?? throw new InvalidOperationException("the header has no Filters button");
+        var bounds = button.Current.BoundingRectangle;
+        using var shot = Capture.Window(new IntPtr(app.Window.Current.NativeWindowHandle));
+        Assert.False(shot.IsBlank(), "nothing was rendered: a locked or non-rendering session. See docs/TESTING.md.");
+        var accent = ShellColours.Brush("light", "AstridAccentColor");
+        return shot
+            .Histogram((int)bounds.X, (int)bounds.Y, (int)bounds.Width, (int)bounds.Height)
+            .Where(entry => new[] { 16, 8, 0 }.All(shift =>
+                Math.Abs(((entry.Colour >> shift) & 0xFF) - ((accent >> shift) & 0xFF)) <= 24))
+            .Sum(entry => entry.Count);
     }
 
     private void Picture(AstridApp app, string name)

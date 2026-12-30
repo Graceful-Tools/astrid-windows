@@ -143,21 +143,52 @@ public sealed class EmptyStateTests
         Assert.Single(RowQuestions(core));
     }
 
-    /// <summary>
-    /// My Tasks' priorities are an account preference, which its window's <c>isFiltered</c> does not
-    /// count, so the window says "not filtered" here and the tasks are hidden all the same.
-    /// </summary>
     [Fact]
-    public async Task My_tasks_is_asked_even_when_its_window_says_unfiltered_task_e0bf2e65()
+    public async Task A_filter_that_hides_all_of_my_tasks_says_no_matching_tasks_task_e0bf2e65()
     {
         var core = new FakeCore()
-            .AnswerOk("rowsForList", NoRows())
+            .AnswerOk("rowsForList", Filtered())
             .AnswerOk("rowsForList", Held(2));
 
         var view = await Open(core, "virtual:my-tasks", "My Tasks");
 
         Assert.Equal("empty.filtered", view.EmptyState.MessageKey);
         Assert.Contains("\"myTasks\":{}", RowQuestions(core).Last());
+    }
+
+    /// <summary>
+    /// My Tasks' window counts its priority filter since core ADEV-1523, so an unfiltered one is
+    /// taken at its word like any list, and is not asked about a second time.
+    /// </summary>
+    [Fact]
+    public async Task An_empty_my_tasks_with_no_filter_asks_nothing_more_task_6facfcbf()
+    {
+        var core = new FakeCore().AnswerOk("rowsForList", NoRows());
+
+        await Open(core, "virtual:my-tasks", "My Tasks");
+
+        Assert.Single(RowQuestions(core));
+    }
+
+    /// <summary>
+    /// Over the real core: with only a priority filter on, My Tasks' rows say they are filtered,
+    /// which is what tints the Filters button before its sheet is ever opened (core ADEV-1523).
+    /// </summary>
+    [Fact]
+    public async Task The_real_core_says_my_tasks_is_filtered_by_priority_alone_task_6facfcbf()
+    {
+        using var client = AstridClient.Start(":memory:", "https://nowhere.invalid");
+        var view = new TaskListViewModel(client);
+        await view.OpenAsync("virtual:my-tasks", "My Tasks");
+        Assert.False(view.IsFiltered);
+
+        // The account is not reachable here; the choice is kept on this machine either way.
+        await view.SetFilterAsync("filterPriority", "3");
+
+        // A second view reads the rows alone, as a fresh launch does: no filter sheet is loaded.
+        var opened = new TaskListViewModel(client);
+        await opened.OpenAsync("virtual:my-tasks", "My Tasks");
+        Assert.True(opened.IsFiltered);
     }
 
     [Fact]
