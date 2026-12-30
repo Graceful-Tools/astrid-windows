@@ -3154,6 +3154,9 @@
   <data name="empty_featured" xml:space="preserve">
     <value>This list is empty right now! Copy it to make it your own and start adding tasks.</value>
   </data>
+  <data name="empty_filtered" xml:space="preserve">
+    <value>No matching tasks! Try changing your filters or search.</value>
+  </data>
   <data name="empty_my_tasks" xml:space="preserve">
     <value>You're all caught up! No tasks assigned to you right now. Time to relax!</value>
   </data>

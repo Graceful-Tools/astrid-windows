@@ -3151,6 +3151,9 @@
   <data name="empty_featured" xml:space="preserve">
     <value>이 목록은 현재 비어 있습니다! 복사해서 자신의 것으로 만들고 작업을 추가하세요.</value>
   </data>
+  <data name="empty_filtered" xml:space="preserve">
+    <value>일치하는 작업이 없습니다! 필터나 검색어를 변경해 보세요.</value>
+  </data>
   <data name="empty_my_tasks" xml:space="preserve">
     <value>모두 완료했습니다! 현재 할당된 작업이 없습니다. 휴식할 시간입니다!</value>
   </data>

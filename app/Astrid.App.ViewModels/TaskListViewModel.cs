@@ -300,6 +300,8 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         ListName = listName;
         Rows.Clear();
         Total = 0;
+        _emptyStateList = null;
+        _tasksAreHidden = false;
         // A different list has different defaults, and anything picked for the old one was picked
         // against those. Asked after the rows, so the list draws without waiting on a decoration.
         _quickAddPriorityPick = null;
@@ -338,7 +340,8 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             CanManage: settings.CanManageList,
             IsMember: settings.Members.Any(member => member.UserId == settings.CurrentUserId),
             IsPublic: IsPublicList(settings));
-        AskEmptyState(settings);
+        _emptyStateList = settings;
+        AskEmptyState();
         if (!string.IsNullOrEmpty(settings?.CurrentUserId))
         {
             _viewerId = settings.CurrentUserId;
@@ -370,8 +373,9 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
     /// once whether the roster lists them or not. A list the cache cannot describe still asks: by
     /// its name alone it is the rule's default.
     /// </remarks>
-    private void AskEmptyState(ListSettings? list)
+    private void AskEmptyState()
     {
+        var list = _emptyStateList;
         var memberCount = list is null
             ? 0
             : list.Members
@@ -381,7 +385,58 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
                 .Distinct(StringComparer.Ordinal)
                 .Count();
         EmptyState = AstridClient.EmptyState(
-            ListId == MyTasksListId ? "myTasks" : null, IsPublicList(list), memberCount, ListName);
+            ListId == MyTasksListId ? "myTasks" : null, IsPublicList(list), memberCount, ListName,
+            filtered: _tasksAreHidden);
+    }
+
+    /// <summary>The open list as the cache described it, kept so the rule can be asked again.</summary>
+    private ListSettings? _emptyStateList;
+
+    /// <summary>Whether there are tasks here and a filter or a search hides every one.</summary>
+    private bool _tasksAreHidden;
+
+    /// <summary>
+    /// With no rows to show, find out whether that is because there are none or because a filter or a
+    /// search hides them, and say so (task e0bf2e65, core ADEV-1518).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A search that finds nothing is always the second. For a list, the core is asked how many rows
+    /// the same list has with nothing narrowing it: a filter being on is not enough, since a list
+    /// with no tasks keeps its own words whatever its filters say.
+    /// </para>
+    /// <para>
+    /// My Tasks is asked whatever its window says. Its priorities are an account preference, which
+    /// the window's <c>isFiltered</c> does not count.
+    /// </para>
+    /// <para>
+    /// Called before <see cref="IsEmpty"/> is raised, so the wrong words are never drawn first. An
+    /// answer that arrives for a list no longer open is dropped, and a question the core cannot
+    /// answer leaves the list its own words.
+    /// </para>
+    /// </remarks>
+    private async Task ExplainNoRowsAsync(CancellationToken cancellationToken)
+    {
+        if (Rows.Count > 0)
+        {
+            _tasksAreHidden = false;
+            return;
+        }
+        var hidden = _isSearching;
+        var isMyTasks = ListId == MyTasksListId;
+        if (!hidden && (IsFiltered || isMyTasks))
+        {
+            var listId = ListId;
+            var answer = await _core.CallAsync(
+                Commands.UnfilteredRowCount(listId, isMyTasks), cancellationToken);
+            if (ListId != listId || _isSearching)
+            {
+                return;
+            }
+            hidden = answer.Ok && answer.Read<RowWindow>() is { Total: > 0 };
+        }
+        _tasksAreHidden = hidden;
+        AskEmptyState();
     }
 
     private EmptyState _emptyState = new();
@@ -552,6 +607,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             {
                 Rows.Add(row);
             }
+            await ExplainNoRowsAsync(cancellationToken);
         }
         finally
         {
@@ -608,6 +664,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
             Total = window.Total;
             IsManualSort = window.SortBy == "manual";
             Replace(window.Rows);
+            await ExplainNoRowsAsync(cancellationToken);
         }
         finally
         {
@@ -862,6 +919,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
                     ? null
                     : Rows.FirstOrDefault(row => row.Id == selectedId);
             }
+            await ExplainNoRowsAsync(cancellationToken);
         }
         finally
         {
@@ -1282,6 +1340,7 @@ public sealed class TaskListViewModel : ObservableObject, IFilterSheet
         {
             Rows.Remove(existing);
             Total = Math.Max(0, Total - 1);
+            await ExplainNoRowsAsync(cancellationToken);
             Raise(nameof(IsEmpty));
         }
         return true;

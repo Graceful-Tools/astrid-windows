@@ -182,17 +182,21 @@ public sealed class AstridClient : IAstridCore, IDisposable
 
     /// <summary>
     /// What an empty list says — the core's <c>emptyState</c> rule (task 414a5c4c, astrid-core
-    /// ADEV-945): a featured list, then a system list's own line, then public, shared, personal,
-    /// and a list of no known kind by its name.
+    /// ADEV-945): tasks a filter or a search hides, then a featured list, then a system list's own
+    /// line, then public, shared, personal, and a list of no known kind by its name.
     /// </summary>
     /// <remarks>
     /// Through the stateless door: which words fit which list is the core's, and the shell only
     /// says what it knows about the list. <paramref name="system"/> is the rule's own name for a
     /// system list (<c>myTasks</c>, <c>today</c>, …) or null; <paramref name="memberCount"/> counts
-    /// the owner. An answer that does not decode is the nameless default, never null.
+    /// the owner. <paramref name="filtered"/> means there ARE tasks here and a filter or a search
+    /// hides every one (task e0bf2e65, core ADEV-1518), not that a filter is on: a list with no
+    /// tasks sends false either way. An answer that does not decode is the nameless default, never
+    /// null.
     /// </remarks>
     public static EmptyState EmptyState(
-        string? system, bool isPublic, int memberCount, string? listName, bool canAdd = true)
+        string? system, bool isPublic, int memberCount, string? listName, bool canAdd = true,
+        bool filtered = false)
     {
         var request = JsonSerializer.Serialize(new
         {
@@ -203,6 +207,7 @@ public sealed class AstridClient : IAstridCore, IDisposable
             memberCount,
             listName,
             canAdd,
+            filtered,
         });
         return AstridResponse.Parse(Rule(request)).ValueAs<EmptyState>() ?? new EmptyState();
     }

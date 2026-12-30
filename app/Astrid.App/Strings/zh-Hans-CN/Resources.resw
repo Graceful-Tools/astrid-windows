@@ -3151,6 +3151,9 @@
   <data name="empty_featured" xml:space="preserve">
     <value>这个列表目前是空的！复制它并开始添加任务吧。</value>
   </data>
+  <data name="empty_filtered" xml:space="preserve">
+    <value>没有匹配的任务！试试更改筛选条件或搜索内容。</value>
+  </data>
   <data name="empty_my_tasks" xml:space="preserve">
     <value>全部完成！目前没有分配给你的任务。休息一下吧！</value>
   </data>

@@ -3151,6 +3151,9 @@
   <data name="empty_featured" xml:space="preserve">
     <value>Esta lista está vazia! Copie para torná-la sua e comece a adicionar tarefas.</value>
   </data>
+  <data name="empty_filtered" xml:space="preserve">
+    <value>Nenhuma tarefa correspondente! Tente mudar os filtros ou a pesquisa.</value>
+  </data>
   <data name="empty_my_tasks" xml:space="preserve">
     <value>Você está em dia! Nenhuma tarefa atribuída no momento. Hora de relaxar!</value>
   </data>

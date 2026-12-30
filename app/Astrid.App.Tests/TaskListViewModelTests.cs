@@ -657,6 +657,8 @@ public sealed class TaskListViewModelTests
     {
         var core = new FakeCore()
             .AnswerOk("rowsForList", new { total = 0, offset = 0, sortBy = "auto", isFiltered = true, rows = Array.Empty<object>() })
+            // Empty and filtered, so the list asks what the filter is hiding (task e0bf2e65).
+            .AnswerOk("rowsForList", new { total = 0, offset = 0, ids = Array.Empty<string>() })
             .AnswerOk("rowsForList", new { total = 0, offset = 0, sortBy = "auto", isFiltered = false, rows = Array.Empty<object>() });
         var view = new TaskListViewModel(core);
 

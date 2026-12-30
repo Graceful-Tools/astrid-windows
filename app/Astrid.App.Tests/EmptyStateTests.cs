@@ -90,4 +90,148 @@ public sealed class EmptyStateTests
         Assert.Equal("empty.default", view.EmptyState.MessageKey);
         Assert.Equal("Garden", view.EmptyState.ListName);
     }
+
+    // ── Tasks a filter or a search hides (task e0bf2e65, ADEV-1522; core ADEV-1518) ─────────────
+
+    private static object Filtered(int total = 0) =>
+        new { total, offset = 0, isFiltered = true, rows = Array.Empty<object>() };
+
+    /// <summary>What the core answers when asked for the ids alone.</summary>
+    private static object Held(int total) => new { total, offset = 0, ids = Array.Empty<string>() };
+
+    private static IEnumerable<string> RowQuestions(FakeCore core) =>
+        core.Sent.Where(json => json.Contains("\"kind\":\"rowsForList\""));
+
+    [Fact]
+    public async Task A_filter_that_hides_every_task_says_no_matching_tasks_task_e0bf2e65()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", Filtered())
+            .AnswerOk("rowsForList", Held(3))
+            .AnswerOk("listMembers", Members("PRIVATE", "me", "me"));
+
+        var view = await Open(core, "l1", "Garden");
+
+        Assert.True(view.IsEmpty);
+        Assert.Equal("empty.filtered", view.EmptyState.MessageKey);
+        // Asked as the same list with nothing narrowing it, and for no rows: only how many.
+        var asked = RowQuestions(core).Last();
+        Assert.Contains("\"list\":{\"id\":\"l1\"}", asked);
+        Assert.Contains("\"idsOnly\":true", asked);
+    }
+
+    [Fact]
+    public async Task An_empty_list_with_a_filter_on_keeps_its_own_words_task_e0bf2e65()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", Filtered())
+            .AnswerOk("rowsForList", Held(0))
+            .AnswerOk("listMembers", Members("PRIVATE", "me", "me"));
+
+        var view = await Open(core, "l1", "Garden");
+
+        Assert.Equal("empty.personal", view.EmptyState.MessageKey);
+    }
+
+    [Fact]
+    public async Task An_empty_list_with_no_filter_asks_nothing_more_task_e0bf2e65()
+    {
+        var core = new FakeCore().AnswerOk("rowsForList", NoRows());
+
+        await Open(core, "l1", "Garden");
+
+        Assert.Single(RowQuestions(core));
+    }
+
+    /// <summary>
+    /// My Tasks' priorities are an account preference, which its window's <c>isFiltered</c> does not
+    /// count, so the window says "not filtered" here and the tasks are hidden all the same.
+    /// </summary>
+    [Fact]
+    public async Task My_tasks_is_asked_even_when_its_window_says_unfiltered_task_e0bf2e65()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", NoRows())
+            .AnswerOk("rowsForList", Held(2));
+
+        var view = await Open(core, "virtual:my-tasks", "My Tasks");
+
+        Assert.Equal("empty.filtered", view.EmptyState.MessageKey);
+        Assert.Contains("\"myTasks\":{}", RowQuestions(core).Last());
+    }
+
+    [Fact]
+    public async Task A_search_that_finds_nothing_says_so_and_clearing_it_gives_the_list_back_task_e0bf2e65()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", NoRows())
+            .AnswerOk("listMembers", Members("PRIVATE", "me", "me"))
+            .AnswerOk("searchTasks", NoRows())
+            .AnswerOk("rowsForList", NoRows());
+        var view = await Open(core, "l1", "Garden");
+
+        await view.SearchAsync("zebra");
+        Assert.Equal("empty.filtered", view.EmptyState.MessageKey);
+
+        await view.SearchAsync(string.Empty);
+        Assert.Equal("empty.personal", view.EmptyState.MessageKey);
+    }
+
+    /// <summary>The words are right before the list says it is empty, so the wrong ones never flash.</summary>
+    [Fact]
+    public async Task The_words_change_before_the_list_shows_as_empty_task_e0bf2e65()
+    {
+        var core = new FakeCore()
+            .AnswerOk("rowsForList", new { total = 0, offset = 0, rows = Array.Empty<object>() })
+            .AnswerOk("listMembers", Members("PRIVATE", "me", "me"))
+            .AnswerOk("rowsForList", Filtered())
+            .AnswerOk("rowsForList", Held(1));
+        var view = await Open(core, "l1", "Garden");
+        var said = new List<string>();
+        view.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(TaskListViewModel.IsEmpty))
+            {
+                said.Add(view.EmptyState.MessageKey);
+            }
+        };
+
+        await view.RefreshAsync();
+
+        Assert.Equal(["empty.filtered"], said);
+    }
+
+    /// <summary>
+    /// The same story over the real core, offline: a filter that matches nothing, the same filter on
+    /// a list with no tasks, a finished task the filter is not what hides, and the filter taken off.
+    /// </summary>
+    [Fact]
+    public async Task The_real_core_tells_hidden_tasks_from_none_task_e0bf2e65()
+    {
+        using var client = AstridClient.Start(":memory:", "https://nowhere.invalid");
+        async Task<string> NewList(string name) =>
+            (await client.CallAsync(Commands.CreateList(name))).Value.GetProperty("id").GetString()!;
+        var garden = await NewList("Garden");
+        var shed = await NewList("Shed");
+        Assert.True((await client.CallAsync(Commands.CreateTask("Buy milk", [garden]))).Ok);
+        var view = new TaskListViewModel(client);
+
+        await view.OpenAsync(shed, "Shed");
+        Assert.True(await view.SetFilterAsync("filterDueDate", "today"));
+        Assert.True(view.IsEmpty);
+        Assert.NotEqual("empty.filtered", view.EmptyState.MessageKey);
+
+        await view.OpenAsync(garden, "Garden");
+        Assert.Single(view.Rows);
+        Assert.True(await view.SetFilterAsync("filterDueDate", "today"));
+        Assert.True(view.IsEmpty);
+        Assert.Equal("empty.filtered", view.EmptyState.MessageKey);
+
+        await view.OpenAsync(shed, "Shed");
+        Assert.NotEqual("empty.filtered", view.EmptyState.MessageKey);
+
+        await view.SearchAsync("zebra");
+        Assert.True(view.IsEmpty);
+        Assert.Equal("empty.filtered", view.EmptyState.MessageKey);
+    }
 }

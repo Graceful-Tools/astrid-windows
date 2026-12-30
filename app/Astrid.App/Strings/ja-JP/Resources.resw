@@ -3151,6 +3151,9 @@
   <data name="empty_featured" xml:space="preserve">
     <value>このリストは現在空です！コピーして自分のものにし、タスクを追加し始めましょう。</value>
   </data>
+  <data name="empty_filtered" xml:space="preserve">
+    <value>一致するタスクがありません！フィルターや検索を変更してみてください。</value>
+  </data>
   <data name="empty_my_tasks" xml:space="preserve">
     <value>全て完了しています！現在割り当てられたタスクはありません。リラックスする時間です！</value>
   </data>

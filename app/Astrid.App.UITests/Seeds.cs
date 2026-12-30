@@ -435,6 +435,38 @@ internal static class Seeds
         transaction.Commit();
     };
 
+    internal const string EmptyFilteredListName = "Nothing filed";
+
+    /// <summary>
+    /// Filters that match nothing (task e0bf2e65): the priorities list holds tasks and shows only
+    /// what is due today, a second list has the same filter and no tasks, and My Tasks shows only
+    /// high priority, which none of the reader's tasks has.
+    /// </summary>
+    internal static void FiltersThatMatchNothing(string cachePath)
+    {
+        ListWithEveryPriority("light")(cachePath);
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        Execute(connection, "DELETE FROM task_lists_membership WHERE task_id = 'p3'");
+        Execute(connection, "DELETE FROM tasks WHERE id = 'p3'");
+        // The core chooses My Tasks' rows by these columns, which a real write fills in beside the
+        // json; without them nothing here is the reader's and My Tasks is truly empty.
+        Execute(connection,
+            "UPDATE tasks SET assignee_id = $owner, priority = CAST(substr(id, 2) AS INTEGER)",
+            ("$owner", OwnerId));
+        foreach (var (id, name) in new[] { ("l3", PriorityListName), ("l4", EmptyFilteredListName) })
+        {
+            Execute(connection,
+                "INSERT OR REPLACE INTO lists (id, name, json) VALUES ($id, $name, $json)",
+                ("$id", id),
+                ("$name", name),
+                ("$json", $$"""{"id":"{{id}}","name":"{{name}}","ownerId":"{{OwnerId}}","filterDueDate":"today"}"""));
+        }
+        Execute(connection,
+            "INSERT OR REPLACE INTO metadata (key, value) VALUES ('account.myTasksPreferences', $json)",
+            ("$json", """{"filterPriority":[3]}"""));
+    }
+
     /// <summary>What the reader said, and what somebody else said — the two bubble grounds.</summary>
     internal const string MineSaid = "Mine reads on both";
 

@@ -249,6 +249,7 @@ internal static class Strings
         // What an empty list says, by the core's emptyState rule (task 414a5c4c, astrid-core
         // ADEV-945): the words are the core's, copied from its generated Windows resw.
         ["empty.featured"] = "This list is empty right now! Copy it to make it your own and start adding tasks.",
+        ["empty.filtered"] = "No matching tasks! Try changing your filters or search.",
         ["empty.today"] = "Nothing scheduled for today! Enjoy the free time, or add something new.",
         ["empty.my_tasks"] = "You're all caught up! No tasks assigned to you right now. Time to relax!",
         ["empty.assigned"] = "No tasks assigned yet! Check back later or create tasks for your team.",

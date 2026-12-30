@@ -84,6 +84,22 @@ public static class Commands
         string? surface = null) =>
         new RowsRequest("rowsForList", listId, surface, offset, limit);
 
+    /// <summary>
+    /// How many rows a list would show with nothing narrowing it (task e0bf2e65): the same
+    /// <c>rowsForList</c>, over the list with no filters of its own. Read
+    /// <see cref="RowWindow.Total"/>; no rows come back.
+    /// </summary>
+    /// <remarks>
+    /// The list is sent with its id and nothing else, and My Tasks with preferences that hold
+    /// nothing, so what an unfiltered view shows stays the core's to say, such as how long a
+    /// finished task stays in one. Nothing is saved: these win over the cache for this answer only.
+    /// </remarks>
+    public static object UnfilteredRowCount(string listId, bool isMyTasks) =>
+        new UnfilteredRowsRequest("rowsForList", listId,
+            isMyTasks ? null : new WithIdOnly(listId),
+            isMyTasks ? new NoPreferences() : null,
+            Limit: 0, IdsOnly: true);
+
     public static object Task(string taskId) => new WithTaskId("task", taskId);
 
     /// <summary>
@@ -1464,6 +1480,18 @@ public static class Commands
     private sealed record EditorRequest(
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("editor")] string Editor);
+
+    private sealed record UnfilteredRowsRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("listId")] string ListId,
+        [property: JsonPropertyName("list")] WithIdOnly? List,
+        [property: JsonPropertyName("myTasks")] NoPreferences? MyTasks,
+        [property: JsonPropertyName("limit")] int Limit,
+        [property: JsonPropertyName("idsOnly")] bool IdsOnly);
+
+    private sealed record WithIdOnly([property: JsonPropertyName("id")] string Id);
+
+    private sealed record NoPreferences;
 
     private sealed record RowsRequest(
         [property: JsonPropertyName("kind")] string Kind,

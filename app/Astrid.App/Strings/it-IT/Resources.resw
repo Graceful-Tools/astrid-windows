@@ -3151,6 +3151,9 @@
   <data name="empty_featured" xml:space="preserve">
     <value>Questa lista è vuota al momento! Copiala per farla tua e inizia ad aggiungere attività.</value>
   </data>
+  <data name="empty_filtered" xml:space="preserve">
+    <value>Nessuna attività corrispondente! Prova a cambiare i filtri o la ricerca.</value>
+  </data>
   <data name="empty_my_tasks" xml:space="preserve">
     <value>Sei in pari! Nessuna attività assegnata al momento. È ora di rilassarsi!</value>
   </data>
