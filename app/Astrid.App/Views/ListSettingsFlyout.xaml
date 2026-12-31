@@ -17,6 +17,60 @@
         and the section titles are built from it in the code-behind; this file holds one panel per
         section this shell has an editor for, parked out of sight until the layout places it.
     -->
+    <UserControl.Resources>
+        <!--
+            One person on a list in a project (task 4842c482). What may be done to them is the core's:
+            the options menu holds their roles and the way out of the project, Remove takes somebody
+            who is only on this list off it.
+        -->
+        <DataTemplate x:Key="RosterRowTemplate" x:DataType="viewmodels:RosterRow">
+            <Grid ColumnSpacing="{StaticResource AstridSpace8}" MinHeight="32">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource CommentFaceStyle}"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw">
+                    <Grid>
+                        <TextBlock Style="{StaticResource InitialsTextStyle}"
+                                   Text="{x:Bind Initials}" />
+                        <Image Source="{x:Bind Image, Converter={StaticResource RemoteImage}}"
+                               Stretch="UniformToFill" />
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{x:Bind views:ListSettingsFlyout.AdminOnList}"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource AstridTextMuted}"
+                               Visibility="{x:Bind IsAdminOnList, Converter={StaticResource Visible}}" />
+                </StackPanel>
+                <TextBlock Grid.Column="2"
+                           Text="{x:Bind RoleKey, Converter={StaticResource PickTitle}}"
+                           VerticalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Style="{ThemeResource CaptionTextBlockStyle}" />
+                <!-- One stack, so a button that is not drawn takes no gap and every row ends at the same edge. -->
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
+                    <Button Tag="{x:Bind}"
+                            Content="&#xE712;"
+                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                            AutomationProperties.Name="{x:Bind views:ListSettingsFlyout.OptionsFor(DisplayName)}"
+                            Visibility="{x:Bind HasOptions, Converter={StaticResource Visible}}"
+                            Click="OnRosterOptions" />
+                    <Button x:Uid="remove"
+                            Content="Remove"
+                            Tag="{x:Bind UserId}"
+                            AutomationProperties.HelpText="{x:Bind DisplayName}"
+                            Visibility="{x:Bind CanRemove, Converter={StaticResource Visible}}"
+                            Click="OnRemoveMember" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
     <!-- MaxWidth: a flyout is 456 at most, less 16 of padding and a border each side. Without it one
          long line made every field wider than the panel, and cut off (task 6bd9e8e8). -->
     <StackPanel Spacing="{StaticResource AstridSpace8}" MinWidth="320" MaxWidth="422">
@@ -684,8 +738,59 @@
         <StackPanel x:Name="MembersPanel" Tag="members" Spacing="{StaticResource AstridSpace8}">
             <TextBlock x:Uid="shared_with" Text="Shared with"
                        Style="{ThemeResource CaptionTextBlockStyle}"
-                       Margin="0,8,0,0" />
-            <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.Members, Mode=OneWay}">
+                       Margin="0,8,0,0"
+                       Visibility="{x:Bind Shell.ListSettings.ShowsProjectPeople, Mode=OneWay, Converter={StaticResource NotVisible}}" />
+            <!--
+                On a list in a project, two groups in place of the one (task 4842c482): the people here
+                through the project, with its pending invitations, then those only on this list.
+            -->
+            <StackPanel x:Name="RosterPanel" Spacing="{StaticResource AstridSpace8}"
+                        Visibility="{x:Bind Shell.ListSettings.ShowsProjectPeople, Mode=OneWay, Converter={StaticResource Visible}}">
+                <TextBlock Text="{x:Bind views:ListSettingsFlyout.FromProject(Shell.ListSettings.ProjectName), Mode=OneWay}"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           TextWrapping="Wrap"
+                           AutomationProperties.HeadingLevel="Level3" />
+                <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.FromProject, Mode=OneWay}"
+                              ItemTemplate="{StaticResource RosterRowTemplate}" />
+                <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.ProjectInvitations, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodels:ProjectInvitationRow">
+                            <Grid ColumnSpacing="{StaticResource AstridSpace8}" MinHeight="32">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{x:Bind Email}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center"
+                                           Foreground="{ThemeResource AstridTextMuted}" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{x:Bind RoleKey, Converter={StaticResource PickTitle}}"
+                                           VerticalAlignment="Center"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Style="{ThemeResource CaptionTextBlockStyle}" />
+                                <Button Grid.Column="2"
+                                        Tag="{x:Bind}"
+                                        Content="&#xE712;"
+                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                        AutomationProperties.Name="{x:Bind views:ListSettingsFlyout.OptionsFor(Email)}"
+                                        Click="OnInvitationOptions" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Spacing="{StaticResource AstridSpace8}"
+                            Visibility="{x:Bind Shell.ListSettings.ShowsOnlyOnList, Mode=OneWay, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{x:Bind settings:AgentsSection.Say('project_people.group.only_on_list')}"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               AutomationProperties.HeadingLevel="Level3" />
+                    <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.OnlyOnList, Mode=OneWay}"
+                                  ItemTemplate="{StaticResource RosterRowTemplate}" />
+                </StackPanel>
+            </StackPanel>
+            <ItemsControl ItemsSource="{x:Bind Shell.ListSettings.Members, Mode=OneWay}"
+                          Visibility="{x:Bind Shell.ListSettings.ShowsProjectPeople, Mode=OneWay, Converter={StaticResource NotVisible}}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="viewmodels:ListMemberRow">
                         <Grid ColumnSpacing="{StaticResource AstridSpace8}" Padding="0,2">
@@ -741,6 +846,25 @@
                          AutomationProperties.Name="Invite by email"
                          KeyDown="OnInviteKeyDown" />
                 <Button x:Uid="invite" Content="Invite" Click="OnInvite" />
+            </StackPanel>
+            <!-- Where the invitation is to. Only this list is chosen first: oversharing is the risk. -->
+            <StackPanel x:Name="InviteWherePanel"
+                        Visibility="{x:Bind Shell.ListSettings.CanAddToProject, Mode=OneWay, Converter={StaticResource Visible}}">
+                <RadioButton x:Name="InviteOnlyThisList"
+                             GroupName="InviteWhere"
+                             Content="{x:Bind settings:AgentsSection.Say('project_people.add.only_this_list')}"
+                             IsChecked="{x:Bind views:ListSettingsFlyout.Not(Shell.ListSettings.InvitesWholeProject), Mode=OneWay}"
+                             Checked="OnInviteWhereChosen" />
+                <RadioButton x:Name="InviteWholeProject"
+                             GroupName="InviteWhere"
+                             Content="{x:Bind settings:AgentsSection.Say('project_people.add.whole_project')}"
+                             IsChecked="{x:Bind views:ListSettingsFlyout.Is(Shell.ListSettings.InvitesWholeProject), Mode=OneWay}"
+                             Checked="OnInviteWhereChosen" />
+                <TextBlock Text="{x:Bind views:ListSettingsFlyout.WholeProjectNote(Shell.ListSettings.ProjectName), Mode=OneWay}"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           TextWrapping="Wrap"
+                           Foreground="{ThemeResource AstridTextMuted}"
+                           Visibility="{x:Bind Shell.ListSettings.InvitesWholeProject, Mode=OneWay, Converter={StaticResource Visible}}" />
             </StackPanel>
             <!--
                 The reader's own agents (task 72241d08, web's MyListAgents): add one to this list, take
@@ -810,6 +934,10 @@
                 <Button x:Uid="leave_list" Content="Leave list"
                         Click="OnLeaveList"
                         Visibility="{x:Bind Shell.ListSettings.CanLeave, Mode=OneWay, Converter={StaticResource Visible}}" />
+                <Button x:Name="LeaveProjectButton"
+                        Content="{x:Bind settings:AgentsSection.Say('project_people.leave.action')}"
+                        Click="OnLeaveProject"
+                        Visibility="{x:Bind Shell.ListSettings.CanLeaveProject, Mode=OneWay, Converter={StaticResource Visible}}" />
             </StackPanel>
         </StackPanel>
 

@@ -57,7 +57,8 @@ public sealed partial class MessagesTests
     public void Every_message_has_its_words_task_56baf980()
     {
         var keys = typeof(Messages).GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(field => field.Name is not (nameof(Messages.Prefix) or nameof(Messages.FailurePrefix)))
+            .Where(field => field.Name is not (nameof(Messages.Prefix) or nameof(Messages.FailurePrefix)
+                or nameof(Messages.ProjectPeoplePrefix)))
             .Select(field => (string)field.GetRawConstantValue()!)
             .ToList();
         var resw = File.ReadAllText(Path.Combine(

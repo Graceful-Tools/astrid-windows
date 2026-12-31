@@ -24,9 +24,13 @@ public static class Messages
     /// </summary>
     public const string FailurePrefix = "failure.";
 
+    /// <summary>What marks one of the core's refusals about a project's people (task 4842c482).</summary>
+    public const string ProjectPeoplePrefix = "project_people.";
+
     /// <summary>Whether a drawn message is a key to look up, not a sentence to draw as it came.</summary>
     public static bool IsKey(string message) =>
         message.StartsWith(Prefix, StringComparison.Ordinal)
+        || message.StartsWith(ProjectPeoplePrefix, StringComparison.Ordinal)
         || message.StartsWith(FailurePrefix, StringComparison.Ordinal);
 
     /// <summary>

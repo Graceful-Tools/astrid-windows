@@ -794,6 +794,15 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Leave the open list's project, and stop showing the lists it gave (task 4842c482).</summary>
+    public async Task LeaveProjectAsync(CancellationToken cancellationToken = default)
+    {
+        if (await ListSettings.LeaveProjectAsync(cancellationToken))
+        {
+            await Sidebar.LoadAsync(cancellationToken);
+        }
+    }
+
     /// <summary>Hand the open list to another member and leave it — one call, then the sidebar redraws without it.</summary>
     public async Task TransferListOwnershipAsync(string newOwnerId, CancellationToken cancellationToken = default)
     {

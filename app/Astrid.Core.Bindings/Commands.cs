@@ -673,6 +673,50 @@ public static class Commands
     /// <summary>Leave a list somebody else owns.</summary>
     public static object LeaveList(string listId) => new WithListId("leaveList", listId);
 
+    // ── The people in a project (task 4842c482) ─────────────────────────────────────────────
+    //
+    // Every change is online only in the core and never journalled: it opens or closes every list
+    // in the project. The previews answer from the cache.
+
+    /// <summary>A project's people and pending invitations, asked of the server. Fails offline.</summary>
+    public static object RefreshProjectMembers(string projectId) =>
+        new WithProjectOnly("refreshProjectMembers", projectId);
+
+    /// <summary>Invite an address to the whole project; somebody with an account is in at once.</summary>
+    public static object InviteToProject(string projectId, string email, string role) =>
+        new ProjectInviteRequest("inviteToProject", projectId, email, role);
+
+    public static object SetProjectMemberRole(string projectId, string userId, string role) =>
+        new ProjectMemberRoleRequest("setProjectMemberRole", projectId, userId, role);
+
+    /// <summary>
+    /// Take somebody out of a project; <paramref name="alsoFromLists"/> takes their own seats on its
+    /// lists too, where the reader may. Show <see cref="PreviewProjectDeparture"/> first.
+    /// </summary>
+    public static object RemoveProjectMember(string projectId, string userId, bool alsoFromLists) =>
+        new RemoveProjectMemberRequest("removeProjectMember", projectId, userId, alsoFromLists);
+
+    public static object LeaveProject(string projectId) => new WithProjectOnly("leaveProject", projectId);
+
+    public static object SetProjectInvitationRole(string projectId, string invitationId, string role) =>
+        new ProjectInvitationRoleRequest("setProjectInvitationRole", projectId, invitationId, role);
+
+    public static object CancelProjectInvitation(string projectId, string invitationId) =>
+        new ProjectInvitationRequest("cancelProjectInvitation", projectId, invitationId);
+
+    /// <summary>Who gains and loses access if the list goes to a project, or with null, to none.</summary>
+    public static object PreviewListMove(string listId, string? projectId) =>
+        new SetListProjectRequest("previewListMove", listId, projectId);
+
+    /// <summary>What taking somebody out leaves them; with no person, what leaving means for the reader.</summary>
+    public static object PreviewProjectDeparture(string projectId, string? userId) =>
+        new ProjectDepartureRequest("previewProjectDeparture", projectId, userId);
+
+    /// <summary>
+    /// The server's whole flag answer, asked fresh. For a flag <see cref="Features"/> does not carry.
+    /// </summary>
+    public static object FeatureFlags() => new KindOnly("featureFlags");
+
     /// <summary>Who the owner may hand this list to. Four states, never a bare error.</summary>
     public static object EligibleNewOwners(string listId) => new WithListId("eligibleNewOwners", listId);
 
@@ -2030,6 +2074,44 @@ public static class Commands
     private sealed record ListGoalsRequest(
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("listId")] string ListId);
+
+    private sealed record WithProjectOnly(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId);
+
+    private sealed record ProjectInviteRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("email")] string Email,
+        [property: JsonPropertyName("role")] string Role);
+
+    private sealed record ProjectMemberRoleRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("userId")] string UserId,
+        [property: JsonPropertyName("role")] string Role);
+
+    private sealed record RemoveProjectMemberRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("userId")] string UserId,
+        [property: JsonPropertyName("alsoFromLists")] bool AlsoFromLists);
+
+    private sealed record ProjectInvitationRoleRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("invitationId")] string InvitationId,
+        [property: JsonPropertyName("role")] string Role);
+
+    private sealed record ProjectInvitationRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("invitationId")] string InvitationId);
+
+    private sealed record ProjectDepartureRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("projectId")] string ProjectId,
+        [property: JsonPropertyName("userId")] string? UserId);
 
     private sealed record SetListProjectRequest(
         [property: JsonPropertyName("kind")] string Kind,

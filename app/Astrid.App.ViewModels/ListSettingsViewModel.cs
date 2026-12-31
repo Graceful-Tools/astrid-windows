@@ -21,7 +21,7 @@ namespace Astrid.App.ViewModels;
 /// have it.
 /// </para>
 /// </remarks>
-public sealed class ListSettingsViewModel : ObservableObject
+public sealed partial class ListSettingsViewModel : ObservableObject
 {
     private readonly IAstridCore _core;
     private string _listId = string.Empty;
@@ -352,6 +352,12 @@ public sealed class ListSettingsViewModel : ObservableObject
     {
         if (projectId == ProjectId)
         {
+            return false;
+        }
+        if (!await MayMoveAsync(projectId, cancellationToken))
+        {
+            // The picker already shows what was chosen; this puts back the project the list is in.
+            Raise(nameof(SelectedProject));
             return false;
         }
         var response = await _core.CallAsync(Commands.SetListProject(ListId, projectId), cancellationToken);
@@ -1301,6 +1307,7 @@ public sealed class ListSettingsViewModel : ObservableObject
         if (ListId != listId)
         {
             ShowOwnAgents([]);
+            InvitesWholeProject = false;
         }
         ListId = listId;
         IsLoading = true;
@@ -1323,6 +1330,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             {
                 NeedsSignIn = true;
             }
+            await LoadProjectPeopleAsync(cancellationToken);
             await LoadOwnAgentsAsync(cancellationToken);
             await LoadImageAsync(cancellationToken);
             await LoadProjectAsync(cancellationToken);
@@ -1377,6 +1385,7 @@ public sealed class ListSettingsViewModel : ObservableObject
             Replace(Members, settings.Members
                 .Select(member => new ListMemberRow(member, settings.CanManageMembers))
                 .ToList());
+            ApplyRoster(settings);
             RefreshLayout();
         }
     }

@@ -614,6 +614,41 @@ internal static class Seeds
         transaction.Commit();
     }
 
+    internal const string RosterListName = "Design";
+    internal const string RosterOtherListName = "Budget";
+
+    /// <summary>
+    /// The reader's project Apollo with two lists (task 4842c482). Cathy is in the project and an
+    /// admin of Design; Dana is in the project only; Sam is on Design only.
+    /// </summary>
+    internal static void ProjectWithPeople(string cachePath)
+    {
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        Execute(connection,
+            "INSERT OR REPLACE INTO metadata (key, value) VALUES ('account.current-user', $json)",
+            ("$json", $$"""{"id":"{{OwnerId}}","name":"Smoke Tester","email":"smoke@example.com"}"""));
+        const string cathy = """{"id":"cathy","name":"Cathy Reed","email":"cathy@example.com"}""";
+        const string dana = """{"id":"dana","name":"Dana Cole","email":"dana@example.com"}""";
+        const string sam = """{"id":"sam","name":"Sam Ortiz","email":"sam@example.com"}""";
+        var owner = $$"""{"id":"{{OwnerId}}","name":"Smoke Tester"}""";
+        Execute(connection,
+            "INSERT OR REPLACE INTO projects (id, name, json) VALUES ('p1', 'Apollo', $json)",
+            ("$json", $$"""{"id":"p1","name":"Apollo","ownerId":"{{OwnerId}}","owner":{{owner}},"members":[{"userId":"cathy","role":"member","user":{{cathy}}},{"userId":"dana","role":"member","user":{{dana}}}]}"""));
+        foreach (var (id, name, seats) in new[]
+        {
+            ("l1", RosterListName, $$"""{"userId":"cathy","role":"admin","user":{{cathy}}},{"userId":"sam","role":"member","user":{{sam}}}"""),
+            ("l2", RosterOtherListName, ""),
+        })
+        {
+            Execute(connection,
+                "INSERT OR REPLACE INTO lists (id, name, project_id, json) VALUES ($id, $name, 'p1', $json)",
+                ("$id", id),
+                ("$name", name),
+                ("$json", $$"""{"id":"{{id}}","name":"{{name}}","projectId":"p1","ownerId":"{{OwnerId}}","owner":{{owner}},"privacy":"SHARED","listMembers":[{{seats}}]}"""));
+        }
+    }
+
     internal const string EmptyProjectListName = "Launch plan";
     internal const string HiddenProjectListName = "Launch tasks";
     internal const string ReadOnlyProjectListName = "Sam's plan";

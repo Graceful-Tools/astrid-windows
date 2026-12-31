@@ -112,6 +112,7 @@ public sealed partial class ListSettingsFlyout : UserControl
     private void OnLoaded(object sender, RoutedEventArgs args)
     {
         Shell.ListSettings.PropertyChanged += OnListSettingsChanged;
+        Shell.ListSettings.ConfirmMove = ConfirmMoveAsync;
         RebuildTabs();
         ShowRecentlyCompletedDate();
     }
@@ -703,7 +704,7 @@ public sealed partial class ListSettingsFlyout : UserControl
 
     private async void OnInvite(object sender, RoutedEventArgs args)
     {
-        if (await Shell.ListSettings.InviteAsync(InviteBox.Text))
+        if (await Shell.ListSettings.InviteTypedAsync(InviteBox.Text))
         {
             InviteBox.Text = string.Empty;
         }
@@ -716,7 +717,7 @@ public sealed partial class ListSettingsFlyout : UserControl
             return;
         }
         args.Handled = true;
-        if (await Shell.ListSettings.InviteAsync(InviteBox.Text))
+        if (await Shell.ListSettings.InviteTypedAsync(InviteBox.Text))
         {
             InviteBox.Text = string.Empty;
         }
@@ -754,6 +755,179 @@ public sealed partial class ListSettingsFlyout : UserControl
     private async void OnLeaveList(object sender, RoutedEventArgs args)
     {
         await Shell.LeaveListAsync();
+    }
+
+    // ── The people in the list's project (task 4842c482) ────────────────────────────────────
+    //
+    // Which roles a menu offers and what a dialog names are the core's; this words and sends them.
+
+    internal static string AdminOnList => Strings.Get("project_people.admin_on_list");
+
+    internal static string OptionsFor(string name) => Strings.Get("picker.options_for", name);
+
+    /// <summary>Somebody on this list alone is not told the project's name, so the group is just "Project".</summary>
+    internal static string FromProject(string project) => project.Length > 0
+        ? Strings.Get("project_people.group.from_project", project)
+        : Strings.Get("list_settings.row.project");
+
+    internal static string WholeProjectNote(string project) =>
+        Strings.Get("project_people.add.whole_project_note", project);
+
+    internal static bool? Is(bool value) => value;
+
+    internal static bool? Not(bool value) => !value;
+
+    private void OnInviteWhereChosen(object sender, RoutedEventArgs args) =>
+        Shell.ListSettings.InvitesWholeProject = ReferenceEquals(sender, InviteWholeProject);
+
+    private void OnRosterOptions(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { Tag: RosterRow row } button)
+        {
+            return;
+        }
+        var settings = Shell.ListSettings;
+        var menu = new MenuFlyout();
+        AddRoles(menu, row.Person.ProjectRoleChoices, row.Person.ProjectRole,
+            role => settings.SetProjectRoleAsync(row.UserId, role));
+        var listChoices = row.Person.ListRoleChoices;
+        if (row.IsFromProject && listChoices.Count > 0)
+        {
+            // A project member is a member of every list; on this one they can be an admin as well.
+            Separate(menu);
+            var admin = new ToggleMenuFlyoutItem { Text = AdminOnList, IsChecked = row.IsAdminOnList };
+            admin.Click += async (_, _) => await settings.ChooseListRoleAsync(
+                row.UserId, listChoices.First(choice => choice.Seat is null == row.IsAdminOnList));
+            menu.Items.Add(admin);
+        }
+        else
+        {
+            AddRoles(menu, listChoices.Select(choice => choice.Role), row.Person.ListRole,
+                role => settings.ChooseListRoleAsync(row.UserId, listChoices.First(choice => choice.Role == role)));
+        }
+        if (row.Person.CanRemoveFromProject)
+        {
+            Separate(menu);
+            var remove = new MenuFlyoutItem { Text = Strings.Get("project_people.remove.action", row.ProjectName) };
+            remove.Click += async (_, _) => await RemoveFromProjectAsync(row);
+            menu.Items.Add(remove);
+        }
+        menu.ShowAt(button);
+    }
+
+    private void OnInvitationOptions(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { Tag: ProjectInvitationRow row } button)
+        {
+            return;
+        }
+        var menu = new MenuFlyout();
+        AddRoles(menu, ["member", "admin"], row.Invitation.Role,
+            role => Shell.ListSettings.SetProjectInvitationRoleAsync(row.Id, role));
+        Separate(menu);
+        var cancel = new MenuFlyoutItem { Text = Strings.Get("actions.remove") };
+        cancel.Click += async (_, _) => await Shell.ListSettings.CancelProjectInvitationAsync(row.Id);
+        menu.Items.Add(cancel);
+        menu.ShowAt(button);
+    }
+
+    private static void AddRoles(MenuFlyout menu, IEnumerable<string> roles, string? current, Func<string, Task> choose)
+    {
+        foreach (var role in roles)
+        {
+            var item = new RadioMenuFlyoutItem { Text = Strings.Get($"role.{role}"), IsChecked = role == current };
+            if (role != current)
+            {
+                item.Click += async (_, _) => await choose(role);
+            }
+            menu.Items.Add(item);
+        }
+    }
+
+    private static void Separate(MenuFlyout menu)
+    {
+        if (menu.Items.Count > 0)
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+        }
+    }
+
+    /// <summary>Take somebody out of the project, once the lists they lose and keep have been read.</summary>
+    private async Task RemoveFromProjectAsync(RosterRow row)
+    {
+        if (await Shell.ListSettings.PreviewDepartureAsync(row.UserId) is not { } departure)
+        {
+            return;
+        }
+        var alsoFromLists = new CheckBox { Content = Strings.Get("project_people.remove.also_from_lists") };
+        var action = Strings.Get("project_people.remove.action", row.ProjectName);
+        if (await AskAsync(action, action,
+            Line(row.DisplayName),
+            Named("project_people.remove.loses_lists", departure.Loses),
+            Named("project_people.remove.still_on", departure.AlsoRemovable),
+            departure.AlsoRemovable.Count > 0 ? alsoFromLists : null,
+            Named("project_people.remove.not_removed", departure.NotRemovable)))
+        {
+            await Shell.ListSettings.RemoveFromProjectAsync(row.UserId, alsoFromLists.IsChecked == true);
+        }
+    }
+
+    private async void OnLeaveProject(object sender, RoutedEventArgs args)
+    {
+        if (await Shell.ListSettings.PreviewDepartureAsync(null) is { } departure
+            && await AskAsync(Strings.Get("project_people.leave.action"), Strings.Get("project_people.leave.action"),
+                Line(Shell.ListSettings.ProjectName),
+                Named("project_people.leave.still_on", departure.StillOnLists)))
+        {
+            await Shell.LeaveProjectAsync();
+        }
+    }
+
+    /// <summary>Who gains and who loses access, before the list changes project.</summary>
+    private Task<bool> ConfirmMoveAsync(AccessChange change) => AskAsync(
+        Strings.Get("list_settings.row.project"), Strings.Get("actions.move"),
+        People("project_people.move.gain_access", change.Gains, change.NamesShown),
+        People("project_people.move.lose_access", change.Loses, change.NamesShown));
+
+    private static TextBlock Line(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
+
+    private static TextBlock? Named(string key, IReadOnlyList<DepartureList> lists) =>
+        lists.Count == 0 ? null : Line(Strings.Get(key, string.Join(", ", lists.Select(list => list.Name))));
+
+    /// <summary>"Ann, Bob, Cy and 4 more". Somebody the core has no name for is counted, not named.</summary>
+    private static TextBlock? People(string key, IReadOnlyList<AccessPerson> people, int shown)
+    {
+        if (people.Count == 0)
+        {
+            return null;
+        }
+        var names = people.Select(person => person.User?.Name).Where(name => !string.IsNullOrWhiteSpace(name))
+            .Take(shown).ToList();
+        var rest = people.Count - names.Count;
+        var named = string.Join(", ", names);
+        return Line(Strings.Get(key, rest == 0 ? named
+            : names.Count == 0 ? rest.ToString(System.Globalization.CultureInfo.CurrentCulture)
+            : Strings.Get("project_people.names_and_more", named, rest)));
+    }
+
+    /// <summary>One question, with Cancel as the answer Enter gives.</summary>
+    private async Task<bool> AskAsync(string title, string yes, params UIElement?[] lines)
+    {
+        var body = new StackPanel { Spacing = 8 };
+        foreach (var line in lines.OfType<UIElement>())
+        {
+            body.Children.Add(line);
+        }
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Content.XamlRoot,
+            Title = title,
+            Content = body,
+            PrimaryButtonText = yes,
+            CloseButtonText = Strings.Get("common.cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
     /// <summary>Ask who the list may be handed to, every time the control opens: the roster moves.</summary>

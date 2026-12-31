@@ -2087,6 +2087,137 @@ public sealed record ListSettings
     [JsonPropertyName("currentUserId")] public string? CurrentUserId { get; init; }
 
     [JsonPropertyName("members")] public IReadOnlyList<ListMember> Members { get; init; } = [];
+
+    /// <summary>
+    /// Everybody on the list, once each, in the Membership tab's two groups (task 4842c482).
+    /// <see cref="Members"/> stays the list's own seats.
+    /// </summary>
+    [JsonPropertyName("roster")] public ListRoster? Roster { get; init; }
+}
+
+/// <summary>
+/// Who is on a list: those there through its project, then those only on this list (task 4842c482,
+/// astrid-web's PROJECT_MEMBERSHIP.md). The groups, the roles and what the reader may do are the core's.
+/// </summary>
+public sealed record ListRoster
+{
+    [JsonPropertyName("projectName")] public string? ProjectName { get; init; }
+
+    [JsonPropertyName("fromProject")] public IReadOnlyList<RosterPerson> FromProject { get; init; } = [];
+
+    [JsonPropertyName("onlyOnList")] public IReadOnlyList<RosterPerson> OnlyOnList { get; init; } = [];
+
+    [JsonPropertyName("canAddToList")] public bool CanAddToList { get; init; }
+
+    [JsonPropertyName("canAddToProject")] public bool CanAddToProject { get; init; }
+
+    /// <summary>What Leave means for the reader: <c>list</c>, <c>project</c>, or null for neither.</summary>
+    [JsonPropertyName("leave")] public string? Leave { get; init; }
+}
+
+/// <summary>One person on a list, and what the reader may do to them.</summary>
+public sealed record RosterPerson
+{
+    [JsonPropertyName("userId")] public string UserId { get; init; } = string.Empty;
+
+    /// <summary>What they can do on this list: the higher of the two below.</summary>
+    [JsonPropertyName("role")] public string? Role { get; init; }
+
+    [JsonPropertyName("projectRole")] public string? ProjectRole { get; init; }
+
+    /// <summary>The role of their own seat on this list, when they have one.</summary>
+    [JsonPropertyName("listRole")] public string? ListRole { get; init; }
+
+    /// <summary>Their own seat gives them more than the project does.</summary>
+    [JsonPropertyName("adminOnList")] public bool AdminOnList { get; init; }
+
+    [JsonPropertyName("listRoleChoices")] public IReadOnlyList<ListRoleChoice> ListRoleChoices { get; init; } = [];
+
+    /// <summary>May the reader take them off this list? Never somebody here through the project.</summary>
+    [JsonPropertyName("canRemove")] public bool CanRemove { get; init; }
+
+    [JsonPropertyName("projectRoleChoices")] public IReadOnlyList<string> ProjectRoleChoices { get; init; } = [];
+
+    [JsonPropertyName("canRemoveFromProject")] public bool CanRemoveFromProject { get; init; }
+
+    /// <summary>The core leaves the address out where the reader may not see it.</summary>
+    [JsonPropertyName("user")] public UserSummary? User { get; init; }
+
+    [JsonPropertyName("initials")] public string Initials { get; init; } = string.Empty;
+}
+
+/// <summary>A role somebody can be given on one list, and the seat that gives it; null for no seat.</summary>
+public sealed record ListRoleChoice
+{
+    [JsonPropertyName("role")] public string Role { get; init; } = string.Empty;
+
+    [JsonPropertyName("seat")] public string? Seat { get; init; }
+}
+
+/// <summary>A project's people as <c>projectMembers</c> answers them, as far as this shell draws them.</summary>
+public sealed record ProjectPeople
+{
+    [JsonPropertyName("projectId")] public string ProjectId { get; init; } = string.Empty;
+
+    [JsonPropertyName("canManage")] public bool CanManage { get; init; }
+
+    /// <summary>Not accepted yet; empty for a reader who may not manage the project.</summary>
+    [JsonPropertyName("invitations")] public IReadOnlyList<ProjectInvitation> Invitations { get; init; } = [];
+}
+
+/// <summary>An invitation to a project, waiting to be accepted.</summary>
+public sealed record ProjectInvitation
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    [JsonPropertyName("email")] public string Email { get; init; } = string.Empty;
+
+    [JsonPropertyName("role")] public string Role { get; init; } = string.Empty;
+}
+
+/// <summary>Who gains and who loses access when a list changes project.</summary>
+public sealed record AccessChange
+{
+    [JsonPropertyName("gains")] public IReadOnlyList<AccessPerson> Gains { get; init; } = [];
+
+    [JsonPropertyName("loses")] public IReadOnlyList<AccessPerson> Loses { get; init; } = [];
+
+    /// <summary>How many to name before counting the rest.</summary>
+    [JsonPropertyName("namesShown")] public int NamesShown { get; init; }
+}
+
+public sealed record AccessPerson
+{
+    [JsonPropertyName("userId")] public string UserId { get; init; } = string.Empty;
+
+    [JsonPropertyName("user")] public UserSummary? User { get; init; }
+}
+
+/// <summary>What somebody going out of a project loses and keeps, by list.</summary>
+public sealed record ProjectDeparture
+{
+    [JsonPropertyName("loses")] public IReadOnlyList<DepartureList> Loses { get; init; } = [];
+
+    [JsonPropertyName("stillOnLists")] public IReadOnlyList<DepartureList> StillOnLists { get; init; } = [];
+
+    /// <summary>Of those, the ones "Remove from those too" covers.</summary>
+    [JsonPropertyName("alsoRemovable")] public IReadOnlyList<DepartureList> AlsoRemovable { get; init; } = [];
+
+    [JsonPropertyName("notRemovable")] public IReadOnlyList<DepartureList> NotRemovable { get; init; } = [];
+}
+
+public sealed record DepartureList
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+
+    [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
+}
+
+/// <summary>The server's whole flag answer, asked fresh.</summary>
+public sealed record FeatureFlagsAnswer
+{
+    [JsonPropertyName("features")] public IReadOnlyDictionary<string, bool> Features { get; init; } =
+        new Dictionary<string, bool>();
 }
 
 /// <summary>
