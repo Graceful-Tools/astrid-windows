@@ -210,6 +210,11 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         Sidebar.Projects.CollectionChanged += (_, _) => Raise(nameof(HeaderTitle));
         Board.PropertyChanged += (_, args) =>
         {
+            if (args.PropertyName == nameof(BoardViewModel.HasBoard))
+            {
+                // Now, not when the load ends: it goes on to read the goals over the network.
+                Raise(nameof(ShowsNoBoardNotice));
+            }
             if (args.PropertyName != nameof(BoardViewModel.ExpandedTaskId))
             {
                 return;

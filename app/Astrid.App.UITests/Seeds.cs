@@ -510,6 +510,29 @@ internal static class Seeds
             ("$json", $$"""{"id":"{{OwnerId}}","name":"Smoke Tester","email":"smoke@example.com"}"""));
     }
 
+    internal const string PrivateBoardListName = "Sprint plan";
+
+    /// <summary>
+    /// One private list of Sam's that the reader is a member of, on a project they are not in and
+    /// so were never sent (task feec1551).
+    /// </summary>
+    internal static void PrivateListOnABoard(string cachePath)
+    {
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        Execute(connection,
+            "INSERT OR REPLACE INTO metadata (key, value) VALUES ('account.current-user', $json)",
+            ("$json", $$"""{"id":"{{OwnerId}}","name":"Smoke Tester","email":"smoke@example.com"}"""));
+        Execute(connection,
+            "INSERT OR REPLACE INTO lists (id, name, project_id, json) VALUES ('l1', $name, 'p1', $json)",
+            ("$name", PrivateBoardListName),
+            ("$json", PrivateBoardList(PrivateBoardListName)));
+    }
+
+    /// <summary>That list as the server sends it. <paramref name="more"/> is further fields, such as its columns.</summary>
+    internal static string PrivateBoardList(string name, string more = "") =>
+        $$"""{"id":"l1","name":"{{name}}","projectId":"p1","ownerId":"sam","privacy":"SHARED","listMembers":[{"userId":"{{OwnerId}}","role":"member"}]{{more}}}""";
+
     /// <summary>What the reader said, and what somebody else said — the two bubble grounds.</summary>
     internal const string MineSaid = "Mine reads on both";
 

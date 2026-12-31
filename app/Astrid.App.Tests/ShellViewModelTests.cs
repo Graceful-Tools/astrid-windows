@@ -520,6 +520,37 @@ public sealed class ShellViewModelTests
     }
 
     /// <summary>
+    /// The notice that a list has no board goes when its board is drawn, not when everything read
+    /// after it has answered (task feec1551). The goals are read over the network, so with no
+    /// connection the notice stayed behind the columns until that read gave up.
+    /// </summary>
+    [Fact]
+    public async Task The_no_board_notice_goes_as_soon_as_the_board_is_drawn_task_feec1551()
+    {
+        var core = StartedCoreWith(Lists(("p1", "Launch", "proj-1")))
+            .AnswerOk("board", BoardWith("t1"))
+            .AnswerOk("getListGoals", new { })
+            .Hold("getListGoals");
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        var drawn = new List<bool>();
+        shell.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ShellViewModel.ShowsNoBoardNotice))
+            {
+                drawn.Add(shell.ShowsNoBoardNotice);
+            }
+        };
+
+        var opening = shell.ShowBoardAsync(true);
+
+        Assert.False(opening.IsCompleted, "the goals are still being read");
+        Assert.False(drawn.Last(), "the notice is still drawn behind the board");
+        core.Release("getListGoals");
+        await opening;
+    }
+
+    /// <summary>
     /// Opening another list that HAS a board draws that list's cards (task 7e802a6e).
     /// </summary>
     /// <remarks>

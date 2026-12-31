@@ -26,7 +26,7 @@ namespace Astrid.App.UITests;
 /// </remarks>
 public sealed class AstridApp : IDisposable
 {
-    private readonly Process _process;
+    private Process _process;
 
     private AstridApp(Process process, string dataDirectory, AutomationElement window)
     {
@@ -37,7 +37,7 @@ public sealed class AstridApp : IDisposable
 
     public string DataDirectory { get; }
 
-    public AutomationElement Window { get; }
+    public AutomationElement Window { get; private set; }
 
     /// <summary>Where the crash log would be, if the app wrote one.</summary>
     /// <remarks>
@@ -104,6 +104,20 @@ public sealed class AstridApp : IDisposable
             app.Invoke("Got it");
         }
         return app;
+    }
+
+    /// <summary>
+    /// Close the app and start it again on the same data, for what has to outlive a start
+    /// (task feec1551). A stopped <paramref name="server"/> is a start with no connection; it still
+    /// has to be named, because the cache file is the server's.
+    /// </summary>
+    public void Restart(StubServer? server = null)
+    {
+        _process.Kill();
+        _process.WaitForExit(5000);
+        _process.Dispose();
+        (_process, Window) = Start(DataDirectory, null, server);
+        Thread.Sleep(1500);
     }
 
     /// <summary>
