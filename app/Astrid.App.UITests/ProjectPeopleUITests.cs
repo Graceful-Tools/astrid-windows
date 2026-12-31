@@ -30,9 +30,9 @@ public sealed class ProjectPeopleUITests
              "invitations":[{"id":"i1","email":"new@example.com","role":"admin"}],"canManage":true}
             """);
 
-    private static AstridApp OpenMembers(StubServer? server, string list, System.Action<string> seed)
+    private static AstridApp OpenMembers(StubServer? server, string list, System.Action<string> seed, bool flag = true)
     {
-        var app = AstridApp.Launch(signedIn: true, seed: seed, server: server);
+        var app = AstridApp.Launch(signedIn: true, seed: flag ? seed + Seeds.ProjectMembersFlag : seed, server: server);
         Thread.Sleep(1200);
         app.Select(list);
         app.Invoke("List settings");
@@ -139,11 +139,58 @@ public sealed class ProjectPeopleUITests
         Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
     }
 
-    /// <summary>With the server's flag off, or no server at all, the tab is as it was.</summary>
+    /// <summary>The flag is kept on the device, so a start with no connection draws the groups.</summary>
+    [Fact]
+    public void Started_offline_the_two_groups_are_drawn_task_e46be642()
+    {
+        using var app = OpenMembers(null, Seeds.RosterListName, Seeds.ProjectWithPeople);
+
+        Sees(app, "From Apollo");
+        Sees(app, "Dana Cole");
+        Sees(app, "Only on this list");
+        Picture(app, "project-people-offline");
+        Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
+    }
+
+    /// <summary>
+    /// Somebody added on another device appears on the open tab from the live event alone. The app is
+    /// told over the stream; nothing here is pressed.
+    /// </summary>
+    [Fact]
+    public void Somebody_added_elsewhere_appears_on_the_open_tab_task_e46be642()
+    {
+        using var server = Server().Live();
+        using var app = OpenMembers(server, Seeds.RosterListName, Seeds.ProjectWithPeople);
+        Sees(app, "Dana Cole");
+        Assert.False(app.Sees("Eli Park", 300));
+
+        server.Route("/api/v1/projects", """
+                {"projects":[{"id":"p1","name":"Apollo","ownerId":"u-smoke","members":[
+                  {"userId":"cathy","role":"member","user":{"id":"cathy","name":"Cathy Reed"}},
+                  {"userId":"dana","role":"member","user":{"id":"dana","name":"Dana Cole"}},
+                  {"userId":"eli","role":"member","user":{"id":"eli","name":"Eli Park"}}]}]}
+                """)
+            .Route("/api/v1/projects/p1/members", """
+                {"members":[
+                  {"user":{"id":"u-smoke","name":"Smoke Tester"},"role":"owner"},
+                  {"user":{"id":"cathy","name":"Cathy Reed"},"role":"member"},
+                  {"user":{"id":"dana","name":"Dana Cole"},"role":"member"},
+                  {"user":{"id":"eli","name":"Eli Park"},"role":"member"}],
+                 "invitations":[],"canManage":true}
+                """);
+        server.Say("""{"type":"project_member_added","data":{"projectId":"p1","userId":"eli","listIds":["l1","l2"]}}""");
+
+        Sees(app, "Eli Park");
+        Assert.False(app.Sees("new@example.com", 500), "the accepted invitation is still drawn as pending");
+        Picture(app, "project-people-live");
+        Assert.False(File.Exists(app.CrashLogPath), "the app wrote a crash log");
+    }
+
+    /// <summary>With the server's flag off, or never asked for, the tab is as it was.</summary>
     [Fact]
     public void Without_the_flag_the_tab_is_as_it_was_task_4842c482()
     {
-        using var app = OpenMembers(null, Seeds.RosterListName, Seeds.ProjectWithPeople);
+        using var app = OpenMembers(null, Seeds.RosterListName, Seeds.ProjectWithPeople, flag: false);
 
         Sees(app, "Shared with");
         Sees(app, "Sam Ortiz");

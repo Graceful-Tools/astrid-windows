@@ -740,6 +740,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         {
             return;
         }
+        ListSettings.IsOpen = true;
         await ListSettings.LoadAsync(Tasks.ListId, cancellationToken);
         // Membership is the one screen that reaches the network on its own, so it is usually the
         // first to notice an expired session. That belongs on the sign-in screen, not in a red line
@@ -1728,6 +1729,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 // too: the core refreshed them with the pass.
                 await Notifications.RefreshAsync(cancellationToken);
                 await LoadFeaturesAsync(cancellationToken);
+                await ListSettings.RereadPeopleAsync(cancellationToken);
                 await FetchPublicCatalogueOnceAsync(cancellationToken);
             }
             await RefreshOutboxAsync(cancellationToken);
@@ -1899,12 +1901,14 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         Goals = 1 << 11,
         /// <summary>The person's own computer took, answered or let go of a message (task b3ac35c9).</summary>
         ChatComputer = 1 << 12,
+        /// <summary>The people in List settings, while it is open (task e46be642).</summary>
+        People = 1 << 13,
 
         /// <summary>
         /// Everything on screen, for a change that brought work in without saying — or without
         /// being able to say — exactly what moved.
         /// </summary>
-        CatchUp = Sidebar | Tasks | Board | ProjectBoard | Detail | Outbox,
+        CatchUp = Sidebar | Tasks | Board | ProjectBoard | Detail | Outbox | People,
     }
 
     /// <summary>
@@ -2034,6 +2038,10 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
                 return Pending.Sidebar
                     | (notification.Id is null || notification.Id == Board.ListId
                         ? Pending.Board
+                        : Pending.None)
+                    // Somebody who is only on this list hears of its project's people this way.
+                    | (notification.Id is null || notification.Id == ListSettings.ListId
+                        ? Pending.People
                         : Pending.None);
             case "chat":
                 return Pending.Chat;
@@ -2140,6 +2148,10 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         if (pending.HasFlag(Pending.Detail) && Detail.IsOpen)
         {
             await Detail.ReloadAsync();
+        }
+        if (pending.HasFlag(Pending.People))
+        {
+            await ListSettings.RereadPeopleAsync();
         }
         if (pending.HasFlag(Pending.Chat) && IsChatOpen)
         {

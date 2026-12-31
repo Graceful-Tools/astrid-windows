@@ -199,12 +199,6 @@ const NOT_BOUND: &[(&str, &str)] = &[
          does not offer either.",
     ),
     (
-        "projectMembers",
-        "A project's people from the cache. The Membership tab draws them from `listMembers`' \
-         `roster`, which is cached too, and asks `refreshProjectMembers` for the one thing that \
-         does not carry: the invitations not accepted yet (task 4842c482).",
-    ),
-    (
         "signInWithGoogle",
         "Signs in with the ID token Android's own Google sheet hands the app. Windows has no such \
          sheet: signing in here is the browser hand-off, `beginSignIn` and `completeSignIn`.",
@@ -346,6 +340,12 @@ const NOT_BOUND: &[(&str, &str)] = &[
          where the surface actually asks it; `agents` covers the hub. The flag that narrows this \
          to what the server runs itself picks iOS's DEFAULT ASSISTANT (AITD-297), and this shell \
          has no such setting for the answer to land in.",
+    ),
+    (
+        "featureFlags",
+        "The server's whole flag answer, fetched fresh, with the version a `featureFlagsUpdated` \
+         frame is compared against. This shell reads `features`, the cached projection, which is \
+         the question a view has, and that read answers offline where this one fails.",
     ),
     (
         "sendVerification",

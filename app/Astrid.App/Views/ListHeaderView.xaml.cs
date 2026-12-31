@@ -152,6 +152,8 @@ public sealed partial class ListHeaderView : UserControl
             Shell.ListSettings.LoadAgentOptionsAsync());
     }
 
+    private void OnListSettingsClosed(object sender, object args) => Shell.ListSettings.IsOpen = false;
+
     // ── The board ────────────────────────────────────────────────────────────────────────────
 
     private async void OnToggleBoard(object sender, RoutedEventArgs args)

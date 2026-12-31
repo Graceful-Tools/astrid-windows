@@ -246,7 +246,7 @@
                     Content="&#xE713;"
                     FontFamily="{ThemeResource SymbolThemeFontFamily}">
                 <Button.Flyout>
-                    <Flyout Opening="OnListSettingsOpening">
+                    <Flyout Opening="OnListSettingsOpening" Closed="OnListSettingsClosed">
                         <views:ListSettingsFlyout x:Name="ListSettings" />
                     </Flyout>
                 </Button.Flyout>

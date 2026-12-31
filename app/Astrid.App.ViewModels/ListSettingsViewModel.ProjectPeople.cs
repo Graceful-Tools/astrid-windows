@@ -14,12 +14,16 @@ namespace Astrid.App.ViewModels;
 /// </remarks>
 public sealed partial class ListSettingsViewModel
 {
-    private const string ProjectMembersFlag = "project_members";
+    /// <summary>The flag as the core keeps it for the signed-in account, read with every load.</summary>
+    private bool _projectPeopleOn;
 
-    /// <summary>Whose account the server said the flag is on for; null until it has.</summary>
-    private string? _projectPeopleFor;
+    /// <summary>The core's last answer that was drawn, so one that says the same redraws nothing.</summary>
+    private string? _drawnAnswer;
     private bool _invitesWholeProject;
     private ListRoster? _roster;
+
+    /// <summary>Whether List settings is on screen, so a change made elsewhere is read into it.</summary>
+    public bool IsOpen { get; set; }
 
     /// <summary>The people in the list's project, each once, whether or not they have a seat here too.</summary>
     public ObservableCollection<RosterRow> FromProject { get; } = [];
@@ -30,10 +34,8 @@ public sealed partial class ListSettingsViewModel
     /// <summary>Invitations to the project not accepted yet, for those who may manage it.</summary>
     public ObservableCollection<ProjectInvitationRow> ProjectInvitations { get; } = [];
 
-    private bool ProjectPeopleOn => _projectPeopleFor is { } user && user == _settings?.CurrentUserId;
-
     /// <summary>Whether the two groups are drawn, instead of the list's own members.</summary>
-    public bool ShowsProjectPeople => ProjectPeopleOn && _roster is { FromProject.Count: > 0 };
+    public bool ShowsProjectPeople => _projectPeopleOn && _roster is { FromProject.Count: > 0 };
 
     public bool ShowsOnlyOnList => ShowsProjectPeople && OnlyOnList.Count > 0;
 
@@ -81,39 +83,84 @@ public sealed partial class ListSettingsViewModel
         Raise(nameof(InvitesWholeProject));
     }
 
-    /// <summary>
-    /// Whether the server has this turned on, then the project's invitations. The flag is asked until
-    /// it is on and then remembered, so the groups are still drawn when the connection goes.
-    /// </summary>
-    private async Task LoadProjectPeopleAsync(CancellationToken cancellationToken)
+    /// <summary>Whether the two groups may be drawn. The core keeps the flag, so this answers offline.</summary>
+    private async Task ReadProjectPeopleFlagAsync(CancellationToken cancellationToken)
+    {
+        var response = await _core.CallAsync(Commands.Features(), cancellationToken);
+        if (response.Ok && response.Read<Features>() is { } features)
+        {
+            var on = features.ProjectMembers == true;
+            if (on != _projectPeopleOn)
+            {
+                _projectPeopleOn = on;
+                RaiseProjectPeople();
+            }
+        }
+    }
+
+    /// <summary>The project's pending invitations: the server's, or without it the last ones known.</summary>
+    private async Task LoadInvitationsAsync(bool ask, CancellationToken cancellationToken)
     {
         var projectId = ProjectId;
-        if (string.IsNullOrEmpty(projectId))
+        if (string.IsNullOrEmpty(projectId) || !CanAddToProject)
         {
-            Replace(ProjectInvitations, []);
+            ShowInvitations([]);
             return;
         }
-        if (!ProjectPeopleOn)
+        var people = ask ? await _core.CallAsync(Commands.RefreshProjectMembers(projectId), cancellationToken) : null;
+        if (people is not { Ok: true })
         {
-            var flags = await _core.CallAsync(Commands.FeatureFlags(), cancellationToken);
-            _projectPeopleFor = flags.Ok
-                && flags.Read<FeatureFlagsAnswer>()?.Features.GetValueOrDefault(ProjectMembersFlag) == true
-                    ? _settings?.CurrentUserId
-                    : null;
-            RaiseProjectPeople();
+            people = await _core.CallAsync(Commands.ProjectMembers(projectId), cancellationToken);
         }
-        if (!CanAddToProject)
-        {
-            Replace(ProjectInvitations, []);
-            return;
-        }
-        var people = await _core.CallAsync(Commands.RefreshProjectMembers(projectId), cancellationToken);
         if (people.Ok && ProjectId == projectId)
         {
-            Replace(ProjectInvitations, (people.Read<ProjectPeople>()?.Invitations ?? [])
-                .Select(invitation => new ProjectInvitationRow(invitation))
-                .ToList());
+            ShowInvitations(people.Read<ProjectPeople>()?.Invitations ?? []);
         }
+    }
+
+    private void ShowInvitations(IReadOnlyList<ProjectInvitation> invitations)
+    {
+        var rows = invitations.Select(invitation => new ProjectInvitationRow(invitation)).ToList();
+        if (!rows.SequenceEqual(ProjectInvitations))
+        {
+            Replace(ProjectInvitations, rows);
+        }
+    }
+
+    /// <summary>
+    /// Read the people again after a change made elsewhere (task e46be642). The core has fetched them
+    /// by the time it says so, so this reads the cache alone.
+    /// </summary>
+    /// <remarks>
+    /// Only the people, and only when they moved: this can come at any moment, and drawing the rest
+    /// again would put back a name being typed or close a menu somebody has open.
+    /// </remarks>
+    public async Task RereadPeopleAsync(CancellationToken cancellationToken = default)
+    {
+        var listId = ListId;
+        if (!IsOpen || string.IsNullOrEmpty(listId))
+        {
+            return;
+        }
+        await ReadProjectPeopleFlagAsync(cancellationToken);
+        var response = await _core.CallAsync(Commands.ListMembers(listId), cancellationToken);
+        if (!IsOpen || ListId != listId)
+        {
+            return;
+        }
+        if (response.Error?.Kind == AstridFailureKind.NotFound)
+        {
+            _drawnAnswer = null;
+            ApplyPeople(new ListSettings());
+            ErrorMessage = response.Error.Words;
+        }
+        else if (response.Ok && response.Value.GetRawText() != _drawnAnswer
+            && response.Read<ListSettings>() is { } settings)
+        {
+            _drawnAnswer = response.Value.GetRawText();
+            ApplyPeople(settings);
+        }
+        await LoadInvitationsAsync(ask: false, cancellationToken);
     }
 
     /// <summary>Invite the address that was typed, to this list or to the whole project.</summary>
@@ -186,7 +233,7 @@ public sealed partial class ListSettingsViewModel
     /// </summary>
     private async Task<bool> MayMoveAsync(string? projectId, CancellationToken cancellationToken)
     {
-        if (!ProjectPeopleOn)
+        if (!_projectPeopleOn)
         {
             return true;
         }

@@ -1314,23 +1314,24 @@ public sealed partial class ListSettingsViewModel : ObservableObject
         ErrorMessage = null;
         try
         {
+            await ReadProjectPeopleFlagAsync(cancellationToken);
             var cached = await _core.CallAsync(Commands.ListMembers(listId), cancellationToken);
             if (!Handle(cached))
             {
                 return;
             }
-            Apply(cached.Read<ListSettings>());
+            Apply(cached);
 
             var fresh = await _core.CallAsync(Commands.RefreshListMembers(listId), cancellationToken);
             if (fresh.Ok)
             {
-                Apply(fresh.Read<ListSettings>());
+                Apply(fresh);
             }
             else if (fresh.NeedsSignIn)
             {
                 NeedsSignIn = true;
             }
-            await LoadProjectPeopleAsync(cancellationToken);
+            await LoadInvitationsAsync(ask: true, cancellationToken);
             await LoadOwnAgentsAsync(cancellationToken);
             await LoadImageAsync(cancellationToken);
             await LoadProjectAsync(cancellationToken);
@@ -1349,13 +1350,14 @@ public sealed partial class ListSettingsViewModel : ObservableObject
         }
     }
 
-    private void Apply(ListSettings? settings)
+    private void Apply(AstridResponse response)
     {
         {
-            if (settings is null)
+            if (response.Read<ListSettings>() is not { } settings)
             {
                 return;
             }
+            _drawnAnswer = response.Value.GetRawText();
             _settings = settings;
             Name = settings.Name;
             Description = settings.Description ?? string.Empty;
@@ -1373,21 +1375,27 @@ public sealed partial class ListSettingsViewModel : ObservableObject
             RefreshAgentChoices();
             RefreshDefaultChoices(settings.Defaults, settings.Members);
             RefreshRecentlyCompleted(settings.RecentlyCompletedWindow);
-            CanManageMembers = settings.CanManageMembers;
             CanManageList = settings.CanManageList;
             CanDeleteList = settings.CanDeleteList;
             // A default is offered where the list both may be managed and has the field for it to
             // land in (task 897e25c5).
             ShowsDefaultPriority = settings.CanManageList && settings.Supports.Priority;
             ShowsDefaultDueDate = settings.CanManageList && settings.Supports.DueDate;
-            CanLeave = settings.CanLeave;
-            CanTransferOwnership = settings.CanTransferOwnership;
-            Replace(Members, settings.Members
-                .Select(member => new ListMemberRow(member, settings.CanManageMembers))
-                .ToList());
-            ApplyRoster(settings);
+            ApplyPeople(settings);
             RefreshLayout();
         }
+    }
+
+    /// <summary>Who is on the list, and what the reader may do about them.</summary>
+    private void ApplyPeople(ListSettings settings)
+    {
+        CanManageMembers = settings.CanManageMembers;
+        CanLeave = settings.CanLeave;
+        CanTransferOwnership = settings.CanTransferOwnership;
+        Replace(Members, settings.Members
+            .Select(member => new ListMemberRow(member, settings.CanManageMembers))
+            .ToList());
+        ApplyRoster(settings);
     }
 
     // ── The layout (task 79a79fa2, astrid-core ADEV-528) ────────────────────────────────────

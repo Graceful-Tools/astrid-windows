@@ -722,6 +722,12 @@ public sealed record Features
     /// first fetch and from a server that sends no such key; both read as on, so null is "show".
     /// </summary>
     [JsonPropertyName("publicLists")] public bool? PublicLists { get; init; }
+
+    /// <summary>
+    /// The server's <c>project_members</c> flag (task e46be642). Unlike the others, null is "do not
+    /// show": until the server says it is on, a list's people are the list's own members.
+    /// </summary>
+    [JsonPropertyName("projectMembers")] public bool? ProjectMembers { get; init; }
 }
 
 /// <summary>The global quick-add chord, and its parts for the registration.</summary>
@@ -2211,13 +2217,6 @@ public sealed record DepartureList
     [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
 
     [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
-}
-
-/// <summary>The server's whole flag answer, asked fresh.</summary>
-public sealed record FeatureFlagsAnswer
-{
-    [JsonPropertyName("features")] public IReadOnlyDictionary<string, bool> Features { get; init; } =
-        new Dictionary<string, bool>();
 }
 
 /// <summary>

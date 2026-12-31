@@ -678,7 +678,11 @@ public static class Commands
     // Every change is online only in the core and never journalled: it opens or closes every list
     // in the project. The previews answer from the cache.
 
-    /// <summary>A project's people and pending invitations, asked of the server. Fails offline.</summary>
+    /// <summary>A project's people and pending invitations as last read, from the cache.</summary>
+    public static object ProjectMembers(string projectId) =>
+        new WithProjectOnly("projectMembers", projectId);
+
+    /// <summary><see cref="ProjectMembers"/>, asked of the server first. Fails offline.</summary>
     public static object RefreshProjectMembers(string projectId) =>
         new WithProjectOnly("refreshProjectMembers", projectId);
 
@@ -711,11 +715,6 @@ public static class Commands
     /// <summary>What taking somebody out leaves them; with no person, what leaving means for the reader.</summary>
     public static object PreviewProjectDeparture(string projectId, string? userId) =>
         new ProjectDepartureRequest("previewProjectDeparture", projectId, userId);
-
-    /// <summary>
-    /// The server's whole flag answer, asked fresh. For a flag <see cref="Features"/> does not carry.
-    /// </summary>
-    public static object FeatureFlags() => new KindOnly("featureFlags");
 
     /// <summary>Who the owner may hand this list to. Four states, never a bare error.</summary>
     public static object EligibleNewOwners(string listId) => new WithListId("eligibleNewOwners", listId);

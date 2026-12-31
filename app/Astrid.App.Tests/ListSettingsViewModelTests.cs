@@ -116,7 +116,7 @@ public sealed class ListSettingsViewModelTests
 
         await view.LoadAsync("l1");
 
-        Assert.Equal(["listMembers", "refreshListMembers", "customAgents", "getListGoals", "getListOrchestrationPolicy"], core.SentKinds());
+        Assert.Equal(["features", "listMembers", "refreshListMembers", "customAgents", "getListGoals", "getListOrchestrationPolicy"], core.SentKinds());
         Assert.Equal(2, view.Members.Count);
         Assert.Null(view.ErrorMessage);
     }
@@ -535,7 +535,7 @@ public sealed class ListSettingsViewModelTests
         Assert.False(await view.SetFavoriteAsync(true));
         Assert.False(await view.SetPrivacyAsync("PRIVATE"));
 
-        Assert.Equal(["listMembers", "refreshListMembers", "customAgents", "getListGoals", "getListOrchestrationPolicy"], core.SentKinds());
+        Assert.Equal(["features", "listMembers", "refreshListMembers", "customAgents", "getListGoals", "getListOrchestrationPolicy"], core.SentKinds());
     }
 
     [Fact]
@@ -694,7 +694,7 @@ public sealed class ListSettingsViewModelTests
 
         var invite = core.Sent.First(sent => sent.Contains("inviteToList"));
         Assert.Contains("sam@example.test", invite);
-        Assert.Equal(["listMembers", "refreshListMembers", "customAgents", "getListGoals", "getListOrchestrationPolicy", "inviteToList", "listMembers",
+        Assert.Equal(["features", "listMembers", "refreshListMembers", "customAgents", "getListGoals", "getListOrchestrationPolicy", "inviteToList", "features", "listMembers",
             "refreshListMembers", "customAgents", "getListGoals", "getListOrchestrationPolicy"], core.SentKinds());
     }
 

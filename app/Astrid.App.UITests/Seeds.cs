@@ -649,6 +649,16 @@ internal static class Seeds
         }
     }
 
+    /// <summary>A device the server has told before that <c>project_members</c> is on (task e46be642).</summary>
+    internal static void ProjectMembersFlag(string cachePath)
+    {
+        using var connection = new SqliteConnection($"Data Source={cachePath}");
+        connection.Open();
+        Execute(connection,
+            "INSERT OR REPLACE INTO metadata (key, value) VALUES ('account.features', $json)",
+            ("$json", """{"project_members":true}"""));
+    }
+
     internal const string EmptyProjectListName = "Launch plan";
     internal const string HiddenProjectListName = "Launch tasks";
     internal const string ReadOnlyProjectListName = "Sam's plan";
