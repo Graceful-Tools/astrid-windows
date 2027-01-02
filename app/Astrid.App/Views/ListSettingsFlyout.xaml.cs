@@ -822,7 +822,7 @@ public sealed partial class ListSettingsFlyout : UserControl
             return;
         }
         var menu = new MenuFlyout();
-        AddRoles(menu, ["member", "admin"], row.Invitation.Role,
+        AddRoles(menu, new[] { "member", "admin" }, row.Invitation.Role,
             role => Shell.ListSettings.SetProjectInvitationRoleAsync(row.Id, role));
         Separate(menu);
         var cancel = new MenuFlyoutItem { Text = Strings.Get("actions.remove") };
