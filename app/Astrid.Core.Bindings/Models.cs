@@ -758,6 +758,12 @@ public sealed record NotificationItem
     /// <summary>The key for the kind's word — <c>notification.assigned</c>. The shell owns the words.</summary>
     [JsonPropertyName("labelKey")] public string LabelKey { get; init; } = string.Empty;
 
+    /// <summary>What the row says, in the server's words; null from an older server (task 3fb8c8ac).</summary>
+    [JsonPropertyName("title")] public string? Title { get; init; }
+
+    /// <summary>The line under <see cref="Title"/>, drawn as sent.</summary>
+    [JsonPropertyName("body")] public string? Body { get; init; }
+
     [JsonPropertyName("taskId")] public string? TaskId { get; init; }
 
     [JsonPropertyName("taskTitle")] public string? TaskTitle { get; init; }
@@ -765,6 +771,12 @@ public sealed record NotificationItem
     [JsonPropertyName("taskIdentifier")] public string? TaskIdentifier { get; init; }
 
     [JsonPropertyName("taskCompleted")] public bool TaskCompleted { get; init; }
+
+    /// <summary>Set instead of the task when the row is a mention in a chat (task 3fb8c8ac).</summary>
+    [JsonPropertyName("chatChannelId")] public string? ChatChannelId { get; init; }
+
+    /// <summary>The list whose messages that chat is; null for the person's own chat.</summary>
+    [JsonPropertyName("chatListId")] public string? ChatListId { get; init; }
 
     [JsonPropertyName("isRead")] public bool IsRead { get; init; }
 
@@ -774,6 +786,21 @@ public sealed record NotificationItem
     public string TaskText => string.IsNullOrEmpty(TaskTitle) ? string.Empty : TaskTitle;
 
     public bool HasTask => !string.IsNullOrEmpty(TaskId);
+
+    /// <summary>Whether the server worded this row. If not, the kind and the task say it.</summary>
+    public bool HasWords => !string.IsNullOrEmpty(Title);
+
+    public bool HasBody => !string.IsNullOrEmpty(Body);
+
+    /// <summary>Whether another row is about the same task or chat, and so is cleared with this one.</summary>
+    public bool IsAboutTheSame(NotificationItem other) =>
+        ChatChannelId is not null ? other.ChatChannelId == ChatChannelId
+        : TaskId is not null ? other.TaskId == TaskId
+        : other.Id == Id;
+
+    /// <summary>What the row is called. See <see cref="TaskRow.ToString"/> for why this is overridden.</summary>
+    public override string ToString() =>
+        !HasWords ? TaskText : HasBody ? $"{Title}, {Body}" : Title!;
 }
 
 /// <summary>The inbox as the bell draws it.</summary>

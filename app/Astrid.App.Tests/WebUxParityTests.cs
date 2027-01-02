@@ -170,7 +170,7 @@ public sealed class WebUxParityTests
         var sidebar = SidebarCodeBehind();
         Assert.Contains("Shell.Notifications.RefreshAsync()", sidebar, StringComparison.Ordinal);
         Assert.Contains("Shell.Notifications.MarkAllReadAsync()", sidebar, StringComparison.Ordinal);
-        Assert.Contains("Shell.Notifications.MarkReadAsync(", sidebar, StringComparison.Ordinal);
+        Assert.Contains("Shell.OpenNotificationAsync(", sidebar, StringComparison.Ordinal);
     }
 
     /// <summary>

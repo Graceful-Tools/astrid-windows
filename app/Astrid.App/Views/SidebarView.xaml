@@ -162,10 +162,24 @@
                                     <DataTemplate x:DataType="bindings:NotificationItem">
                                         <StackPanel Spacing="{StaticResource AstridSpace2}" Margin="0,6"
                                                     Opacity="{x:Bind IsRead, Converter={StaticResource CompletedOpacity}}">
+                                            <!-- The server's words, the same as its push (task 3fb8c8ac). -->
+                                            <TextBlock Text="{x:Bind Title}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{ThemeResource AstridTextPrimary}"
+                                                       Visibility="{x:Bind HasWords, Converter={StaticResource Visible}}" />
+                                            <TextBlock Text="{x:Bind Body}"
+                                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                                       TextWrapping="Wrap" MaxLines="2"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{ThemeResource AstridTextSecondary}"
+                                                       Visibility="{x:Bind HasBody, Converter={StaticResource Visible}}" />
+                                            <!-- An older server sends none: the kind and the task say it. -->
                                             <TextBlock Text="{x:Bind LabelKey, Converter={StaticResource PickTitle}}"
                                                        Style="{ThemeResource CaptionTextBlockStyle}"
-                                                       Foreground="{ThemeResource AstridTextSecondary}" />
-                                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}">
+                                                       Foreground="{ThemeResource AstridTextSecondary}"
+                                                       Visibility="{x:Bind HasWords, Converter={StaticResource NotVisible}}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource AstridSpace8}"
+                                                        Visibility="{x:Bind HasWords, Converter={StaticResource NotVisible}}">
                                                 <TextBlock Text="{x:Bind TaskIdentifier}"
                                                            Style="{ThemeResource CaptionTextBlockStyle}"
                                                            Foreground="{ThemeResource AstridTextMuted}"

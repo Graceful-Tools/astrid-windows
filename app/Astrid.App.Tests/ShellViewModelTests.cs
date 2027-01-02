@@ -1910,6 +1910,79 @@ public sealed class ShellViewModelTests
         Assert.Equal(4, shell.Notifications.UnreadCount);
     }
 
+    /// <summary>A chat mention opens the messages it was said in, closed pane or not, and clears that chat.</summary>
+    [Theory]
+    [InlineData("l2", "l2")]
+    // A person's own chat belongs to no list: it is the one My Tasks shows.
+    [InlineData(null, "virtual:my-tasks")]
+    public async Task Opening_a_chat_mention_opens_its_messages_task_3fb8c8ac(string? chatListId, string opened)
+    {
+        var core = MentionCore();
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        await shell.ShowChatAsync(false);
+
+        await shell.OpenNotificationAsync(new NotificationItem { Id = "n1", ChatChannelId = "c1", ChatListId = chatListId });
+
+        Assert.Equal(opened, shell.Tasks.ListId);
+        Assert.Equal(opened, shell.Sidebar.Selected?.Id);
+        Assert.True(shell.IsChatOpen);
+        Assert.Contains(core.Sent, sent => sent.Contains("\"kind\":\"refreshChat\"", StringComparison.Ordinal)
+            && sent.Contains($"\"{opened}\"", StringComparison.Ordinal));
+        Assert.Contains("markChatNotificationsRead", core.SentKinds());
+        Assert.DoesNotContain("task", core.SentKinds());
+    }
+
+    /// <summary>A list this account can no longer open leaves the window alone, and the row still clears.</summary>
+    [Fact]
+    public async Task A_mention_in_a_list_that_has_gone_only_clears_task_3fb8c8ac()
+    {
+        var core = MentionCore();
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+        var before = shell.Tasks.ListId;
+
+        await shell.OpenNotificationAsync(new NotificationItem { Id = "n1", ChatChannelId = "c1", ChatListId = "gone" });
+
+        Assert.Equal(before, shell.Tasks.ListId);
+        Assert.Contains("markChatNotificationsRead", core.SentKinds());
+    }
+
+    [Fact]
+    public async Task Opening_a_tasks_row_opens_the_task_and_clears_it_task_3fb8c8ac()
+    {
+        var core = MentionCore();
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+
+        await shell.OpenNotificationAsync(new NotificationItem { Id = "n1", TaskId = "t1" });
+
+        Assert.Equal("t1", shell.Detail.TaskId);
+        Assert.Contains("markTaskNotificationsRead", core.SentKinds());
+    }
+
+    /// <summary>A reminder is not in the inbox, so opening one clears nothing there.</summary>
+    [Fact]
+    public async Task Opening_a_reminder_clears_no_notification_task_3fb8c8ac()
+    {
+        var core = MentionCore();
+        using var shell = new ShellViewModel(core, RunInline);
+        await shell.StartAsync();
+
+        await shell.OpenTaskAsync("t1");
+
+        Assert.DoesNotContain("markTaskNotificationsRead", core.SentKinds());
+    }
+
+    private static FakeCore MentionCore()
+    {
+        var empty = new { unreadCount = 0, notifications = Array.Empty<object>() };
+        return StartedCore(("l1", "Home", false), ("l2", "Work", false))
+            .AnswerOk("myTasksList", new { id = "virtual:my-tasks", name = "My Tasks" })
+            .AnswerOk("markTaskNotificationsRead", empty)
+            .AnswerOk("markChatNotificationsRead", empty);
+    }
+
     /// <summary>
     /// A notification of a kind this build draws nothing for costs nothing. The next sync carries
     /// whatever it was about.
