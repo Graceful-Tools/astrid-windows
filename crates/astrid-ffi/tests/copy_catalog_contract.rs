@@ -141,6 +141,36 @@ const NOT_SAID: &[(&str, &str)] = &[
          scope edits. Task e45ff066 draws the project's layer only, whose unset fields say \
          'Default (…)'; the word is in every resw, but nothing here asks for it.",
     ),
+    // Arrived with the pin bump of task 3fb8c8ac.
+    (
+        "list_settings.part.",
+        "The blocks inside Members and AI agent, from the `settingsParts` rule (core ADEV-1686). \
+         This shell asks for `listSettings` alone and words those blocks itself.",
+    ),
+    (
+        "list_settings.row.delete_project",
+        "A project's settings, `listSettings` with `settingsFor: project` (core ADEV-1686). This \
+         shell has no project settings screen and asks for a list's only.",
+    ),
+    (
+        "list_settings.section.project_lists",
+        "As `list_settings.row.delete_project`: a section of the project settings screen.",
+    ),
+    (
+        "agents.personal.work_from.everyone_in_project",
+        "Who in a whole project may give an agent work (core ADEV-1682). This shell offers the \
+         choice list by list; task e17d7db3 adds the project's.",
+    ),
+    (
+        "project_people.agent_here_through_project",
+        "An agent on a list through its project (core ADEV-1682). Until task e17d7db3 says it, the \
+         refusal uses the sentence for a person, `project_people.here_through_project`.",
+    ),
+    (
+        "project_people.remove.agents_leave",
+        "The agents that leave a project with their owner (core ADEV-1682). The confirmation here \
+         names the lists only; task e17d7db3 adds the agents.",
+    ),
 ];
 
 /// The Sort & Filters sheet asks for iOS's words now (core ADEV-1053, D81), and every one of them

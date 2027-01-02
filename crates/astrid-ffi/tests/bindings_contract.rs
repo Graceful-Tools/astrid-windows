@@ -255,6 +255,11 @@ const NOT_BOUND: &[(&str, &str)] = &[
         "unregisterPushToken",
         "Takes that token back before signing out. None was ever registered from here.",
     ),
+    (
+        "reportActivity",
+        "Says whether anybody is using the app, so the core can close an idle live stream (core \
+         ADEV-1673). Not sent yet, so this shell keeps its stream open, as it always has.",
+    ),
     // ── Another platform's wake-up model ──────────────────────────────────────────────────────
     (
         "nextReminder",

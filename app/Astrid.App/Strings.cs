@@ -525,7 +525,7 @@ internal static class Strings
         ["project_people.move.gain_access"] = "Will get access: {0}",
         ["project_people.move.lose_access"] = "Will lose access: {0}",
         ["project_people.names_and_more"] = "{0} and {1} more",
-        ["project_people.refused.agent"] = "Agents join lists, not projects",
+        ["project_people.refused.agent_role"] = "An agent is always a member of a project, never an admin",
         ["project_people.refused.forbidden"] = "Only the project's owner or an admin can change who is in it",
         ["project_people.refused.goals_only"] = "This project only holds a list's goals, so people can't be added to it",
         ["project_people.refused.on_github"] = "GitHub decides who is on this board",

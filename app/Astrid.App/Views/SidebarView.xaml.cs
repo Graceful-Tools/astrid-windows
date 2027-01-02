@@ -59,7 +59,7 @@ public sealed partial class SidebarView : UserControl
     private async void OnMarkAllNotificationsRead(object sender, RoutedEventArgs args) =>
         await Shell.Notifications.MarkAllReadAsync();
 
-    /// <summary>A row is the task it is about: mark it read, open the task.</summary>
+    /// <summary>A row is the task or the chat it is about: open it, and clear all of it.</summary>
     private async void OnNotificationOpened(object sender, ItemClickEventArgs args)
     {
         if (args.ClickedItem is not NotificationItem item)
@@ -67,13 +67,11 @@ public sealed partial class SidebarView : UserControl
             return;
         }
         NotificationsFlyout.Hide();
-        if (!item.IsRead)
+        await Shell.OpenNotificationAsync(item);
+        if (item.ChatChannelId is not null)
         {
-            await Shell.Notifications.MarkReadAsync(item.Id);
-        }
-        if (item.TaskId is { } taskId)
-        {
-            await Shell.OpenTaskAsync(taskId);
+            // It may have opened another list. A task's row opens beside the list already there.
+            SyncSelectionFromViewModel();
         }
     }
 
@@ -350,7 +348,12 @@ public sealed partial class SidebarView : UserControl
             return;
         }
 
-        if (Shell.Sidebar.Favorites.Contains(selected))
+        if (Shell.Sidebar.MyTasks.Contains(selected))
+        {
+            // Its own list view; the other two let go of theirs as it takes the selection.
+            MyTasksList.SelectedItem = selected;
+        }
+        else if (Shell.Sidebar.Favorites.Contains(selected))
         {
             FavoritesList.SelectedItem = selected;
             ListsList.SelectedItem = null;

@@ -3388,8 +3388,8 @@
   <data name="project_people_names_and_more" xml:space="preserve">
     <value>{0} en nog {1}</value>
   </data>
-  <data name="project_people_refused_agent" xml:space="preserve">
-    <value>Agents worden lid van lijsten, niet van projecten</value>
+  <data name="project_people_refused_agent_role" xml:space="preserve">
+    <value>Een agent is altijd lid van een project, nooit beheerder</value>
   </data>
   <data name="project_people_refused_forbidden" xml:space="preserve">
     <value>Alleen de eigenaar of een beheerder van het project kan wijzigen wie erin zit</value>

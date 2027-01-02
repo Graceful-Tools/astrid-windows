@@ -9,8 +9,8 @@ namespace Astrid.App.ViewModels;
 /// <remarks>
 /// <para>
 /// Reads from the cache first, so the badge is right the moment the window opens, and asks the
-/// server when told to — after a sync, and when the core says the inbox moved. The web sends no
-/// live event for the inbox, so "moved" is the sync pass noticing a difference.
+/// server when told to — after a sync, and when the bell is opened. The core says when the inbox
+/// moved, from the live event or a sync pass, and it is then read back from the cache.
 /// </para>
 /// <para>
 /// Marking read clears the badge on the click: the core updates its cache before it asks the
@@ -102,10 +102,20 @@ public sealed class NotificationsViewModel : ObservableObject
         }
     }
 
-    public async Task<bool> MarkReadAsync(string id, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Clear everything about a row's task or chat, here and on the person's other devices
+    /// (task 3fb8c8ac). A row stands for all of it, as the server's OS notification does.
+    /// </summary>
+    public async Task<bool> ClearAsync(NotificationItem item, CancellationToken cancellationToken = default)
     {
-        var response = await _core.CallAsync(Commands.MarkNotificationsRead([id]), cancellationToken);
-        return Apply(response);
+        if (item.IsRead && !Items.Any(other => !other.IsRead && item.IsAboutTheSame(other)))
+        {
+            return true;
+        }
+        var command = item.ChatChannelId is { } channelId ? Commands.MarkChatNotificationsRead([channelId])
+            : item.TaskId is { } taskId ? Commands.MarkTaskNotificationsRead([taskId])
+            : Commands.MarkNotificationsRead([item.Id]);
+        return Apply(await _core.CallAsync(command, cancellationToken));
     }
 
     public async Task<bool> MarkAllReadAsync(CancellationToken cancellationToken = default)

@@ -3388,8 +3388,8 @@
   <data name="project_people_names_and_more" xml:space="preserve">
     <value>{0}、他{1}人</value>
   </data>
-  <data name="project_people_refused_agent" xml:space="preserve">
-    <value>エージェントが参加できるのはリストで、プロジェクトではありません</value>
+  <data name="project_people_refused_agent_role" xml:space="preserve">
+    <value>プロジェクトでのエージェントは常にメンバーで、管理者にはなれません</value>
   </data>
   <data name="project_people_refused_forbidden" xml:space="preserve">
     <value>プロジェクトのメンバーを変更できるのは所有者か管理者だけです</value>

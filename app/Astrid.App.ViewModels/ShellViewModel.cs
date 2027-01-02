@@ -1411,6 +1411,47 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         => Detail.OpenAsync(taskId, cancellationToken);
 
     /// <summary>
+    /// A row of the bell: open what it is about, and clear everything about that (task 3fb8c8ac).
+    /// </summary>
+    /// <remarks>
+    /// Together, because clearing waits for the server and the window should not. A due reminder is
+    /// not in the bell: it goes through <see cref="OpenTaskAsync"/>, which clears nothing here.
+    /// </remarks>
+    public Task OpenNotificationAsync(NotificationItem item, CancellationToken cancellationToken = default)
+    {
+        var opening = item.ChatChannelId is not null ? OpenMessagesAsync(item.ChatListId, cancellationToken)
+            : item.TaskId is { } taskId ? OpenTaskAsync(taskId, cancellationToken)
+            : Task.CompletedTask;
+        return Task.WhenAll(opening, Notifications.ClearAsync(item, cancellationToken));
+    }
+
+    /// <summary>
+    /// Open a list with its messages showing. With no list it is the person's own chat, which is
+    /// the one beside My Tasks. A list that is not in the sidebar can no longer be opened.
+    /// </summary>
+    private async Task OpenMessagesAsync(string? listId, CancellationToken cancellationToken)
+    {
+        var list = listId is null
+            ? Sidebar.MyTasks.FirstOrDefault()
+            : Sidebar.Favorites.Concat(Sidebar.Lists).FirstOrDefault(row => row.Id == listId);
+        if (list is null)
+        {
+            return;
+        }
+        if (IsProjectBoardView)
+        {
+            await ShowProjectBoardAsync(false, cancellationToken);
+        }
+        Sidebar.Selected = list;
+        // Closes the open task too: its pane would be drawn where the messages go.
+        await OpenSelectedAsync(cancellationToken);
+        if (!IsChatOpen)
+        {
+            await ShowChatAsync(true, cancellationToken);
+        }
+    }
+
+    /// <summary>
     /// Rows were dropped on a sidebar list (task 27cae198): file each task there.
     /// </summary>
     /// <remarks>

@@ -1448,6 +1448,14 @@ public static class Commands
     public static object MarkNotificationsRead(IReadOnlyList<string> ids) =>
         new IdsRequest("markNotificationsRead", ids);
 
+    /// <summary>Clear everything about these tasks, on every device (task 3fb8c8ac).</summary>
+    public static object MarkTaskNotificationsRead(IReadOnlyList<string> taskIds) =>
+        new NotificationTasksRequest("markTaskNotificationsRead", taskIds);
+
+    /// <summary>Clear every mention in these chats, on every device (task 3fb8c8ac).</summary>
+    public static object MarkChatNotificationsRead(IReadOnlyList<string> channelIds) =>
+        new NotificationChatsRequest("markChatNotificationsRead", channelIds);
+
     public static object MarkAllNotificationsRead() => new KindOnly("markAllNotificationsRead");
 
     /// <summary>
@@ -1516,6 +1524,14 @@ public static class Commands
     private sealed record IdsRequest(
         [property: JsonPropertyName("kind")] string Kind,
         [property: JsonPropertyName("ids")] IReadOnlyList<string> Ids);
+
+    private sealed record NotificationTasksRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("taskIds")] IReadOnlyList<string> TaskIds);
+
+    private sealed record NotificationChatsRequest(
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("channelIds")] IReadOnlyList<string> ChannelIds);
 
     private sealed record ChordRequest(
         [property: JsonPropertyName("kind")] string Kind,

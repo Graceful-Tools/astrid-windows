@@ -3388,8 +3388,8 @@
   <data name="project_people_names_and_more" xml:space="preserve">
     <value>{0} et {1} de plus</value>
   </data>
-  <data name="project_people_refused_agent" xml:space="preserve">
-    <value>Les agents rejoignent des listes, pas des projets</value>
+  <data name="project_people_refused_agent_role" xml:space="preserve">
+    <value>Un agent est toujours membre d'un projet, jamais admin</value>
   </data>
   <data name="project_people_refused_forbidden" xml:space="preserve">
     <value>Seuls le propriétaire et les admins du projet peuvent changer qui en fait partie</value>
