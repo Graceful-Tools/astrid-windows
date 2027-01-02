@@ -53,11 +53,9 @@ tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 # into a normal build, so `cargo build --release` of the shipped `astrid_ffi.dll` still carries no
 # `schemars`: the derive exists to be read by a gate, and nothing at runtime asks for it.
 #
-# **Sectioned, and that is not a style choice.** The release workflow extracts this app's pin with
-# `sed -n 's/^astrid-core = .*rev = "\(…\)".*/\1/p'` over this file, and a second inline
-# `astrid-core = { … }` line would make it print TWO shas and move `windows-prod` to both —
-# `release_pointers_contract.rs` fails on exactly that. A `[dev-dependencies.astrid-core]` table
-# keeps the inline spelling unique, so the extraction is untouched.
+# **Sectioned, and that is not a style choice.** astrid-core reads this app's pin out of this file
+# (`cargo xtask check-pins` and `record-windows-releases`), so the inline `astrid-core = { … }`
+# spelling stays on one line only. A `[dev-dependencies.astrid-core]` table keeps it unique.
 #
 # The `rev` is still written twice, and two revisions that can drift is the trap `CONSUMERS.md`
 # exists to close — so `bindings_contract.rs` fails when they disagree. It is NOT moved into
